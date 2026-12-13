@@ -101,8 +101,11 @@ export default function PresentacionPage() {
     }
   };
 
+  // Cada fase guarda su texto en un campo distinto (ver exportar.ts)
+  const CAMPO_TEXTO: Record<string, string> = { redaccion: "cuerpo", presentacion: "resumenEjecutivo" };
+
   const tieneContenido = (clave: string) => {
-    const contenido = fases[clave]?.contenido;
+    const contenido = fases[clave]?.[CAMPO_TEXTO[clave] ?? "contenido"];
     return typeof contenido === "string" && contenido.trim().length > 0;
   };
 

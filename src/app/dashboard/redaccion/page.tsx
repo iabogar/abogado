@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+
+type ExpedienteResumen = { id: string; numero: string; cliente: string };
+
+const MAX_BYTES_FASE = 200_000;
 
 const plantillas = [
   {
@@ -218,8 +222,95 @@ C.C. No. [NÚMERO] de [LUGAR]`,
 export default function RedaccionPage() {
   const [plantillaSeleccionada, setPlantillaSeleccionada] = useState<string | null>(null);
   const [contenido, setContenido] = useState("");
+  const [expedientes, setExpedientes] = useState<ExpedienteResumen[]>([]);
+  const [expedienteId, setExpedienteId] = useState<string>("");
+  const [cuerpoGuardado, setCuerpoGuardado] = useState<string>("");
+  const [guardando, setGuardando] = useState(false);
+  const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
 
   const plantilla = plantillas.find((p) => p.id === plantillaSeleccionada);
+
+  useEffect(() => {
+    const cargarLista = async () => {
+      try {
+        const token = localStorage.getItem("iabogar_token");
+        const res = await fetch("/api/v1/expedientes", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setExpedientes(res.ok ? data.expedientes || [] : []);
+      } catch {
+        setExpedientes([]);
+      }
+    };
+    cargarLista();
+  }, []);
+
+  // Al elegir expediente, carga lo que ya tiene guardado en Redacción
+  const elegirExpediente = async (id: string) => {
+    setExpedienteId(id);
+    setCuerpoGuardado("");
+    setMensaje(null);
+    if (!id) return;
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/expedientes/${id}/fases`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error("No se pudo leer el expediente.");
+      const fila = (data.fases || []).find((f: { fase: string }) => f.fase === "redaccion");
+      if (fila) {
+        const datos = typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos;
+        if (typeof datos?.cuerpo === "string") setCuerpoGuardado(datos.cuerpo);
+      }
+    } catch (err) {
+      setMensaje({ tipo: "error", texto: err instanceof Error ? err.message : "Error al cargar el expediente." });
+    }
+  };
+
+  // Guarda el texto en la fase "redaccion" sin borrar lo demás que tenga la fase
+  const guardarEnExpediente = async () => {
+    if (!expedienteId) return;
+    setGuardando(true);
+    setMensaje(null);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
+
+      const resGet = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, { headers });
+      if (!resGet.ok) throw new Error("No se pudo leer el expediente.");
+      const dataGet = await resGet.json();
+      const fila = (dataGet.fases || []).find((f: { fase: string }) => f.fase === "redaccion");
+      let actuales: Record<string, unknown> = {};
+      if (fila) {
+        try {
+          actuales = typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos;
+        } catch {
+          actuales = {};
+        }
+      }
+
+      const datos = { ...actuales, cuerpo: contenido };
+      if (new TextEncoder().encode(JSON.stringify(datos)).length > MAX_BYTES_FASE) {
+        throw new Error("El documento es demasiado largo para guardarlo en el expediente.");
+      }
+
+      const res = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ fase: "redaccion", datos }),
+      });
+      if (!res.ok) throw new Error("No se pudo guardar en el expediente.");
+
+      setCuerpoGuardado(contenido);
+      setMensaje({ tipo: "ok", texto: "Documento guardado en el expediente." });
+    } catch (err) {
+      setMensaje({ tipo: "error", texto: err instanceof Error ? err.message : "Error al guardar." });
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <main className="relative min-h-screen overflow-hidden">
@@ -266,6 +357,28 @@ export default function RedaccionPage() {
                 <p className="text-[#C0C0C0]">
                   Elige el tipo de documento que deseas redactar
                 </p>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm text-[#C0C0C0] mb-2">
+                  Expediente donde se guardará el documento
+                </label>
+                <select
+                  value={expedienteId}
+                  onChange={(e) => elegirExpediente(e.target.value)}
+                  className="w-full max-w-xl px-4 py-3 rounded-xl text-white outline-none"
+                  style={{
+                    background: "linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 50%, #1a1a1a 100%)",
+                    border: "2px solid #C0C0C0",
+                  }}
+                >
+                  <option value="">— Sin expediente (solo descarga) —</option>
+                  {expedientes.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.numero} · {e.cliente}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -320,7 +433,39 @@ export default function RedaccionPage() {
                 }}
               />
 
-              <div className="flex gap-3">
+              {mensaje && (
+                <div
+                  className={`px-4 py-3 rounded-xl text-sm ${
+                    mensaje.tipo === "ok" ? "bg-green-900/60 text-green-200" : "bg-red-900/60 text-red-200"
+                  }`}
+                >
+                  {mensaje.texto}
+                </div>
+              )}
+
+              {expedienteId && cuerpoGuardado && cuerpoGuardado !== contenido && (
+                <button
+                  onClick={() => setContenido(cuerpoGuardado)}
+                  className="text-sm text-[#DAA520] underline underline-offset-4"
+                >
+                  Cargar el documento guardado en el expediente
+                </button>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                {expedienteId && (
+                  <button
+                    onClick={guardarEnExpediente}
+                    disabled={guardando}
+                    className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all hover:scale-105 active:scale-95 disabled:opacity-60"
+                    style={{
+                      background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                      boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                    }}
+                  >
+                    {guardando ? "Guardando..." : "📁 Guardar en el expediente"}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     const blob = new Blob([contenido], { type: "text/plain" });
