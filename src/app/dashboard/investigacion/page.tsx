@@ -126,6 +126,13 @@ async function guardarEnExpediente(expedienteId: string, bloque: string): Promis
   if (!resPost.ok) throw new Error("No se pudo guardar en el expediente.");
 }
 
+const ESTILO_PANEL_ACRILICO = {
+  background: "rgba(255,255,255,0.08)",
+  backdropFilter: "blur(16px)",
+  border: "1px solid rgba(255,255,255,0.3)",
+  boxShadow: "0 25px 45px -10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.3)",
+};
+
 export default function InvestigacionPage() {
   const [busqueda, setBusqueda] = useState("");
   const [materia, setMateria] = useState("");
@@ -228,7 +235,7 @@ export default function InvestigacionPage() {
       {/* Fondo */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/justicia.jpeg')", opacity: 0.96 }}
+        style={{ backgroundImage: "url('/abogado1.jpeg')", opacity: 0.96 }}
       />
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/40 via-transparent to-[#07182B]/45" />
 
@@ -270,7 +277,7 @@ export default function InvestigacionPage() {
           )}
 
           {/* Buscador */}
-          <div className="mb-8">
+          <div className="mb-8 rounded-2xl p-5 transition-transform duration-300 hover:-translate-y-1" style={ESTILO_PANEL_ACRILICO}>
             <form onSubmit={handleBuscar} className="space-y-4">
               <div className="flex gap-3">
                 <input
@@ -337,10 +344,10 @@ export default function InvestigacionPage() {
               {resultados.map((norma) => (
                 <div
                   key={norma.id}
-                  className="relative rounded-2xl border border-white/30 backdrop-blur-md p-6"
+                  className="relative rounded-2xl border border-white/30 backdrop-blur-xl p-6 transition-transform duration-300 hover:-translate-y-1"
                   style={{
                     background: "rgba(255, 255, 255, 0.06)",
-                    boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+                    boxShadow: "0 25px 45px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
                   }}
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -382,10 +389,10 @@ export default function InvestigacionPage() {
               {sentencias.map((sent) => (
                 <div
                   key={sent.id}
-                  className="relative rounded-2xl border border-[#DAA520]/30 backdrop-blur-md p-6"
+                  className="relative rounded-2xl border border-[#DAA520]/30 backdrop-blur-xl p-6 transition-transform duration-300 hover:-translate-y-1"
                   style={{
                     background: "rgba(218, 165, 32, 0.05)",
-                    boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+                    boxShadow: "0 25px 45px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
                   }}
                 >
                   <div className="flex items-start justify-between mb-3">
