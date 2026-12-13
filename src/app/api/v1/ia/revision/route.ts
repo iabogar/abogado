@@ -3,6 +3,7 @@ import { obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middl
 import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/planes";
 import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
 import { verificarCitas } from "@/lib/verificador-citas";
+import { CHECKLIST_REVISION } from "@/lib/checklist-revision";
 import { errorIA } from "@/lib/anthropic";
 
 export const maxDuration = 120;
@@ -19,6 +20,10 @@ Para cada cita que el verificador marcó como no encontrada, indica que debe con
 ### 5. 🔧 SUGERENCIAS DE MEJORA
 ### 6. 📊 CALIFICACIÓN GENERAL (1 a 10, justificada)
 ### 7. ✅ CHECKLIST ANTES DE RADICAR (10 ítems específicos)
+### 8. 🧾 EVALUACIÓN DE LOS ÍTEMS DEL CHECKLIST
+Evalúa cada ítem de la lista que recibes al final. Escribe UNA línea por ítem, con este formato exacto y sin nada más en la línea:
+ITEM n | cumple | comentario breve (máximo 25 palabras)
+En lugar de "cumple" puedes usar "parcial", "no cumple" o "no aplica".
 
 Al sugerir normas o sentencias nuevas, búscalas antes en la base.`;
 
@@ -64,7 +69,10 @@ ${doc}
 ## RESULTADO DEL VERIFICADOR DE CITAS DEL DOCUMENTO
 ${resumenCitas}
 
-Genera el informe de revisión.`,
+## ÍTEMS DEL CHECKLIST A EVALUAR
+${CHECKLIST_REVISION.map((i) => `ITEM ${i.id}: ${i.texto}`).join("\n")}
+
+Genera el informe de revisión, incluida la sección 8 con una línea por cada ítem.`,
         },
       ],
       maxTokens: 4096,

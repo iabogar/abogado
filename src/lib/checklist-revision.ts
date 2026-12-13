@@ -1,0 +1,22 @@
+// Lista de verificación de la fase Revisión. La usan la página y el endpoint de IA,
+// para que ambos hablen de los mismos 18 ítems con los mismos números.
+export const CHECKLIST_REVISION = [
+  { id: 1, categoria: "Formal", texto: "El documento incluye fecha y lugar de firma", peso: "alto" },
+  { id: 2, categoria: "Formal", texto: "Se identifican correctamente todas las partes", peso: "alto" },
+  { id: 3, categoria: "Formal", texto: "Los datos de notificación están completos", peso: "medio" },
+  { id: 4, categoria: "Sustancial", texto: "Los hechos están descritos de manera cronológica y clara", peso: "alto" },
+  { id: 5, categoria: "Sustancial", texto: "Las pretensiones son claras y concretas", peso: "alto" },
+  { id: 6, categoria: "Sustancial", texto: "Los derechos invocados corresponden a los hechos", peso: "alto" },
+  { id: 7, categoria: "Normativa", texto: "Se citan las normas constitucionales aplicables", peso: "alto" },
+  { id: 8, categoria: "Normativa", texto: "Se citan normas legales relevantes", peso: "medio" },
+  { id: 9, categoria: "Normativa", texto: "Se cita jurisprudencia de la Corte Constitucional", peso: "medio" },
+  { id: 10, categoria: "Probatoria", texto: "Se relacionan las pruebas disponibles", peso: "alto" },
+  { id: 11, categoria: "Probatoria", texto: "Las pruebas están debidamente identificadas", peso: "medio" },
+  { id: 12, categoria: "Probatoria", texto: "Se anexan los documentos soporte", peso: "alto" },
+  { id: 13, categoria: "Procedimental", texto: "Se respeta el término de presentación", peso: "alto" },
+  { id: 14, categoria: "Procedimental", texto: "Se identifica la autoridad competente", peso: "alto" },
+  { id: 15, categoria: "Procedimental", texto: "Se cumple con los requisitos de forma", peso: "medio" },
+  { id: 16, categoria: "Redacción", texto: "El lenguaje es claro y preciso", peso: "medio" },
+  { id: 17, categoria: "Redacción", texto: "No hay errores ortográficos ni gramaticales", peso: "bajo" },
+  { id: 18, categoria: "Redacción", texto: "La estructura del documento es lógica", peso: "medio" },
+];
