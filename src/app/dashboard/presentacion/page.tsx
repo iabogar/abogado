@@ -1,293 +1,293 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { exportarAWord, exportarAPDF } from "@/lib/exportar";
+
+interface Expediente {
+  id: string;
+  numero: string;
+  cliente: string;
+  asunto: string;
+  juzgado: string;
+  ciudad: string;
+  estado: string;
+  created_at: string;
+}
+
+const FASES = [
+  { clave: "investigacion", nombre: "Investigación" },
+  { clave: "analisis", nombre: "Análisis" },
+  { clave: "redaccion", nombre: "Redacción" },
+  { clave: "revision", nombre: "Revisión" },
+  { clave: "presentacion", nombre: "Presentación" },
+];
+
+const ESTILO_PANEL_ACRILICO = {
+  background: "rgba(255,255,255,0.08)",
+  backdropFilter: "blur(16px)",
+  border: "1px solid rgba(255,255,255,0.3)",
+  boxShadow: "0 25px 45px -10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.3)",
+};
+
+const ESTILO_DORADO_ACRILICO = {
+  background: "linear-gradient(180deg, rgba(240,230,140,0.45) 0%, rgba(218,165,32,0.45) 45%, rgba(184,134,11,0.45) 100%)",
+  backdropFilter: "blur(12px)",
+  border: "1px solid rgba(253,230,138,0.6)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.35)",
+};
+
+const BOTON_DORADO_ACRILICO =
+  "px-6 py-3 rounded-xl text-white font-semibold transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100";
 
 export default function PresentacionPage() {
-  const [expediente, setExpediente] = useState({
-    numero: "",
-    cliente: "",
-    asunto: "",
-    juzgado: "",
-    ciudad: "",
-  });
-  const [generado, setGenerado] = useState(false);
+  const [expedientes, setExpedientes] = useState<Expediente[]>([]);
+  const [cargandoLista, setCargandoLista] = useState(true);
+  const [seleccionado, setSeleccionado] = useState<Expediente | null>(null);
+  const [fases, setFases] = useState<Record<string, any>>({});
+  const [cargandoFases, setCargandoFases] = useState(false);
+  const [exportando, setExportando] = useState<"word" | "pdf" | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setExpediente({ ...expediente, [e.target.name]: e.target.value });
+  useEffect(() => {
+    const cargarLista = async () => {
+      try {
+        const token = localStorage.getItem("iabogar_token");
+        const res = await fetch("/api/v1/expedientes", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setExpedientes(res.ok ? data.expedientes || [] : []);
+      } catch {
+        setExpedientes([]);
+      } finally {
+        setCargandoLista(false);
+      }
+    };
+    cargarLista();
+  }, []);
+
+  const elegirExpediente = async (id: string) => {
+    const exp = expedientes.find((e) => e.id === id) || null;
+    setSeleccionado(exp);
+    setFases({});
+    setError(null);
+    if (!exp) return;
+
+    setCargandoFases(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/expedientes/${id}/fases`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error("No se pudieron cargar las fases del expediente.");
+
+      const mapa: Record<string, any> = {};
+      for (const fila of data.fases || []) {
+        let datos: any;
+        try {
+          datos = typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos;
+        } catch {
+          datos = { contenido: String(fila.datos ?? "") };
+        }
+        mapa[fila.fase] = datos;
+      }
+      setFases(mapa);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al cargar el expediente.");
+    } finally {
+      setCargandoFases(false);
+    }
   };
 
-  const handleGenerar = () => {
-    if (!expediente.numero || !expediente.cliente) return;
-    setGenerado(true);
+  const tieneContenido = (clave: string) => {
+    const contenido = fases[clave]?.contenido;
+    return typeof contenido === "string" && contenido.trim().length > 0;
+  };
+
+  const fasesConContenido = FASES.filter((f) => tieneContenido(f.clave));
+
+  const exportar = async (tipo: "word" | "pdf") => {
+    if (!seleccionado || fasesConContenido.length === 0) return;
+    setExportando(tipo);
+    setError(null);
+    try {
+      if (tipo === "word") {
+        await exportarAWord(seleccionado, fases);
+      } else {
+        await exportarAPDF(seleccionado, fases);
+      }
+    } catch {
+      setError("No se pudo generar el documento. Intenta de nuevo.");
+    } finally {
+      setExportando(null);
+    }
   };
 
   return (
     <main className="relative min-h-screen overflow-hidden">
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/Abogado.jpg')" }}
+        style={{ backgroundImage: "url('/abogado1.jpeg')", opacity: 0.96 }}
       />
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/60 via-[#102B4E]/50 to-[#07182B]/70" />
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        <header className="border-b border-[#C0C0C0]/40 backdrop-blur-md bg-gradient-to-r from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/80">
+        <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              {/* 🆕 BOTÓN DORADO 3D DE REGRESO */}
               <Link
                 href="/dashboard"
-                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
-                style={{
-                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
-                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
-                }}
+                className="px-4 py-2 rounded-xl font-semibold text-white flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={ESTILO_DORADO_ACRILICO}
               >
                 ← Dashboard
               </Link>
               <div>
-                <h1 className="text-xl font-serif font-bold bg-gradient-to-r from-[#E4D2A4] via-[#DAA520] to-[#E4D2A4] bg-clip-text text-transparent drop-shadow-lg">
+                <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">
                   Fase 5: Presentación
                 </h1>
-                <p className="text-xs text-[#C0C0C0] tracking-wider">
-                  Exportación y radicación de expedientes
+                <p className="text-xs text-[#E4D2A4]">
+                  Descarga del expediente con el contenido que ya tiene
                 </p>
               </div>
             </div>
           </div>
         </header>
 
-        <div className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
-          {!generado ? (
-            <div className="space-y-6">
-              <div className="mb-6">
-                <h2 className="text-2xl font-serif font-bold bg-gradient-to-r from-[#E4D2A4] via-[#DAA520] to-[#E4D2A4] bg-clip-text text-transparent drop-shadow-lg mb-2">
-                  Datos del expediente
-                </h2>
-                <p className="text-[#C0C0C0]">
-                  Completa la información para generar el paquete de radicación
-                </p>
+        <div className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full space-y-6">
+          {/* Selector de expediente */}
+          <div className="rounded-2xl p-6" style={ESTILO_PANEL_ACRILICO}>
+            <h2 className="text-xl font-serif font-bold text-white mb-1">Elige un expediente</h2>
+            <p className="text-sm text-[#E4D2A4] mb-4">
+              Solo se incluyen las fases que tengan contenido escrito.
+            </p>
+
+            {cargandoLista ? (
+              <p className="text-white/70 text-sm">Cargando tus expedientes...</p>
+            ) : expedientes.length === 0 ? (
+              <div className="text-sm text-white/80">
+                <p className="mb-3">Aún no tienes expedientes.</p>
+                <Link href="/dashboard" className="underline text-[#E4D2A4]">
+                  Crear un expediente desde el panel
+                </Link>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-[#E4D2A4] mb-2">
-                    📋 Número de expediente
-                  </label>
-                  <input
-                    type="text"
-                    name="numero"
-                    value={expediente.numero}
-                    onChange={handleChange}
-                    placeholder="EXP-2026-001"
-                    className="w-full px-5 py-3 rounded-xl text-white placeholder-[#A8A8A8] outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                    style={{
-                      background: "linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)",
-                      border: "2px solid #C0C0C0",
-                      boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 0 rgba(192,192,192,0.3)",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-[#E4D2A4] mb-2">
-                    👤 Nombre del cliente
-                  </label>
-                  <input
-                    type="text"
-                    name="cliente"
-                    value={expediente.cliente}
-                    onChange={handleChange}
-                    placeholder="María González Pérez"
-                    className="w-full px-5 py-3 rounded-xl text-white placeholder-[#A8A8A8] outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                    style={{
-                      background: "linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)",
-                      border: "2px solid #C0C0C0",
-                      boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 0 rgba(192,192,192,0.3)",
-                    }}
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-[#E4D2A4] mb-2">
-                    ⚖️ Asunto
-                  </label>
-                  <input
-                    type="text"
-                    name="asunto"
-                    value={expediente.asunto}
-                    onChange={handleChange}
-                    placeholder="Acción de tutela - Derecho a la salud"
-                    className="w-full px-5 py-3 rounded-xl text-white placeholder-[#A8A8A8] outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                    style={{
-                      background: "linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)",
-                      border: "2px solid #C0C0C0",
-                      boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 0 rgba(192,192,192,0.3)",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-[#E4D2A4] mb-2">
-                    🏛️ Juzgado o entidad
-                  </label>
-                  <input
-                    type="text"
-                    name="juzgado"
-                    value={expediente.juzgado}
-                    onChange={handleChange}
-                    placeholder="Juzgado Primero Civil del Circuito"
-                    className="w-full px-5 py-3 rounded-xl text-white placeholder-[#A8A8A8] outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                    style={{
-                      background: "linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)",
-                      border: "2px solid #C0C0C0",
-                      boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 0 rgba(192,192,192,0.3)",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-[#E4D2A4] mb-2">
-                    📍 Ciudad
-                  </label>
-                  <input
-                    type="text"
-                    name="ciudad"
-                    value={expediente.ciudad}
-                    onChange={handleChange}
-                    placeholder="Bogotá D.C."
-                    className="w-full px-5 py-3 rounded-xl text-white placeholder-[#A8A8A8] outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                    style={{
-                      background: "linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 50%, #2a2a2a 100%)",
-                      border: "2px solid #C0C0C0",
-                      boxShadow: "inset 0 2px 4px rgba(0,0,0,0.5), 0 1px 0 rgba(192,192,192,0.3)",
-                    }}
-                  />
-                </div>
-              </div>
-
-              <button
-                onClick={handleGenerar}
-                disabled={!expediente.numero || !expediente.cliente}
-                className="w-full md:w-auto px-8 py-4 rounded-xl font-bold text-[#07182B] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            ) : (
+              <select
+                value={seleccionado?.id ?? ""}
+                onChange={(e) => elegirExpediente(e.target.value)}
+                className="w-full md:w-2/3 px-5 py-3 rounded-2xl text-white outline-none focus:ring-2 focus:ring-[#DAA520]/50"
                 style={{
-                  background: "linear-gradient(180deg, #F0E68C 0%, #DAA520 40%, #B8860B 100%)",
-                  border: "2px solid #E4D2A4",
-                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4), inset 0 1px 0 rgba(255,255,255,0.5)",
+                  background: "rgba(7, 24, 43, 0.8)",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
                 }}
               >
-                📊 Generar paquete de radicación
-              </button>
+                <option value="" className="text-[#07182B]">
+                  Selecciona un expediente
+                </option>
+                {expedientes.map((exp) => (
+                  <option key={exp.id} value={exp.id} className="text-[#07182B]">
+                    {exp.numero} · {exp.cliente}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+              {error}
             </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-serif font-bold bg-gradient-to-r from-[#E4D2A4] via-[#DAA520] to-[#E4D2A4] bg-clip-text text-transparent drop-shadow-lg">
-                  Paquete de radicación generado
-                </h2>
-                <button
-                  onClick={() => setGenerado(false)}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#E8E8E8] via-[#C0C0C0] to-[#A8A8A8] border border-[#D3D3D3] text-[#07182B] text-sm font-semibold hover:from-[#F0F0F0] hover:to-[#B0B0B0] transition-all shadow-[0_2px_4px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.5)]"
-                >
-                  ← Editar datos
-                </button>
-              </div>
+          )}
 
-              {/* Resumen del expediente */}
-              <div
-                className="rounded-xl border-2 border-[#C0C0C0] p-6"
-                style={{
-                  background: "linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 50%, #1a1a1a 100%)",
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(192,192,192,0.3)",
-                }}
-              >
-                <h3 className="text-lg font-bold text-[#E4D2A4] mb-4">📋 Resumen del expediente</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
+          {seleccionado && (
+            <>
+              {/* Datos del expediente */}
+              <div className="rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1" style={ESTILO_PANEL_ACRILICO}>
+                <h3 className="text-lg font-bold text-[#E4D2A4] mb-4">📋 Datos del expediente</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-[#C0C0C0]">Número:</span>
-                    <p className="text-white font-semibold">{expediente.numero}</p>
+                    <span className="text-white/60">Número:</span>
+                    <p className="text-white font-semibold">{seleccionado.numero}</p>
                   </div>
                   <div>
-                    <span className="text-[#C0C0C0]">Cliente:</span>
-                    <p className="text-white font-semibold">{expediente.cliente}</p>
+                    <span className="text-white/60">Cliente:</span>
+                    <p className="text-white font-semibold">{seleccionado.cliente}</p>
                   </div>
                   <div>
-                    <span className="text-[#C0C0C0]">Asunto:</span>
-                    <p className="text-white font-semibold">{expediente.asunto || "No especificado"}</p>
+                    <span className="text-white/60">Asunto:</span>
+                    <p className="text-white font-semibold">{seleccionado.asunto || "No especificado"}</p>
                   </div>
                   <div>
-                    <span className="text-[#C0C0C0]">Juzgado:</span>
-                    <p className="text-white font-semibold">{expediente.juzgado || "No especificado"}</p>
+                    <span className="text-white/60">Juzgado o entidad:</span>
+                    <p className="text-white font-semibold">{seleccionado.juzgado || "No especificado"}</p>
                   </div>
                   <div>
-                    <span className="text-[#C0C0C0]">Ciudad:</span>
-                    <p className="text-white font-semibold">{expediente.ciudad || "No especificada"}</p>
+                    <span className="text-white/60">Ciudad:</span>
+                    <p className="text-white font-semibold">{seleccionado.ciudad || "No especificada"}</p>
                   </div>
                   <div>
-                    <span className="text-[#C0C0C0]">Fecha de generación:</span>
+                    <span className="text-white/60">Fecha de generación:</span>
                     <p className="text-white font-semibold">{new Date().toLocaleDateString("es-CO")}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Documentos incluidos */}
-              <div
-                className="rounded-xl border-2 border-[#C0C0C0] p-6"
-                style={{
-                  background: "linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 50%, #1a1a1a 100%)",
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(192,192,192,0.3)",
-                }}
-              >
-                <h3 className="text-lg font-bold text-[#E4D2A4] mb-4">📎 Documentos incluidos</h3>
-                <ul className="space-y-2 text-sm text-white/80">
-                  <li className="flex items-center gap-2">
-                    <span className="text-green-400">✓</span>
-                    Documento principal (acción de tutela / demanda / petición)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-green-400">✓</span>
-                    Anexo de pruebas documentales
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-green-400">✓</span>
-                    Índice de normas y jurisprudencia citada
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-green-400">✓</span>
-                    Poder de representación (si aplica)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="text-green-400">✓</span>
-                    Formato de notificaciones
-                  </li>
-                </ul>
+              {/* Estado real de cada fase */}
+              <div className="rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1" style={ESTILO_PANEL_ACRILICO}>
+                <h3 className="text-lg font-bold text-[#E4D2A4] mb-4">📎 Contenido del expediente</h3>
+                {cargandoFases ? (
+                  <p className="text-white/70 text-sm">Cargando fases...</p>
+                ) : (
+                  <ul className="space-y-2 text-sm">
+                    {FASES.map((f) => (
+                      <li key={f.clave} className="flex items-center gap-2">
+                        {tieneContenido(f.clave) ? (
+                          <>
+                            <span className="text-green-400">✓</span>
+                            <span className="text-white/90">{f.nombre}: con contenido</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-white/40">○</span>
+                            <span className="text-white/50">{f.nombre}: sin contenido todavía</span>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
-              {/* Botones de acción */}
-              <div className="flex gap-3">
+              {/* Descargas */}
+              <div className="flex flex-col md:flex-row gap-3">
                 <button
-                  className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all"
-                  style={{
-                    background: "linear-gradient(180deg, #F0E68C 0%, #DAA520 40%, #B8860B 100%)",
-                    border: "2px solid #E4D2A4",
-                    boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4), inset 0 1px 0 rgba(255,255,255,0.5)",
-                  }}
+                  type="button"
+                  onClick={() => exportar("word")}
+                  disabled={fasesConContenido.length === 0 || cargandoFases || exportando !== null}
+                  className={BOTON_DORADO_ACRILICO}
+                  style={ESTILO_DORADO_ACRILICO}
                 >
-                  💾 Descargar paquete completo
+                  {exportando === "word" ? "Generando Word..." : "📄 Descargar en Word"}
                 </button>
-                {/* 🆕 BOTÓN DORADO 3D PARA VOLVER AL DASHBOARD */}
-                <Link
-                  href="/dashboard"
-                  className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all hover:scale-105 active:scale-95"
-                  style={{
-                    background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
-                    boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
-                  }}
+                <button
+                  type="button"
+                  onClick={() => exportar("pdf")}
+                  disabled={fasesConContenido.length === 0 || cargandoFases || exportando !== null}
+                  className={BOTON_DORADO_ACRILICO}
+                  style={ESTILO_DORADO_ACRILICO}
                 >
-                  🏛️ Volver al dashboard
-                </Link>
+                  {exportando === "pdf" ? "Generando PDF..." : "🧾 Descargar en PDF"}
+                </button>
               </div>
-            </div>
+
+              {fasesConContenido.length === 0 && !cargandoFases && (
+                <p className="text-sm text-white/70">
+                  Este expediente aún no tiene contenido escrito en ninguna fase. Complétalo primero en el expediente para poder descargarlo.
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>

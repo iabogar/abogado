@@ -6,7 +6,6 @@ import {
   TextRun,
   HeadingLevel,
   AlignmentType,
-  PageBreak,
 } from "docx";
 import { saveAs } from "file-saver";
 
@@ -29,13 +28,73 @@ interface Fases {
   presentacion?: any;
 }
 
+// ========== UTILIDADES DE TEXTO ==========
+
+type Bloque = { tipo: "titulo" | "vineta" | "parrafo" | "vacio"; texto: string };
+
+// Quita el formato Markdown y convierte cada línea en un bloque legible
+function convertirBloques(texto: string): Bloque[] {
+  const bloques: Bloque[] = [];
+  for (const crudo of String(texto).split(/\r?\n/)) {
+    const linea = crudo
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/__(.+?)__/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .trim();
+
+    if (!linea) {
+      if (bloques[bloques.length - 1]?.tipo !== "vacio") bloques.push({ tipo: "vacio", texto: "" });
+      continue;
+    }
+    if (/^-{3,}$/.test(linea)) continue;
+
+    const titulo = linea.match(/^#{1,6}\s+(.*)$/);
+    if (titulo) {
+      bloques.push({ tipo: "titulo", texto: titulo[1] });
+      continue;
+    }
+
+    const vineta = linea.match(/^[-*•]\s+(.*)$/);
+    if (vineta) {
+      bloques.push({ tipo: "vineta", texto: vineta[1] });
+      continue;
+    }
+
+    bloques.push({ tipo: "parrafo", texto: linea });
+  }
+  return bloques;
+}
+
+// Secciones del expediente que tienen contenido escrito
+function seccionesConContenido(fases: Fases): [string, string][] {
+  const todas: [string, unknown][] = [
+    ["1. INVESTIGACIÓN", fases.investigacion?.contenido],
+    ["2. ANÁLISIS JURÍDICO", fases.analisis?.contenido],
+    ["3. DOCUMENTO REDACTADO", fases.redaccion?.cuerpo],
+    ["4. INFORME DE REVISIÓN", fases.revision?.contenido],
+    ["5. RESUMEN EJECUTIVO", fases.presentacion?.resumenEjecutivo],
+  ];
+  return todas.filter(
+    (s): s is [string, string] => typeof s[1] === "string" && s[1].trim().length > 0
+  );
+}
+
 // ========== EXPORTAR A PDF ==========
 export async function exportarAPDF(expediente: Expediente, fases: Fases) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
   const maxWidth = pageWidth - margin * 2;
+  const limite = pageHeight - 25;
   let y = 20;
+
+  const nuevaPaginaSiHaceFalta = (alto: number) => {
+    if (y + alto > limite) {
+      doc.addPage();
+      y = 20;
+    }
+  };
 
   // Encabezado
   doc.setFont("helvetica", "bold");
@@ -60,94 +119,61 @@ export async function exportarAPDF(expediente: Expediente, fases: Fases) {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
-  doc.text(`Número: ${expediente.numero}`, margin, y);
-  y += 7;
-  doc.text(`Cliente: ${expediente.cliente}`, margin, y);
-  y += 7;
-  doc.text(`Asunto: ${expediente.asunto}`, margin, y);
-  y += 7;
-  doc.text(`Juzgado: ${expediente.juzgado || "N/A"}`, margin, y);
-  y += 7;
-  doc.text(`Ciudad: ${expediente.ciudad || "N/A"}`, margin, y);
-  y += 7;
-  doc.text(`Estado: ${expediente.estado}`, margin, y);
-  y += 7;
-  doc.text(`Creado: ${new Date(expediente.created_at).toLocaleDateString("es-CO")}`, margin, y);
-  y += 15;
-
-  // Fase 1: Investigación
-  if (fases.investigacion?.contenido) {
-    if (y > 250) { doc.addPage(); y = 20; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text("1. INVESTIGACIÓN", margin, y);
-    y += 8;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const lines = doc.splitTextToSize(fases.investigacion.contenido, maxWidth);
-    doc.text(lines, margin, y);
-    y += lines.length * 5 + 10;
+  const datos = [
+    `Número: ${expediente.numero}`,
+    `Cliente: ${expediente.cliente}`,
+    `Asunto: ${expediente.asunto}`,
+    `Juzgado: ${expediente.juzgado || "N/A"}`,
+    `Ciudad: ${expediente.ciudad || "N/A"}`,
+    `Estado: ${expediente.estado}`,
+    `Creado: ${new Date(expediente.created_at).toLocaleDateString("es-CO")}`,
+  ];
+  for (const linea of datos) {
+    doc.text(linea, margin, y);
+    y += 7;
   }
+  y += 8;
 
-  // Fase 2: Análisis
-  if (fases.analisis?.contenido) {
-    if (y > 250) { doc.addPage(); y = 20; }
+  // Secciones con contenido
+  for (const [titulo, contenido] of seccionesConContenido(fases)) {
+    nuevaPaginaSiHaceFalta(20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text("2. ANÁLISIS JURÍDICO", margin, y);
+    doc.text(titulo, margin, y);
+    y += 9;
+
+    for (const b of convertirBloques(contenido)) {
+      if (b.tipo === "vacio") {
+        y += 3;
+        continue;
+      }
+
+      if (b.tipo === "titulo") {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        y += 2;
+        for (const l of doc.splitTextToSize(b.texto, maxWidth)) {
+          nuevaPaginaSiHaceFalta(6);
+          doc.text(l, margin, y);
+          y += 6;
+        }
+        y += 1;
+        continue;
+      }
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      const esVineta = b.tipo === "vineta";
+      const sangria = esVineta ? 6 : 0;
+      const texto = esVineta ? `•  ${b.texto}` : b.texto;
+      for (const l of doc.splitTextToSize(texto, maxWidth - sangria)) {
+        nuevaPaginaSiHaceFalta(5);
+        doc.text(l, margin + sangria, y);
+        y += 5;
+      }
+      y += 1;
+    }
     y += 8;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const lines = doc.splitTextToSize(fases.analisis.contenido, maxWidth);
-    doc.text(lines, margin, y);
-    y += lines.length * 5 + 10;
-  }
-
-  // Fase 3: Redacción
-  if (fases.redaccion?.cuerpo) {
-    if (y > 250) { doc.addPage(); y = 20; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text("3. DOCUMENTO REDACTADO", margin, y);
-    y += 8;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const lines = doc.splitTextToSize(fases.redaccion.cuerpo, maxWidth);
-    doc.text(lines, margin, y);
-    y += lines.length * 5 + 10;
-  }
-
-  // Fase 4: Revisión
-  if (fases.revision?.contenido) {
-    if (y > 250) { doc.addPage(); y = 20; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text("4. INFORME DE REVISIÓN", margin, y);
-    y += 8;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const lines = doc.splitTextToSize(fases.revision.contenido, maxWidth);
-    doc.text(lines, margin, y);
-    y += lines.length * 5 + 10;
-  }
-
-  // Fase 5: Presentación
-  if (fases.presentacion?.resumenEjecutivo) {
-    if (y > 250) { doc.addPage(); y = 20; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text("5. RESUMEN EJECUTIVO", margin, y);
-    y += 8;
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const lines = doc.splitTextToSize(fases.presentacion.resumenEjecutivo, maxWidth);
-    doc.text(lines, margin, y);
-    y += lines.length * 5 + 10;
   }
 
   // Pie de página
@@ -197,64 +223,39 @@ export async function exportarAWord(expediente: Expediente, fases: Fases) {
     new Paragraph({ text: "" })
   );
 
-  // Fase 1: Investigación
-  if (fases.investigacion?.contenido) {
-    children.push(
-      new Paragraph({
-        text: "1. INVESTIGACIÓN",
-        heading: HeadingLevel.HEADING_2,
-      }),
-      new Paragraph({ text: fases.investigacion.contenido }),
-      new Paragraph({ text: "" })
-    );
-  }
+  // Secciones con contenido
+  for (const [titulo, contenido] of seccionesConContenido(fases)) {
+    children.push(new Paragraph({ text: titulo, heading: HeadingLevel.HEADING_2 }));
 
-  // Fase 2: Análisis
-  if (fases.analisis?.contenido) {
-    children.push(
-      new Paragraph({
-        text: "2. ANÁLISIS JURÍDICO",
-        heading: HeadingLevel.HEADING_2,
-      }),
-      new Paragraph({ text: fases.analisis.contenido }),
-      new Paragraph({ text: "" })
-    );
-  }
-
-  // Fase 3: Redacción
-  if (fases.redaccion?.cuerpo) {
-    children.push(
-      new Paragraph({
-        text: "3. DOCUMENTO REDACTADO",
-        heading: HeadingLevel.HEADING_2,
-      }),
-      new Paragraph({ text: fases.redaccion.cuerpo }),
-      new Paragraph({ text: "" })
-    );
-  }
-
-  // Fase 4: Revisión
-  if (fases.revision?.contenido) {
-    children.push(
-      new Paragraph({
-        text: "4. INFORME DE REVISIÓN",
-        heading: HeadingLevel.HEADING_2,
-      }),
-      new Paragraph({ text: fases.revision.contenido }),
-      new Paragraph({ text: "" })
-    );
-  }
-
-  // Fase 5: Presentación
-  if (fases.presentacion?.resumenEjecutivo) {
-    children.push(
-      new Paragraph({
-        text: "5. RESUMEN EJECUTIVO",
-        heading: HeadingLevel.HEADING_2,
-      }),
-      new Paragraph({ text: fases.presentacion.resumenEjecutivo }),
-      new Paragraph({ text: "" })
-    );
+    for (const b of convertirBloques(contenido)) {
+      if (b.tipo === "vacio") {
+        children.push(new Paragraph({ text: "" }));
+      } else if (b.tipo === "titulo") {
+        children.push(
+          new Paragraph({
+            children: [new TextRun({ text: b.texto, bold: true })],
+            heading: HeadingLevel.HEADING_3,
+            spacing: { before: 200, after: 80 },
+          })
+        );
+      } else if (b.tipo === "vineta") {
+        children.push(
+          new Paragraph({
+            children: [new TextRun(b.texto)],
+            bullet: { level: 0 },
+            spacing: { after: 60 },
+          })
+        );
+      } else {
+        children.push(
+          new Paragraph({
+            children: [new TextRun(b.texto)],
+            spacing: { after: 120 },
+          })
+        );
+      }
+    }
+    children.push(new Paragraph({ text: "" }));
   }
 
   // Crear documento

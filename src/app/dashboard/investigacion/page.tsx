@@ -59,7 +59,6 @@ const ESTILO_AGREGAR_NARANJA = {
 };
 
 function construirBloque(item: ItemAGuardar): string {
-  const fecha = new Date().toLocaleDateString("es-CO");
   if (item.tipo === "norma") {
     const n = item.norma;
     return [
@@ -69,7 +68,6 @@ function construirBloque(item: ItemAGuardar): string {
       n.contenido,
       "",
       `Fuente oficial: ${n.fuente}`,
-      `Agregado desde Investigación el ${fecha}`,
     ].join("\n");
   }
   const s = item.sentencia;
@@ -82,7 +80,6 @@ function construirBloque(item: ItemAGuardar): string {
     `Decisión: ${s.decision}`,
     s.norma_citada ? `Normas citadas: ${s.norma_citada}` : "",
     `Fuente oficial: ${s.fuente}`,
-    `Agregado desde Investigación el ${fecha}`,
   ]
     .filter((linea) => linea !== "")
     .join("\n");
