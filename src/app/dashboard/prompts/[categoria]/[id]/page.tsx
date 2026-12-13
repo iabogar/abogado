@@ -1,0 +1,199 @@
+"use client";
+
+import { useState, useEffect, Suspense } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import CampoDictable from "@/components/CampoDictable";
+
+interface Campo { key: string; label: string; placeholder?: string; obligatorio?: boolean }
+interface Prompt {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  campos: Campo[];
+  prompt_base: string;
+  advertencia: string;
+}
+
+function PromptDetalleContent() {
+  const params = useParams();
+  const id = params.id as string;
+  const categoria = params.categoria as string;
+
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const [valores, setValores] = useState<Record<string, string>>({});
+  const [mostrarPrompt, setMostrarPrompt] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    cargarPrompt();
+  }, [id]);
+
+  const cargarPrompt = async () => {
+    try {
+      const res = await fetch(`/api/v1/prompts?id=${id}`);
+      const data = await res.json();
+      if (res.ok) setPrompt(data.prompt);
+    } catch (err) {
+      console.error("Error cargando prompt:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const promptGenerado = prompt
+    ? prompt.prompt_base.replace(/{{(\w+)}}/g, (_, key) => valores[key]?.trim() || "___")
+    : "";
+
+  const camposCompletos = prompt
+    ? prompt.campos.filter((c) => c.obligatorio).every((c) => valores[c.key]?.trim())
+    : false;
+
+  const handleCopiar = async () => {
+    try {
+      await navigator.clipboard.writeText(promptGenerado);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch (err) {
+      console.error("Error copiando:", err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#07182B]">
+        <div className="text-white">⏳ Cargando...</div>
+      </div>
+    );
+  }
+
+  if (!prompt) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#07182B]">
+        <div className="text-white">Prompt no encontrado</div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="relative min-h-screen overflow-hidden">
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/Abogado.jpg')" }} />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/70 via-[#102B4E]/60 to-[#07182B]/80" />
+
+      <div className="relative z-10 min-h-screen flex flex-col">
+        <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
+          <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              {/* 🆕 BOTÓN DORADO 3D: Volver al Dashboard */}
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                ← Dashboard
+              </Link>
+
+              {/* 🆕 BOTÓN SECUNDARIO: Volver a la categoría */}
+              <Link
+                href={`/dashboard/prompts/${categoria}`}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-white/80 flex items-center gap-1.5 transition-all hover:text-white hover:bg-white/10"
+                style={{
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                }}
+              >
+                ← Volver a {categoria}
+              </Link>
+            </div>
+
+            <div className="text-right">
+              <span className="px-2 py-0.5 rounded-full text-xs bg-[#DAA520]/20 text-[#FFE066] border border-[#DAA520]/40">
+                Calculadora
+              </span>
+              <h1 className="text-xl font-serif font-bold text-white mt-1">{prompt.titulo}</h1>
+            </div>
+          </div>
+        </header>
+
+        <div className="max-w-4xl mx-auto px-6 py-8 w-full flex-1">
+          <p className="text-white/70 text-sm mb-6">{prompt.descripcion}</p>
+
+          <div className="space-y-5">
+            {prompt.campos.map((campo) => (
+              <CampoDictable
+                key={campo.key}
+                label={campo.label}
+                value={valores[campo.key] || ""}
+                onChange={(v) => setValores({ ...valores, [campo.key]: v })}
+                placeholder={campo.placeholder || "Escribe aquí"}
+                obligatorio={campo.obligatorio}
+              />
+            ))}
+          </div>
+
+          {/* Botón ver/ocultar prompt */}
+          <button
+            onClick={() => setMostrarPrompt(!mostrarPrompt)}
+            disabled={!camposCompletos}
+            className="w-full mt-8 px-5 py-3 rounded-xl font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:scale-[1.01]"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(218,165,32,0.4)",
+              boxShadow: "0 4px 16px rgba(218,165,32,0.15)",
+            }}
+          >
+            {mostrarPrompt ? "🙈 Ocultar prompt completo" : "👁️ Ver el prompt completo antes de copiar"}
+          </button>
+
+          {!camposCompletos && (
+            <p className="text-center text-xs text-white/50 mt-2">
+              Completa los campos obligatorios (*) para generar el prompt
+            </p>
+          )}
+
+          {mostrarPrompt && (
+            <div className="mt-4 rounded-2xl backdrop-blur-xl overflow-hidden" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.15)" }}>
+              <div className="px-4 py-2 border-b border-white/10 flex items-center justify-between">
+                <span className="text-xs text-[#E4D2A4] font-semibold">PROMPT GENERADO</span>
+                <button
+                  onClick={handleCopiar}
+                  className="px-3 py-1 rounded-lg text-xs font-semibold text-[#07182B] transition-all hover:scale-105"
+                  style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 100%)" }}
+                >
+                  {copiado ? "✅ Copiado" : "📋 Copiar"}
+                </button>
+              </div>
+              <pre className="px-4 py-4 text-xs text-white/80 whitespace-pre-wrap font-mono leading-relaxed max-h-96 overflow-y-auto">
+                {promptGenerado}
+              </pre>
+            </div>
+          )}
+
+          {/* Advertencia */}
+          {prompt.advertencia && (
+            <div className="mt-6 rounded-xl p-4" style={{ background: "rgba(218,165,32,0.08)", border: "1px solid rgba(218,165,32,0.3)" }}>
+              <p className="text-xs font-bold text-[#FFE066] mb-1">⚠️ Antes de usar el resultado:</p>
+              <p className="text-xs text-white/70">{prompt.advertencia}</p>
+            </div>
+          )}
+
+          <p className="text-center text-xs text-white/40 mt-8">
+            Después pégalo en ChatGPT, Claude, Gemini o tu IA de preferencia.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function PromptDetallePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#07182B]"><div className="text-white">⏳ Cargando...</div></div>}>
+      <PromptDetalleContent />
+    </Suspense>
+  );
+}

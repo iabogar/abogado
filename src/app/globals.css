@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-azul-profundo: #07182B;
+  --color-azul-marino: #102B4E;
+  --color-azul-petroleo: #1A3A5C;
+  --color-azul-tecnologico: #25618A;
+  --color-azul-claro: #3A7CA5;
+
+  --color-oro-intenso: #B8860B;
+  --color-oro-brillante: #DAA520;
+  --color-oro-suave: #E4D2A4;
+  --color-oro-claro: #F5E6C8;
+
+  --color-marfil: #F5F7FA;
+  --color-juridico: #6B7280;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  --shadow-oro: 0 4px 20px rgba(218, 165, 32, 0.3);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-serif);
+  }
+}

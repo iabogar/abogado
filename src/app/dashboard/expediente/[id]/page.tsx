@@ -1,0 +1,824 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { exportarAPDF, exportarAWord } from "@/lib/exportar";
+import { fetchWithRetry } from "@/lib/fetch-retry";
+import MarkdownViewer from "@/components/MarkdownViewer";
+import ModalGlosario from "@/components/ModalGlosario";
+import ToastContainer from "@/components/Toast";
+import ChatIA from "@/components/ChatIA";
+import ModalPlantillas from "@/components/ModalPlantillas";
+import Recordatorios from "@/components/Recordatorios";
+import { useToast } from "@/hooks/useToast";
+import { useAtajos } from "@/hooks/useAtajos";
+
+interface Expediente {
+  id: string;
+  numero: string;
+  cliente: string;
+  asunto: string;
+  juzgado: string;
+  ciudad: string;
+  estado: string;
+  created_at: string;
+}
+
+interface Fase {
+  id: string;
+  fase: string;
+  datos: string;
+}
+
+const fasesConfig = [
+  { id: "investigacion", nombre: "Investigación", icono: "🔍", color: "#3B82F6" },
+  { id: "analisis", nombre: "Análisis", icono: "🧠", color: "#8B5CF6" },
+  { id: "redaccion", nombre: "Redacción", icono: "✍️", color: "#10B981" },
+  { id: "revision", nombre: "Revisión", icono: "⚖️", color: "#F59E0B" },
+  { id: "presentacion", nombre: "Presentación", icono: "📊", color: "#EF4444" },
+];
+
+// ========== FORMULARIO INVESTIGACIÓN ==========
+function FormInvestigacion({ datos, onChange }: { datos: any; onChange: (d: any) => void }) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Contenido de la investigación</label>
+        <textarea
+          value={datos?.contenido || ""}
+          onChange={(e) => onChange({ ...datos, contenido: e.target.value })}
+          placeholder="Normas aplicables, hechos, pretensiones, pruebas..."
+          rows={12}
+          className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#3B82F6]/50 resize-none"
+          style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ========== FORMULARIO ANÁLISIS CON IA ==========
+function FormAnalisis({ datos, onChange, expedienteId, addToast }: { datos: any; onChange: (d: any) => void; expedienteId?: string; addToast: (msg: string, tipo: any, dur?: number) => void }) {
+  const [generando, setGenerando] = useState(false);
+  const [errorIA, setErrorIA] = useState("");
+
+  const generarConIA = async () => {
+    if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
+    setGenerando(true);
+    setErrorIA("");
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/ia/analisis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ expedienteId }),
+      });
+      const texto = await res.text();
+      let data;
+      try { data = JSON.parse(texto); } catch { throw new Error("El servidor no devolvió JSON válido."); }
+      if (res.ok) {
+        onChange({ ...datos, contenido: data.analisis, generadoPorIA: true });
+        addToast("✨ Análisis generado por IA", "success", 4000);
+      } else if (res.status === 429) {
+        setErrorIA(data.message || "Límite excedido");
+        addToast("⚠️ Límite IA excedido. Redirigiendo a planes...", "warning", 3500);
+        setTimeout(() => { window.location.href = "/planes"; }, 3000);
+      } else {
+        setErrorIA(data.message || "Error al generar el análisis");
+        addToast("❌ Error al generar el análisis", "error", 4000);
+      }
+    } catch (err: any) {
+      setErrorIA(err.message || "Error de conexión con la IA");
+      addToast("❌ Error de conexión con la IA", "error", 4000);
+    } finally { setGenerando(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <label className="block text-sm font-medium text-[#E4D2A4]">Análisis jurídico</label>
+        <button type="button" onClick={generarConIA} disabled={generando}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
+          style={{ background: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)", boxShadow: "0 4px 0 #6D28D9, 0 8px 16px rgba(139,92,246,0.4)" }}>
+          {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar con IA</span></>}
+        </button>
+      </div>
+      {errorIA && <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-sm">⚠️ {errorIA}</div>}
+      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-[#C4B5FD] text-xs">✨ Análisis generado por IA — Revisa y edita antes de guardar</div>}
+      <MarkdownViewer content={datos?.contenido || ""} onChange={(value) => onChange({ ...datos, contenido: value, generadoPorIA: false })}
+        placeholder="Análisis de procedibilidad, requisitos, jurisprudencia aplicable..." accentColor="#C4B5FD" />
+    </div>
+  );
+}
+
+// ========== FORMULARIO REDACCIÓN CON IA Y PLANTILLAS ==========
+const tiposDocumento = [
+  { id: "tutela", nombre: "Acción de Tutela", icono: "🛡️" },
+  { id: "demanda", nombre: "Demanda", icono: "📜" },
+  { id: "poder", nombre: "Poder", icono: "✋" },
+  { id: "derecho_peticion", nombre: "Derecho de Petición", icono: "📋" },
+  { id: "recurso", nombre: "Recurso", icono: "🔄" },
+];
+
+function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantillas }: { datos: any; onChange: (d: any) => void; expedienteId?: string; addToast: (msg: string, tipo: any, dur?: number) => void; onAbrirPlantillas: () => void }) {
+  const [anexoInput, setAnexoInput] = useState("");
+  const [generando, setGenerando] = useState(false);
+  const [errorIA, setErrorIA] = useState("");
+
+  const agregarAnexo = () => {
+    if (anexoInput.trim()) {
+      const anexos = datos?.anexos || [];
+      onChange({ ...datos, anexos: [...anexos, anexoInput.trim()] });
+      setAnexoInput("");
+      addToast("📎 Anexo agregado", "info", 2000);
+    }
+  };
+
+  const eliminarAnexo = (idx: number) => {
+    const anexos = (datos?.anexos || []).filter((_: any, i: number) => i !== idx);
+    onChange({ ...datos, anexos });
+  };
+
+  const generarConIA = async () => {
+    if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
+    setGenerando(true);
+    setErrorIA("");
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/ia/redaccion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ expedienteId, tipoDocumento: datos?.tipoDocumento || "tutela", titulo: datos?.titulo || "", cuerpo: datos?.cuerpo || "", anexos: datos?.anexos || [] }),
+      });
+      const texto = await res.text();
+      let data;
+      try { data = JSON.parse(texto); } catch { throw new Error("El servidor no devolvió JSON válido."); }
+      if (res.ok) {
+        onChange({ ...datos, cuerpo: data.documento, generadoPorIA: true });
+        addToast("✨ Documento generado por IA", "success", 4000);
+      } else if (res.status === 429) {
+        setErrorIA(data.message || "Límite excedido");
+        addToast("⚠️ Límite IA excedido. Redirigiendo a planes...", "warning", 3500);
+        setTimeout(() => { window.location.href = "/planes"; }, 3000);
+      } else {
+        setErrorIA(data.message || "Error al generar el documento");
+        addToast("❌ Error al generar el documento", "error", 4000);
+      }
+    } catch (err: any) {
+      setErrorIA(err.message || "Error de conexión con la IA");
+      addToast("❌ Error de conexión con la IA", "error", 4000);
+    } finally { setGenerando(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <label className="block text-sm font-medium text-[#E4D2A4]">Tipo de documento</label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onAbrirPlantillas}
+            disabled={!datos?.tipoDocumento}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all hover:scale-105"
+            style={{
+              background: "linear-gradient(180deg, #3B82F6 0%, #2563EB 100%)",
+              boxShadow: "0 3px 0 #1E40AF, 0 6px 12px rgba(59,130,246,0.4)",
+            }}
+          >
+            <span>📋</span>
+            <span className="text-xs">Usar plantilla</span>
+          </button>
+          <button
+            type="button"
+            onClick={generarConIA}
+            disabled={generando || !datos?.tipoDocumento}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
+            style={{ background: "linear-gradient(180deg, #10B981 0%, #059669 100%)", boxShadow: "0 4px 0 #047857, 0 8px 16px rgba(16,185,129,0.4)" }}
+          >
+            {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar documento con IA</span></>}
+          </button>
+        </div>
+      </div>
+      {errorIA && <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-sm">⚠️ {errorIA}</div>}
+      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 text-[#A7F3D0] text-xs">✨ Documento generado por IA — Revisa y edita antes de guardar</div>}
+      {datos?.plantillaId && (
+        <div className="px-4 py-2 rounded-xl bg-[#3B82F6]/20 border border-[#3B82F6]/40 text-[#93C5FD] text-xs">
+          📋 Plantilla cargada — Edita los campos entre corchetes [ ] antes de guardar
+        </div>
+      )}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+        {tiposDocumento.map((tipo) => (
+          <button key={tipo.id} type="button" onClick={() => onChange({ ...datos, tipoDocumento: tipo.id, plantillaId: undefined })}
+            className={`p-3 rounded-xl text-center transition-all ${datos?.tipoDocumento === tipo.id ? "ring-2 ring-[#10B981] bg-[#10B981]/20" : "bg-white/5 hover:bg-white/10"}`}
+            style={{ border: "1px solid rgba(255,255,255,0.2)" }}>
+            <div className="text-2xl mb-1">{tipo.icono}</div>
+            <div className="text-xs text-white">{tipo.nombre}</div>
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Título del documento</label>
+        <input type="text" value={datos?.titulo || ""} onChange={(e) => onChange({ ...datos, titulo: e.target.value })}
+          placeholder="Ej: Acción de tutela en favor de María González"
+          className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#10B981]/50"
+          style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }} />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Cuerpo del documento</label>
+        <MarkdownViewer content={datos?.cuerpo || ""} onChange={(value) => onChange({ ...datos, cuerpo: value, generadoPorIA: false })}
+          placeholder="Redacción completa del documento jurídico..." accentColor="#A7F3D0" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Anexos</label>
+        <div className="flex gap-2 mb-2">
+          <input type="text" value={anexoInput} onChange={(e) => setAnexoInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarAnexo())}
+            placeholder="Ej: Historia clínica, receta médica"
+            className="flex-1 px-4 py-2 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#10B981]/50"
+            style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }} />
+          <button type="button" onClick={agregarAnexo} className="px-4 py-2 rounded-xl font-semibold text-white" style={{ background: "#10B981" }}>+ Agregar</button>
+        </div>
+        {(datos?.anexos || []).length > 0 && (
+          <div className="space-y-1">
+            {(datos.anexos as string[]).map((anexo: string, idx: number) => (
+              <div key={idx} className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/5">
+                <span className="text-sm text-white">📎 {anexo}</span>
+                <button type="button" onClick={() => eliminarAnexo(idx)} className="text-red-400 hover:text-red-300 text-sm">✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ========== FORMULARIO REVISIÓN ==========
+const checklistDefault = [
+  "Se citan las normas aplicables correctamente",
+  "Los hechos están claramente expuestos",
+  "Las pretensiones son específicas y concretas",
+  "Se adjuntan las pruebas necesarias",
+  "Se cumple con los requisitos de forma",
+  "Se indica el juzgado competente",
+  "Se identifica correctamente al accionante y accionado",
+  "Se respetan los términos legales",
+];
+
+function FormRevision({ datos, onChange, expedienteId, addToast }: { datos: any; onChange: (d: any) => void; expedienteId?: string; addToast: (msg: string, tipo: any, dur?: number) => void }) {
+  const items = datos?.items || checklistDefault.map((texto) => ({ texto, completado: false }));
+  const [revisando, setRevisando] = useState(false);
+  const [errorIA, setErrorIA] = useState("");
+
+  const toggleItem = (idx: number) => {
+    const nuevos = items.map((item: any, i: number) => i === idx ? { ...item, completado: !item.completado } : item);
+    onChange({ ...datos, items: nuevos });
+  };
+
+  const completados = items.filter((i: any) => i.completado).length;
+  const porcentaje = Math.round((completados / items.length) * 100);
+
+  const revisarConIA = async () => {
+    if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
+    setRevisando(true);
+    setErrorIA("");
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const resFases = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, { headers: { Authorization: `Bearer ${token}` } });
+      const dataFases = await resFases.json();
+      const faseRedaccion = dataFases.fases?.find((f: any) => f.fase === "redaccion");
+      let documento = "";
+      if (faseRedaccion) {
+        try { documento = JSON.parse(faseRedaccion.datos).cuerpo || ""; } catch { documento = faseRedaccion.datos; }
+      }
+      if (!documento) {
+        setErrorIA("No hay documento en la fase de Redacción. Completa esa fase primero.");
+        addToast("⚠️ Primero completa la fase de Redacción", "warning", 3500);
+        setRevisando(false);
+        return;
+      }
+      const res = await fetch("/api/v1/ia/revision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ expedienteId, documento, tipoDocumento: "tutela" }),
+      });
+      const texto = await res.text();
+      let data;
+      try { data = JSON.parse(texto); } catch { throw new Error("El servidor no devolvió JSON válido."); }
+      if (res.ok) {
+        onChange({ ...datos, contenido: data.revision, generadoPorIA: true });
+        addToast("✨ Revisión generada por IA", "success", 4000);
+      } else if (res.status === 429) {
+        setErrorIA(data.message || "Límite excedido");
+        addToast("⚠️ Límite IA excedido. Redirigiendo a planes...", "warning", 3500);
+        setTimeout(() => { window.location.href = "/planes"; }, 3000);
+      } else {
+        setErrorIA(data.message || "Error al revisar el documento");
+        addToast("❌ Error al revisar el documento", "error", 4000);
+      }
+    } catch (err: any) {
+      setErrorIA(err.message || "Error de conexión con la IA");
+      addToast("❌ Error de conexión con la IA", "error", 4000);
+    } finally { setRevisando(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-white/60">Progreso de revisión</p>
+          <p className="text-2xl font-bold text-white">{completados}/{items.length} items</p>
+        </div>
+        <button type="button" onClick={revisarConIA} disabled={revisando}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
+          style={{ background: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)", boxShadow: "0 4px 0 #B45309, 0 8px 16px rgba(245,158,11,0.4)" }}>
+          {revisando ? <><span className="animate-spin">⚙️</span><span>Revisando...</span></> : <><span>🤖</span><span>Revisar con IA</span></>}
+        </button>
+      </div>
+      {errorIA && <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-sm">⚠️ {errorIA}</div>}
+      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FDE68A] text-xs">✨ Revisión generada por IA — Revisa las observaciones</div>}
+      <div className="w-full bg-white/10 rounded-full h-3">
+        <div className="h-3 rounded-full transition-all" style={{ width: `${porcentaje}%`, background: porcentaje === 100 ? "linear-gradient(90deg, #10B981, #059669)" : "linear-gradient(90deg, #F59E0B, #D97706)" }} />
+      </div>
+      <div className="space-y-2">
+        {items.map((item: any, idx: number) => (
+          <button key={idx} type="button" onClick={() => toggleItem(idx)}
+            className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all ${item.completado ? "bg-[#10B981]/20 border-[#10B981]/50" : "bg-white/5 border-white/20"}`}
+            style={{ border: "1px solid" }}>
+            <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${item.completado ? "bg-[#10B981]" : "bg-white/20"}`}>
+              {item.completado && <span className="text-white text-sm">✓</span>}
+            </div>
+            <span className={`text-sm ${item.completado ? "text-white line-through" : "text-white/80"}`}>{item.texto}</span>
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Informe de revisión IA</label>
+        <MarkdownViewer content={datos?.contenido || ""} onChange={(value) => onChange({ ...datos, contenido: value, generadoPorIA: false })}
+          placeholder="El informe de revisión de la IA aparecerá aquí..." accentColor="#FDE68A" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Observaciones adicionales</label>
+        <textarea value={datos?.observaciones || ""} onChange={(e) => onChange({ ...datos, observaciones: e.target.value })}
+          placeholder="Notas sobre la revisión..." rows={4}
+          className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#F59E0B]/50 resize-none"
+          style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }} />
+      </div>
+    </div>
+  );
+}
+
+// ========== FORMULARIO PRESENTACIÓN ==========
+function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, addToast }: { datos: any; onChange: (d: any) => void; expediente: Expediente; expedienteId?: string; fases: Record<string, Fase>; addToast: (msg: string, tipo: any, dur?: number) => void }) {
+  const fasesCompletadas = datos?.fasesCompletadas || [];
+  const [generando, setGenerando] = useState(false);
+  const [errorIA, setErrorIA] = useState("");
+  const [exportando, setExportando] = useState(false);
+
+  const toggleFase = (faseId: string) => {
+    const nuevas = fasesCompletadas.includes(faseId) ? fasesCompletadas.filter((f: string) => f !== faseId) : [...fasesCompletadas, faseId];
+    onChange({ ...datos, fasesCompletadas: nuevas });
+  };
+
+  const generarResumenIA = async () => {
+    if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
+    setGenerando(true);
+    setErrorIA("");
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/ia/presentacion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ expedienteId }),
+      });
+      const texto = await res.text();
+      let data;
+      try { data = JSON.parse(texto); } catch { throw new Error("El servidor no devolvió JSON válido."); }
+      if (res.ok) {
+        onChange({ ...datos, resumenEjecutivo: data.resumen, generadoPorIA: true });
+        addToast("✨ Resumen ejecutivo generado por IA", "success", 4000);
+      } else if (res.status === 429) {
+        setErrorIA(data.message || "Límite excedido");
+        addToast("⚠️ Límite IA excedido. Redirigiendo a planes...", "warning", 3500);
+        setTimeout(() => { window.location.href = "/planes"; }, 3000);
+      } else {
+        setErrorIA(data.message || "Error al generar el resumen");
+        addToast("❌ Error al generar el resumen", "error", 4000);
+      }
+    } catch (err: any) {
+      setErrorIA(err.message || "Error de conexión con la IA");
+      addToast("❌ Error de conexión con la IA", "error", 4000);
+    } finally { setGenerando(false); }
+  };
+
+  const prepararFasesParaExportar = () => {
+    const fasesData: any = {};
+    Object.entries(fases).forEach(([key, fase]) => {
+      try { fasesData[key] = JSON.parse(fase.datos); } catch { fasesData[key] = { contenido: fase.datos }; }
+    });
+    return fasesData;
+  };
+
+  const handleExportarPDF = async () => {
+    setExportando(true);
+    try {
+      const fasesData = prepararFasesParaExportar();
+      await exportarAPDF(expediente, fasesData);
+      addToast("📄 PDF exportado correctamente", "success", 3000);
+    } catch (err) { console.error("Error exportando PDF:", err); addToast("❌ Error al exportar PDF", "error", 4000); }
+    finally { setExportando(false); }
+  };
+
+  const handleExportarWord = async () => {
+    setExportando(true);
+    try {
+      const fasesData = prepararFasesParaExportar();
+      await exportarAWord(expediente, fasesData);
+      addToast("📝 Word exportado correctamente", "success", 3000);
+    } catch (err) { console.error("Error exportando Word:", err); addToast("❌ Error al exportar Word", "error", 4000); }
+    finally { setExportando(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-white">📋 Resumen del expediente</h3>
+        <button type="button" onClick={generarResumenIA} disabled={generando}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
+          style={{ background: "linear-gradient(180deg, #EF4444 0%, #DC2626 100%)", boxShadow: "0 4px 0 #B91C1C, 0 8px 16px rgba(239,68,68,0.4)" }}>
+          {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar resumen para cliente</span></>}
+        </button>
+      </div>
+      {errorIA && <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-sm">⚠️ {errorIA}</div>}
+      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#EF4444]/20 border border-[#EF4444]/40 text-[#FCA5A5] text-xs">✨ Resumen ejecutivo generado por IA — Listo para entregar al cliente</div>}
+
+      <div className="rounded-xl p-4" style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.15)" }}>
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <div><span className="text-white/50">Número:</span> <span className="text-white">{expediente.numero}</span></div>
+          <div><span className="text-white/50">Cliente:</span> <span className="text-white">{expediente.cliente}</span></div>
+          <div className="col-span-2"><span className="text-white/50">Asunto:</span> <span className="text-white">{expediente.asunto}</span></div>
+          <div><span className="text-white/50">Juzgado:</span> <span className="text-white">{expediente.juzgado || "—"}</span></div>
+          <div><span className="text-white/50">Ciudad:</span> <span className="text-white">{expediente.ciudad || "—"}</span></div>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Fases completadas</label>
+        <div className="space-y-2">
+          {fasesConfig.map((fase) => {
+            const completada = fasesCompletadas.includes(fase.id);
+            return (
+              <button key={fase.id} type="button" onClick={() => toggleFase(fase.id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${completada ? "bg-[#EF4444]/20 border-[#EF4444]/50" : "bg-white/5 border-white/20"}`}
+                style={{ border: "1px solid" }}>
+                <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${completada ? "bg-[#EF4444]" : "bg-white/20"}`}>
+                  {completada && <span className="text-white text-sm">✓</span>}
+                </div>
+                <span className="text-lg">{fase.icono}</span>
+                <span className="text-white text-sm">{fase.nombre}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Resumen ejecutivo para el cliente</label>
+        <MarkdownViewer content={datos?.resumenEjecutivo || ""} onChange={(value) => onChange({ ...datos, resumenEjecutivo: value, generadoPorIA: false })}
+          placeholder="El resumen ejecutivo generado por la IA aparecerá aquí." accentColor="#FCA5A5" />
+      </div>
+
+      <div className="pt-4 border-t border-white/10">
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-3">📥 Exportar expediente completo</label>
+        <div className="flex gap-3 justify-center">
+          <button type="button" onClick={handleExportarPDF} disabled={exportando}
+            className="group relative flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-[#07182B] text-sm uppercase tracking-wide transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50"
+            style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 6px 12px rgba(218,165,32,0.5)", border: "1px solid rgba(255,255,255,0.4)" }}>
+            <span className="text-lg">📄</span><span>{exportando ? "Exportando..." : "PDF"}</span>
+          </button>
+          <button type="button" onClick={handleExportarWord} disabled={exportando}
+            className="group relative flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white text-sm uppercase tracking-wide transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50"
+            style={{ background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 40%, #1E40AF 100%)", boxShadow: "0 4px 0 #1E3A8A, 0 6px 12px rgba(37,99,235,0.5)", border: "1px solid rgba(255,255,255,0.3)" }}>
+            <span className="text-lg">📝</span><span>{exportando ? "Exportando..." : "Word"}</span>
+          </button>
+        </div>
+        <p className="text-xs text-white/50 mt-3 text-center">Se exportan todas las fases completadas del expediente</p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Notas finales</label>
+        <textarea value={datos?.notasFinales || ""} onChange={(e) => onChange({ ...datos, notasFinales: e.target.value })}
+          placeholder="Observaciones para la presentación final..." rows={4}
+          className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#EF4444]/50 resize-none"
+          style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }} />
+      </div>
+    </div>
+  );
+}
+
+// ========== COMPONENTE PRINCIPAL ==========
+function ExpedienteContent() {
+  const params = useParams();
+  const router = useRouter();
+  const id = params.id as string;
+
+  const [expediente, setExpediente] = useState<Expediente | null>(null);
+  const [fases, setFases] = useState<Record<string, Fase>>({});
+  const [faseActiva, setFaseActiva] = useState("investigacion");
+  const [datosFase, setDatosFase] = useState<any>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [modalGlosario, setModalGlosario] = useState(false);
+  const [chatAbierto, setChatAbierto] = useState(false);
+  const [modalPlantillas, setModalPlantillas] = useState(false);
+  const [mostrarRecordatorios, setMostrarRecordatorios] = useState(false);
+  const cargado = useRef(false);
+
+  const { toasts, addToast, removeToast } = useToast();
+
+  useEffect(() => {
+    if (cargado.current) return;
+    cargado.current = true;
+    const token = localStorage.getItem("iabogar_token");
+    if (!token) { router.push("/login"); return; }
+    cargarDatos();
+  }, [id]);
+
+  useEffect(() => {
+    if (fases[faseActiva]) {
+      try { setDatosFase(JSON.parse(fases[faseActiva].datos)); } catch { setDatosFase({}); }
+    } else { setDatosFase({}); }
+  }, [faseActiva, fases]);
+
+  const cargarDatos = async () => {
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      if (!token) { router.push("/login"); return; }
+      const headers = { Authorization: `Bearer ${token}` };
+
+      let resExp: Response;
+      try { resExp = await fetchWithRetry("/api/v1/expedientes", { headers }); }
+      catch (error: any) { setError("Error de conexión con el servidor."); setLoading(false); return; }
+
+      const dataExp = await resExp.json();
+      if (!resExp.ok) {
+        if (resExp.status === 401) { localStorage.removeItem("iabogar_token"); router.push("/login"); return; }
+        throw new Error(`Error ${resExp.status}: ${dataExp.message}`);
+      }
+
+      const exp = dataExp.expedientes?.find((e: Expediente) => e.id === id);
+      if (exp) { setExpediente(exp); } else { setError("Expediente no encontrado"); setLoading(false); return; }
+
+      let resFases: Response;
+      try { resFases = await fetchWithRetry(`/api/v1/expedientes/${id}/fases`, { headers }); }
+      catch (error: any) { setError("Error cargando las fases."); setLoading(false); return; }
+
+      const dataFases = await resFases.json();
+      if (dataFases.fases) {
+        const fasesMap: Record<string, Fase> = {};
+        dataFases.fases.forEach((f: Fase) => { fasesMap[f.fase] = f; });
+        setFases(fasesMap);
+      }
+    } catch (err: any) { setError(err.message || "Error desconocido"); }
+    finally { setLoading(false); }
+  };
+
+  const handleGuardar = async () => {
+    setGuardando(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/expedientes/${id}/fases`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fase: faseActiva, datos: datosFase }),
+      });
+      if (res.ok) { addToast("✅ Fase guardada correctamente", "success", 3000); await cargarDatos(); }
+      else { addToast("❌ Error al guardar la fase", "error", 4000); }
+    } catch (err) { console.error("Error guardando:", err); addToast("❌ Error de conexión al guardar", "error", 4000); }
+    finally { setGuardando(false); }
+  };
+
+  const faseActual = fasesConfig.find((f) => f.id === faseActiva)!;
+
+  useAtajos({
+    onGlosario: () => setModalGlosario(true),
+    onGuardar: handleGuardar,
+    onNuevaFase: () => {
+      const idx = fasesConfig.findIndex((f) => f.id === faseActiva);
+      if (idx < fasesConfig.length - 1) {
+        setFaseActiva(fasesConfig[idx + 1].id);
+        addToast(`📍 Fase cambiada a: ${fasesConfig[idx + 1].nombre}`, "info", 2500);
+      } else { addToast("📍 Ya estás en la última fase", "info", 2500); }
+    },
+  });
+
+  const renderFormulario = () => {
+    switch (faseActiva) {
+      case "investigacion": return <FormInvestigacion datos={datosFase} onChange={setDatosFase} />;
+      case "analisis": return <FormAnalisis datos={datosFase} onChange={setDatosFase} expedienteId={id} addToast={addToast} />;
+      case "redaccion": return <FormRedaccion datos={datosFase} onChange={setDatosFase} expedienteId={id} addToast={addToast} onAbrirPlantillas={() => {
+        if (!datosFase?.tipoDocumento) {
+          addToast("⚠️ Primero selecciona un tipo de documento", "warning", 3000);
+          return;
+        }
+        setModalPlantillas(true);
+      }} />;
+      case "revision": return <FormRevision datos={datosFase} onChange={setDatosFase} expedienteId={id} addToast={addToast} />;
+      case "presentacion": return <FormPresentacion datos={datosFase} onChange={setDatosFase} expediente={expediente!} expedienteId={id} fases={fases} addToast={addToast} />;
+      default: return null;
+    }
+  };
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-[#07182B]"><div className="text-white text-xl">⏳ Cargando expediente...</div></div>;
+  }
+
+  if (error || !expediente) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#07182B]">
+        <div className="text-center">
+          <div className="text-6xl mb-4">❌</div>
+          <h2 className="text-xl font-bold text-white mb-4">{error || "Expediente no encontrado"}</h2>
+          <div className="flex gap-3 justify-center">
+            <button onClick={() => { setError(null); setLoading(true); cargarDatos(); }}
+              className="px-6 py-3 rounded-xl font-semibold text-[#07182B]"
+              style={{ background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)" }}>🔄 Reintentar</button>
+            <button onClick={() => router.push("/dashboard")}
+              className="px-6 py-3 rounded-xl font-semibold text-white bg-white/10 border border-white/30">← Volver al Dashboard</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="relative min-h-screen overflow-hidden">
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/Abogado.jpg')" }} />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/90" />
+
+      <div className="relative z-10 min-h-screen flex flex-col">
+        <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
+          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                ← Dashboard
+              </Link>
+              <div>
+                <h1 className="text-xl font-serif font-bold text-white">{expediente.numero}</h1>
+                <p className="text-sm text-[#E4D2A4]">{expediente.cliente}</p>
+              </div>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-500/20 text-green-300 border border-green-500/30">{expediente.estado}</span>
+          </div>
+        </header>
+
+        <div className="max-w-7xl mx-auto px-6 py-6 w-full">
+          <div className="rounded-2xl border border-white/20 backdrop-blur-md p-6 mb-6" style={{ background: "rgba(255, 255, 255, 0.05)" }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><p className="text-xs text-white/50 uppercase">Asunto</p><p className="text-white font-medium">{expediente.asunto}</p></div>
+              <div><p className="text-xs text-white/50 uppercase">Juzgado</p><p className="text-white font-medium">{expediente.juzgado || "—"}</p></div>
+              <div><p className="text-xs text-white/50 uppercase">Ciudad</p><p className="text-white font-medium">{expediente.ciudad || "—"}</p></div>
+              <div><p className="text-xs text-white/50 uppercase">Creado</p><p className="text-white font-medium">{new Date(expediente.created_at).toLocaleDateString("es-CO")}</p></div>
+            </div>
+          </div>
+
+          <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            {fasesConfig.map((fase) => {
+              const tieneDatos = fases[fase.id];
+              const activa = fase.id === faseActiva;
+              return (
+                <button key={fase.id} onClick={() => setFaseActiva(fase.id)}
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm whitespace-nowrap transition-all ${activa ? "scale-105" : "opacity-70 hover:opacity-100"}`}
+                  style={{ background: activa ? fase.color : "rgba(255, 255, 255, 0.08)", color: activa ? "white" : "rgba(255, 255, 255, 0.7)", border: `1px solid ${fase.color}${activa ? "80" : "30"}`, boxShadow: activa ? `0 4px 12px ${fase.color}40` : "none" }}>
+                  <span>{fase.icono}</span><span>{fase.nombre}</span>
+                  {tieneDatos && <span className="w-2 h-2 rounded-full bg-white/80"></span>}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-2xl border border-white/20 backdrop-blur-md p-6" style={{ background: "rgba(255, 255, 255, 0.05)" }}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{faseActual.icono}</span>
+                <div>
+                  <h2 className="text-xl font-bold text-white">{faseActual.nombre}</h2>
+                  <p className="text-sm text-white/60">{fases[faseActiva] ? "Datos guardados" : "Sin datos guardados"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="hidden md:flex items-center gap-2 text-xs text-white/40">
+                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10">Ctrl+K</span><span>Glosario</span>
+                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10 ml-2">Ctrl+S</span><span>Guardar</span>
+                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10 ml-2">Ctrl+N</span><span>Siguiente</span>
+                </div>
+              </div>
+            </div>
+
+            {renderFormulario()}
+
+            <div className="flex justify-between items-center mt-6 pt-4 border-t border-white/10">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setModalGlosario(true)}
+                  className="px-4 py-2.5 rounded-xl font-semibold text-white transition-all hover:scale-105 text-sm"
+                  style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.3)" }}
+                >
+                  📖 Glosario
+                </button>
+                <button
+                  onClick={() => setMostrarRecordatorios(!mostrarRecordatorios)}
+                  className="px-4 py-2.5 rounded-xl font-semibold text-white transition-all hover:scale-105 text-sm"
+                  style={{
+                    background: mostrarRecordatorios ? "rgba(245,158,11,0.3)" : "rgba(245,158,11,0.15)",
+                    border: "1px solid rgba(245,158,11,0.4)",
+                  }}
+                >
+                  ⏰ Términos {mostrarRecordatorios ? "▼" : "▲"}
+                </button>
+              </div>
+              <button
+                onClick={handleGuardar}
+                disabled={guardando}
+                className="px-6 py-3 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
+                style={{
+                  background: `linear-gradient(180deg, ${faseActual.color} 0%, ${faseActual.color}CC 100%)`,
+                  boxShadow: `0 4px 0 ${faseActual.color}80, 0 8px 16px ${faseActual.color}40`,
+                }}
+              >
+                {guardando ? "Guardando..." : "💾 Guardar fase"}
+              </button>
+            </div>
+
+            {/* Panel de Recordatorios */}
+            {mostrarRecordatorios && (
+              <div className="mt-6">
+                <Recordatorios
+                  expedienteId={id}
+                  tipoProceso={faseActiva === "redaccion" ? (datosFase?.tipoDocumento || "tutela") : faseActiva}
+                  fechaRadicacion={expediente?.created_at}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Modal de Glosario */}
+      <ModalGlosario abierto={modalGlosario} onClose={() => setModalGlosario(false)} />
+
+      {/* Modal de Plantillas */}
+      <ModalPlantillas
+        abierto={modalPlantillas}
+        onClose={() => setModalPlantillas(false)}
+        tipoDocumento={datosFase?.tipoDocumento || "tutela"}
+        onSeleccionar={(plantilla) => {
+          setDatosFase({
+            ...datosFase,
+            cuerpo: plantilla.contenido,
+            titulo: plantilla.nombre,
+            plantillaId: plantilla.id,
+          });
+          addToast(`📋 Plantilla "${plantilla.nombre}" cargada`, "success", 3000);
+        }}
+      />
+
+      {/* Toast Notifications */}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
+
+      {/* Botón flotante del chat */}
+      <button
+        onClick={() => setChatAbierto(true)}
+        className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full flex items-center justify-center text-2xl text-[#07182B] transition-all hover:scale-110 active:scale-95"
+        style={{
+          background: "linear-gradient(180deg, #FFE066 0%, #DAA520 40%, #B8860B 100%)",
+          boxShadow: "0 6px 0 #8B6914, 0 12px 24px rgba(218,165,32,0.5), 0 0 30px rgba(218,165,32,0.3)",
+          border: "2px solid rgba(255,255,255,0.3)",
+        }}
+        title="💬 Chat con IA"
+      >
+        💬
+      </button>
+
+      {/* Chat IA */}
+      <ChatIA abierto={chatAbierto} onClose={() => setChatAbierto(false)} expedienteId={id} onIntegrado={cargarDatos} />
+    </main>
+  );
+}
+
+export default function ExpedientePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#07182B]"><div className="text-white text-xl">⏳ Cargando...</div></div>}>
+      <ExpedienteContent />
+    </Suspense>
+  );
+}

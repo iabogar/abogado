@@ -1,0 +1,60 @@
+# Cambios de la versión 0.2 (auditoría de diciembre de 2026)
+
+## 🔒 Seguridad
+| Problema encontrado | Corrección |
+|---|---|
+| `GET/POST /expedientes/[id]/fases` sin autenticación: cualquiera podía leer o sobrescribir casos | Exige sesión y que el expediente sea del usuario. Solo se aceptan las 5 fases válidas, con tamaño máximo |
+| `/ia/analisis`, `/ia/redaccion` y `/ia/revision` permitían usar expedientes de otros abogados | Todas las rutas de IA usan `obtenerExpedientePropio()` (filtro por `abogado_id`) |
+| `POST /suscripcion` activaba Premium gratis con un "pago simulado" | Eliminado. Los planes solo se activan cuando Wompi confirma el pago |
+| Canje de código beta sin sesión y con `abogado_id` tomado del cuerpo | El ID sale del token; reserva atómica de usos; un abogado no repite el mismo código |
+| Webhook de Wompi aceptaba eventos sin firma | Firma obligatoria (checksum del evento), validación de monto y moneda, idempotencia |
+| Secretos JWT de respaldo escritos en el código | `JWT_SECRET` obligatorio (mínimo 32 caracteres); si falta, la app falla |
+| Login sin límite de intentos | Bloqueo de la cuenta 15 minutos tras 5 fallos, más un límite por IP |
+| Contraseñas de 6 caracteres | Mínimo 8, con letras y números; bcrypt con costo 12 |
+| Respaldos con usuarios, hashes, chats y 205 códigos beta en el repositorio público | Carpeta `backups/` y guía de códigos eliminadas; `.gitignore` nuevo; códigos generados con script y guardados fuera de git |
+| Historial del chat enviado por el navegador (se podían fabricar mensajes del asistente) | El historial se lee de la base de datos |
+| Sentry con grabación de sesión (Replay) de pantallas con información de clientes | Replay eliminado; DSN por variable de entorno; sin datos personales |
+| Sin cabeceras de seguridad | X-Frame-Options, HSTS, nosniff, Referrer-Policy y Permissions-Policy |
+| Datos de expedientes usados como instrucciones por la IA | Los prompts delimitan el contenido del caso y ordenan ignorar instrucciones incrustadas |
+
+## ⚖️ Calidad jurídica
+| Problema encontrado | Corrección |
+|---|---|
+| Base "verificada" con sentencias de relleno (SL 12345-2019, SC 99999-2020, C-777/20…) y datos equivocados (C-507/04, SU-095/18, T-276/91…) | La tabla `sentencias` empieza **vacía** y solo se llena desde la relatoría oficial (script) o un CSV con URL obligatoria |
+| Normas resumidas o mal asignadas (art. 137 CPACA, art. 2356 C.C., arts. 6/7/11 D. 2591…) | La tabla `normas` empieza vacía y se carga con **texto literal** desde la Secretaría del Senado, con vigencia y URL de fuente |
+| Términos procesales con plazos y artículos errados | Quedan **inactivos** hasta que un abogado los revise |
+| La IA recibía fragmentos de 150-250 caracteres y los completaba de memoria | Agente con herramientas: busca, lee el artículo completo y la sentencia antes de citar |
+| Sin verificación de lo que la IA escribe | Verificador de citas en todas las respuestas: ✅ con fuente oficial o ⚠️ "no verificada" |
+| La etiqueta "(VERIFICADA)" se aplicaba a todo lo que estuviera en la base | Se distingue "en la base" de "revisado por una persona" (`verificado = 1`) |
+| Texto de la portada ("Constitución y sus decretos reglamentarios", "aislamiento total") | Texto preciso y honesto |
+
+## 🐛 Errores de lógica y costos
+| Problema encontrado | Corrección |
+|---|---|
+| Cada consulta hacía una llamada extra a Anthropic ("hi") para elegir el modelo | Modelo por variable de entorno (`ANTHROPIC_MODEL`) |
+| Dos contadores de IA, planes en mayúscula y minúscula: todos quedaban con 10 consultas, incluso los que pagaban | Un solo contador (`consultas_ia_usadas`), planes en minúscula, límite desde la tabla `planes`, reinicio cada 30 días |
+| Precios distintos en dos lugares (PRO $59.900 y $49.900) | El precio sale solo de la tabla `planes` |
+| Glosario nunca llegaba a la IA (error de parámetros SQL) | Corregido (ahora es una herramienta del agente) |
+| `/ia/buscar-normas` consultaba columnas inexistentes | Eliminada; la búsqueda usa FTS5 con ranking BM25 |
+| Creación de pago con la API de transacciones sin tokenizar tarjeta | Wompi Web Checkout con firma de integridad |
+| Sin límite de expedientes por plan | Se aplica `max_expedientes` del plan |
+| Sin aceptación de términos ni política de datos | Casilla obligatoria en el registro, con fecha guardada; páginas `/terminos` y `/privacidad` (borradores) |
+| Posts de marketing generados por un abogado se publicaban en el kit compartido de todos | Se devuelven solo a quien los generó |
+| Sin auditoría de costos | Tabla `consultas_ia`: tokens, caché y citas no verificadas por consulta (`npm run estado:base`) |
+
+## 🧪 Pruebas incluidas
+- `npm test`: parser de normas, búsqueda, verificador y agente (con IA simulada).
+- `tests/seguridad.e2e.mjs`: 31 pruebas de punta a punta (aislamiento entre cuentas, pagos, webhook, bloqueo de login, límites).
+
+---
+
+# 🗺️ Lo que sigue (hoja de ruta sugerida)
+
+1. **Contenido legal:** cargar y revisar las normas de las áreas piloto; sumar sentencias de la Corte Suprema y del Consejo de Estado por CSV; ampliar el catálogo (Ley 100 de 1993, Código de Comercio, Código Penal, CPP…).
+2. **Banco de evaluación:** 50 a 100 preguntas reales por área con respuesta revisada por un abogado; medir aciertos y citas no verificadas antes de cada despliegue.
+3. **Expedientes con documentos:** subida de PDF con extracción de texto (y OCR para escaneados).
+4. **Seguimiento de procesos por radicado** (Consulta de Procesos de la Rama Judicial) y **cálculo de términos** en días hábiles, con festivos y vacancia judicial.
+5. **Cuenta:** recuperación de contraseña y verificación de correo (requiere un proveedor de correo, p. ej. Resend), doble factor y sesión en cookie `httpOnly`.
+6. **Verificación de tarjeta profesional** contra el certificado de vigencia del SIRNA (revisión manual al inicio).
+7. **Exportar a Word** los documentos redactados con formato de demanda/tutela.
+8. **Frontend:** algunas pantallas heredadas usan funciones antes de declararlas dentro de `useEffect` (avisos `react-hooks/immutability` de `npm run lint`). Funcionan, pero conviene ordenarlas al ir rediseñando.

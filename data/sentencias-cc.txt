@@ -1,0 +1,63 @@
+# Lista inicial de sentencias de la Corte Constitucional para cargar.
+# El script consulta cada una en la relatoría oficial: si no existe o la
+# página no corresponde, se descarta automáticamente (nada entra sin fuente).
+# Agrega o quita números libremente (formatos válidos: T-760/08, C-590 de 2005).
+
+# Tutela: procedencia, subsidiariedad, inmediatez y tutela contra providencias
+T-406/92
+C-543/92
+
+# Salud y mínimo vital
+T-760/08
+T-426/92
+T-025/04
+
+# Estabilidad laboral reforzada
+
+# Derecho de petición (control de la Ley 1755 de 2015)
+C-818/11
+C-951/14
+
+# Uso de inteligencia artificial en la justicia
+T-323/24
+
+# --- Candidatas tomadas de la base anterior (el script descarta las que no existan) ---
+T-622/16
+T-760/07
+T-388/13
+T-276/12
+C-507/02
+T-025/04
+C-355/06
+T-760/08
+C-577/11
+T-406/92
+C-228/02
+T-009/15
+C-037/96
+C-131/93
+T-491/92
+T-302/95
+C-370/06
+T-629/10
+C-141/10
+T-707/13
+C-038/20
+C-150/03
+C-507/04
+T-006/92
+T-025/16
+T-041/14
+T-094/16
+T-129/11
+T-150/06
+T-260/12
+T-291/09
+T-302/11
+T-349/96
+T-426/95
+T-484/14
+T-493/14
+T-510/03
+T-698/10
+T-955/03
