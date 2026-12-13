@@ -28,6 +28,104 @@ interface Sentencia {
   fuente: string;
 }
 
+interface ExpedienteResumen {
+  id: string;
+  numero: string;
+  cliente: string;
+  asunto: string;
+}
+
+type ItemAGuardar =
+  | { tipo: "norma"; norma: Norma }
+  | { tipo: "sentencia"; sentencia: Sentencia };
+
+const MAX_BYTES_FASE = 200_000;
+
+const BOTON_AGREGAR =
+  "px-4 py-2 rounded-xl text-white text-sm font-semibold transition-all hover:scale-105 active:scale-95";
+
+const ESTILO_AGREGAR_AZUL = {
+  background: "linear-gradient(180deg, rgba(96,165,250,0.45) 0%, rgba(37,99,235,0.45) 100%)",
+  backdropFilter: "blur(12px)",
+  border: "1px solid rgba(147,197,253,0.55)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 0 #1E3A8A, 0 8px 16px rgba(30,58,138,0.45)",
+};
+
+const ESTILO_AGREGAR_NARANJA = {
+  background: "linear-gradient(180deg, rgba(251,146,60,0.55) 0%, rgba(234,88,12,0.55) 100%)",
+  backdropFilter: "blur(12px)",
+  border: "1px solid rgba(253,186,116,0.7)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 0 #9A3412, 0 8px 16px rgba(234,88,12,0.4)",
+};
+
+function construirBloque(item: ItemAGuardar): string {
+  const fecha = new Date().toLocaleDateString("es-CO");
+  if (item.tipo === "norma") {
+    const n = item.norma;
+    return [
+      `### ${n.titulo} - ${n.articulo}`,
+      `${n.tipo} ${n.numero} (${n.anio})`,
+      "",
+      n.contenido,
+      "",
+      `Fuente oficial: ${n.fuente}`,
+      `Agregado desde Investigación el ${fecha}`,
+    ].join("\n");
+  }
+  const s = item.sentencia;
+  return [
+    `### ${s.numero} - ${s.asunto}`,
+    `${s.corte} • ${s.fecha} • Magistrado: ${s.magistrado}`,
+    "",
+    s.extracto,
+    "",
+    `Decisión: ${s.decision}`,
+    s.norma_citada ? `Normas citadas: ${s.norma_citada}` : "",
+    `Fuente oficial: ${s.fuente}`,
+    `Agregado desde Investigación el ${fecha}`,
+  ]
+    .filter((linea) => linea !== "")
+    .join("\n");
+}
+
+async function guardarEnExpediente(expedienteId: string, bloque: string): Promise<void> {
+  const token = localStorage.getItem("iabogar_token");
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+
+  // Leer lo que ya tiene la fase de investigación, para no borrarlo
+  const resGet = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, { headers });
+  if (!resGet.ok) throw new Error("No se pudo leer el expediente.");
+  const dataGet = await resGet.json();
+  const filaInv = (dataGet.fases || []).find((f: { fase: string }) => f.fase === "investigacion");
+
+  let datosActuales: Record<string, unknown> = {};
+  if (filaInv) {
+    try {
+      datosActuales = typeof filaInv.datos === "string" ? JSON.parse(filaInv.datos) : filaInv.datos;
+    } catch {
+      datosActuales = { contenido: String(filaInv.datos) };
+    }
+  }
+
+  const contenidoPrevio = typeof datosActuales.contenido === "string" ? datosActuales.contenido : "";
+  const contenido = contenidoPrevio.trim() ? `${contenidoPrevio.trim()}\n\n${bloque}` : bloque;
+  const datos = { ...datosActuales, contenido };
+
+  if (new TextEncoder().encode(JSON.stringify(datos)).length > MAX_BYTES_FASE) {
+    throw new Error("La fase de investigación de ese expediente ya está llena. Edítala para liberar espacio.");
+  }
+
+  const resPost = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ fase: "investigacion", datos }),
+  });
+  if (!resPost.ok) throw new Error("No se pudo guardar en el expediente.");
+}
+
 export default function InvestigacionPage() {
   const [busqueda, setBusqueda] = useState("");
   const [materia, setMateria] = useState("");
@@ -37,6 +135,14 @@ export default function InvestigacionPage() {
   const [totalSentencias, setTotalSentencias] = useState(0);
   const [loading, setLoading] = useState(false);
   const [buscado, setBuscado] = useState(false);
+
+  // Selector "Agregar al expediente"
+  const [item, setItem] = useState<ItemAGuardar | null>(null);
+  const [expedientes, setExpedientes] = useState<ExpedienteResumen[]>([]);
+  const [cargandoExp, setCargandoExp] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const [guardados, setGuardados] = useState<Set<string>>(new Set());
 
   const handleBuscar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +183,44 @@ export default function InvestigacionPage() {
     }
   };
 
+  const abrirSelector = async (nuevoItem: ItemAGuardar) => {
+    setItem(nuevoItem);
+    setMensaje(null);
+    setCargandoExp(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/expedientes", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setExpedientes(res.ok ? data.expedientes || [] : []);
+    } catch {
+      setExpedientes([]);
+    } finally {
+      setCargandoExp(false);
+    }
+  };
+
+  const elegirExpediente = async (expedienteId: string) => {
+    if (!item) return;
+    setGuardando(true);
+    setMensaje(null);
+    try {
+      await guardarEnExpediente(expedienteId, construirBloque(item));
+      const clave = item.tipo === "norma" ? `norma-${item.norma.id}` : `sent-${item.sentencia.id}`;
+      setGuardados((prev) => new Set(prev).add(clave));
+      setItem(null);
+      setMensaje({ tipo: "ok", texto: "Guardado en la fase de Investigación del expediente." });
+    } catch (err) {
+      setMensaje({
+        tipo: "error",
+        texto: err instanceof Error ? err.message : "Error al guardar en el expediente.",
+      });
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const materias = ["Todas", "Laboral", "Administrativo", "Civil", "Constitucional"];
 
   return (
@@ -84,7 +228,7 @@ export default function InvestigacionPage() {
       {/* Fondo */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/Abogado.jpg')" }}
+        style={{ backgroundImage: "url('/justicia.jpeg')", opacity: 0.96 }}
       />
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/40 via-transparent to-[#07182B]/45" />
 
@@ -118,6 +262,13 @@ export default function InvestigacionPage() {
 
         {/* Contenido */}
         <div className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
+          {/* Aviso de guardado correcto */}
+          {mensaje?.tipo === "ok" && !item && (
+            <div className="mb-6 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+              {mensaje.texto}
+            </div>
+          )}
+
           {/* Buscador */}
           <div className="mb-8">
             <form onSubmit={handleBuscar} className="space-y-4">
@@ -201,8 +352,13 @@ export default function InvestigacionPage() {
                         {norma.tipo} {norma.numero} ({norma.anio})
                       </p>
                     </div>
-                    <button className="px-4 py-2 rounded-xl bg-[#DAA520]/20 border border-[#DAA520]/40 text-[#E4D2A4] text-sm font-medium hover:bg-[#DAA520]/30 transition-all">
-                      Agregar al expediente
+                    <button
+                      type="button"
+                      onClick={() => abrirSelector({ tipo: "norma", norma })}
+                      style={guardados.has(`norma-${norma.id}`) ? ESTILO_AGREGAR_NARANJA : ESTILO_AGREGAR_AZUL}
+                      className={BOTON_AGREGAR}
+                    >
+                      {guardados.has(`norma-${norma.id}`) ? "Guardado ✓" : "Agregar al expediente"}
                     </button>
                   </div>
                   <p className="text-white/80 text-sm leading-relaxed mb-3">
@@ -244,8 +400,13 @@ export default function InvestigacionPage() {
                         Magistrado: {sent.magistrado}
                       </p>
                     </div>
-                    <button className="px-4 py-2 rounded-xl bg-[#DAA520]/20 border border-[#DAA520]/40 text-[#E4D2A4] text-sm font-medium hover:bg-[#DAA520]/30 transition-all">
-                      Agregar al expediente
+                    <button
+                      type="button"
+                      onClick={() => abrirSelector({ tipo: "sentencia", sentencia: sent })}
+                      style={guardados.has(`sent-${sent.id}`) ? ESTILO_AGREGAR_NARANJA : ESTILO_AGREGAR_AZUL}
+                      className={BOTON_AGREGAR}
+                    >
+                      {guardados.has(`sent-${sent.id}`) ? "Guardado ✓" : "Agregar al expediente"}
                     </button>
                   </div>
                   <p className="text-white/80 text-sm leading-relaxed mb-3">
@@ -282,6 +443,70 @@ export default function InvestigacionPage() {
           )}
         </div>
       </div>
+
+      {/* Selector de expediente */}
+      {item && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          onClick={() => !guardando && setItem(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-white/30 bg-[#07182B]/95 p-6 backdrop-blur-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-serif font-bold text-white mb-1">Agregar al expediente</h3>
+            <p className="text-xs text-[#E4D2A4] mb-4">
+              {item.tipo === "norma"
+                ? `${item.norma.titulo} - ${item.norma.articulo}`
+                : `${item.sentencia.numero} - ${item.sentencia.asunto}`}
+            </p>
+
+            {cargandoExp ? (
+              <p className="text-white/70 text-sm">Cargando tus expedientes...</p>
+            ) : expedientes.length === 0 ? (
+              <div className="text-sm text-white/80">
+                <p className="mb-3">Aún no tienes expedientes.</p>
+                <Link href="/dashboard" className="underline text-[#E4D2A4]">
+                  Crear un expediente desde el panel
+                </Link>
+              </div>
+            ) : (
+              <ul className="space-y-2 max-h-72 overflow-y-auto">
+                {expedientes.map((exp) => (
+                  <li key={exp.id}>
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => elegirExpediente(exp.id)}
+                      className="w-full text-left px-4 py-3 rounded-xl bg-white/5 border border-white/20 hover:bg-[#DAA520]/20 transition-all disabled:opacity-60"
+                    >
+                      <span className="block text-sm font-semibold text-white">
+                        {exp.numero} · {exp.cliente}
+                      </span>
+                      <span className="block text-xs text-white/60">{exp.asunto}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {mensaje?.tipo === "error" && (
+              <p className="mt-4 text-sm text-red-300">{mensaje.texto}</p>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => setItem(null)}
+                className="px-4 py-2 rounded-xl text-white/80 hover:text-white disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
