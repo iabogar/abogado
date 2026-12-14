@@ -71,6 +71,12 @@ const CALCULADORAS = [
     descripcion: "Calcula la cuota mensual con el porcentaje que fije el juez o el acuerdo, y proyecta el reajuste con el IPC.",
     norma: "Ley 1098 de 2006, arts. 24 y 129",
   },
+  {
+    href: "/dashboard/calculadoras/prescripcion-laboral",
+    titulo: "Prescripción de derechos laborales",
+    descripcion: "Calcula el límite de tres años por cada derecho, con la interrupción por reclamo escrito o por demanda.",
+    norma: "CST arts. 488 y 489; CPT art. 151",
+  },
 ];
 
 export default function CalculadorasPage() {
