@@ -36,6 +36,12 @@ const CALCULADORAS = [
     norma: "Ley 100 de 1993, art. 37; Decreto 1730 de 2001, art. 3",
   },
   {
+    href: "/dashboard/calculadoras/indemnizacion-despido",
+    titulo: "Indemnización por despido sin justa causa",
+    descripcion: "Calcula la indemnización del artículo 64 del CST según el tipo de contrato, el tiempo trabajado y el salario sin auxilio.",
+    norma: "CST art. 64 (Ley 789 de 2002, art. 28)",
+  },
+  {
     href: "/dashboard/calculadoras/intereses-moratorios",
     titulo: "Intereses moratorios civiles",
     descripcion: "Calcula el interés moratorio del 6% anual, simple, desde el día siguiente al vencimiento hasta la fecha de corte.",
@@ -46,7 +52,7 @@ const CALCULADORAS = [
 export default function CalculadorasPage() {
   return (
     <div className="relative min-h-screen overflow-hidden p-6 md:p-10 text-white">
-      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/abogado5.jpeg')", opacity: 0.96 }} />
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/justicia2.jpeg')", opacity: 0.96 }} />
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/60 via-[#102B4E]/50 to-[#07182B]/70" />
       <div className="relative z-10 max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-8">
