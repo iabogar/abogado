@@ -10,6 +10,7 @@ import ModalGlosario from "@/components/ModalGlosario";
 import ToastContainer from "@/components/Toast";
 import ChatIA from "@/components/ChatIA";
 import ModalPlantillas from "@/components/ModalPlantillas";
+import { CHECKLIST_REVISION } from "@/lib/checklist-revision";
 import Recordatorios from "@/components/Recordatorios";
 import { useToast } from "@/hooks/useToast";
 import { useAtajos } from "@/hooks/useAtajos";
@@ -38,6 +39,21 @@ const fasesConfig = [
   { id: "revision", nombre: "Revisión", icono: "⚖️", color: "#F59E0B" },
   { id: "presentacion", nombre: "Presentación", icono: "📊", color: "#EF4444" },
 ];
+
+// Estilos de botón: oro acrílico y azul acrílico, ambos en 3D
+const ESTILO_ORO_3D = {
+  background: "linear-gradient(180deg, rgba(240,230,140,0.45) 0%, rgba(218,165,32,0.45) 45%, rgba(184,134,11,0.45) 100%)",
+  backdropFilter: "blur(12px)",
+  border: "1px solid rgba(253,230,138,0.6)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.35)",
+};
+const ESTILO_AZUL_3D = {
+  background: "linear-gradient(180deg, rgba(96,165,250,0.45) 0%, rgba(37,99,235,0.45) 45%, rgba(30,64,175,0.45) 100%)",
+  backdropFilter: "blur(12px)",
+  border: "1px solid rgba(147,197,253,0.6)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 0 #1E3A8A, 0 8px 16px rgba(37,99,235,0.35)",
+};
+const CLASES_BOTON_3D = "font-semibold text-white transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50 disabled:hover:scale-100";
 
 // ========== FORMULARIO INVESTIGACIÓN ==========
 function FormInvestigacion({ datos, onChange }: { datos: any; onChange: (d: any) => void }) {
@@ -99,8 +115,8 @@ function FormAnalisis({ datos, onChange, expedienteId, addToast }: { datos: any;
       <div className="flex items-center justify-between">
         <label className="block text-sm font-medium text-[#E4D2A4]">Análisis jurídico</label>
         <button type="button" onClick={generarConIA} disabled={generando}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
-          style={{ background: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)", boxShadow: "0 4px 0 #6D28D9, 0 8px 16px rgba(139,92,246,0.4)" }}>
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+          style={ESTILO_AZUL_3D}>
           {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar con IA</span></>}
         </button>
       </div>
@@ -180,11 +196,8 @@ function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantil
             type="button"
             onClick={onAbrirPlantillas}
             disabled={!datos?.tipoDocumento}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all hover:scale-105"
-            style={{
-              background: "linear-gradient(180deg, #3B82F6 0%, #2563EB 100%)",
-              boxShadow: "0 3px 0 #1E40AF, 0 6px 12px rgba(59,130,246,0.4)",
-            }}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+            style={ESTILO_AZUL_3D}
           >
             <span>📋</span>
             <span className="text-xs">Usar plantilla</span>
@@ -193,8 +206,8 @@ function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantil
             type="button"
             onClick={generarConIA}
             disabled={generando || !datos?.tipoDocumento}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
-            style={{ background: "linear-gradient(180deg, #10B981 0%, #059669 100%)", boxShadow: "0 4px 0 #047857, 0 8px 16px rgba(16,185,129,0.4)" }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+            style={ESTILO_AZUL_3D}
           >
             {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar documento con IA</span></>}
           </button>
@@ -237,7 +250,7 @@ function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantil
             placeholder="Ej: Historia clínica, receta médica"
             className="flex-1 px-4 py-2 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#10B981]/50"
             style={{ background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.25)" }} />
-          <button type="button" onClick={agregarAnexo} className="px-4 py-2 rounded-xl font-semibold text-white" style={{ background: "#10B981" }}>+ Agregar</button>
+          <button type="button" onClick={agregarAnexo} className={`px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`} style={ESTILO_ORO_3D}>+ Agregar</button>
         </div>
         {(datos?.anexos || []).length > 0 && (
           <div className="space-y-1">
@@ -255,59 +268,105 @@ function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantil
 }
 
 // ========== FORMULARIO REVISIÓN ==========
-const checklistDefault = [
-  "Se citan las normas aplicables correctamente",
-  "Los hechos están claramente expuestos",
-  "Las pretensiones son específicas y concretas",
-  "Se adjuntan las pruebas necesarias",
-  "Se cumple con los requisitos de forma",
-  "Se indica el juzgado competente",
-  "Se identifica correctamente al accionante y accionado",
-  "Se respetan los términos legales",
-];
+// Misma lista de 18 puntos que la página de Revisión del menú
+interface SugerenciaRevision { estado: string; comentario: string }
+interface CitaRevision { referencia: string; estado: string; vigencia?: string }
+
+function leerSugerenciasRevision(texto: string): Record<number, SugerenciaRevision> {
+  const mapa: Record<number, SugerenciaRevision> = {};
+  for (const crudo of texto.split(/\r?\n/)) {
+    const linea = crudo.replace(/\*\*/g, "").replace(/^[-•*\s]+/, "").trim();
+    const m = linea.match(/^ITEM\s+(\d+)\s*\|\s*(cumple|parcial|no cumple|no aplica)\s*\|\s*(.+)$/i);
+    if (m) mapa[Number(m[1])] = { estado: m[2].toLowerCase(), comentario: m[3].trim() };
+  }
+  return mapa;
+}
 
 function FormRevision({ datos, onChange, expedienteId, addToast }: { datos: any; onChange: (d: any) => void; expedienteId?: string; addToast: (msg: string, tipo: any, dur?: number) => void }) {
-  const items = datos?.items || checklistDefault.map((texto) => ({ texto, completado: false }));
+  const guardados: any[] = Array.isArray(datos?.items) ? datos.items : [];
+  const items = CHECKLIST_REVISION.map((base) => ({
+    ...base,
+    completado: !!guardados.find((g) => g.id === base.id && g.completado),
+  }));
+  const sugerencias: Record<number, SugerenciaRevision> = datos?.sugerencias || {};
   const [revisando, setRevisando] = useState(false);
+  const [verificando, setVerificando] = useState(false);
   const [errorIA, setErrorIA] = useState("");
+  const [citas, setCitas] = useState<{ total: number; verificadas: number; no_encontradas: number; citas: CitaRevision[] } | null>(null);
+  const [abiertas, setAbiertas] = useState<Record<number, boolean>>({});
 
   const toggleItem = (idx: number) => {
-    const nuevos = items.map((item: any, i: number) => i === idx ? { ...item, completado: !item.completado } : item);
+    const nuevos = items.map((item, i) => i === idx ? { ...item, completado: !item.completado } : item);
     onChange({ ...datos, items: nuevos });
   };
 
-  const completados = items.filter((i: any) => i.completado).length;
+  const completados = items.filter((i) => i.completado).length;
   const porcentaje = Math.round((completados / items.length) * 100);
+
+  // Lee el cuerpo guardado en la fase de Redacción
+  const obtenerDocumento = async (): Promise<string> => {
+    const token = localStorage.getItem("iabogar_token");
+    const resFases = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, { headers: { Authorization: `Bearer ${token}` } });
+    const dataFases = await resFases.json();
+    const faseRedaccion = dataFases.fases?.find((f: any) => f.fase === "redaccion");
+    if (!faseRedaccion) return "";
+    try { return JSON.parse(faseRedaccion.datos).cuerpo || ""; } catch { return String(faseRedaccion.datos ?? ""); }
+  };
+
+  const verificarCitasDelDocumento = async () => {
+    if (!expedienteId) return;
+    setVerificando(true);
+    setErrorIA("");
+    try {
+      const documento = await obtenerDocumento();
+      if (!documento.trim()) {
+        setErrorIA("No hay documento en la fase de Redacción. Completa esa fase primero.");
+        return;
+      }
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/revision/citas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ texto: documento }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "No se pudieron verificar las citas.");
+      setCitas(data);
+    } catch (err: any) {
+      setErrorIA(err.message || "Error al verificar las citas.");
+    } finally {
+      setVerificando(false);
+    }
+  };
 
   const revisarConIA = async () => {
     if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
     setRevisando(true);
     setErrorIA("");
     try {
-      const token = localStorage.getItem("iabogar_token");
-      const resFases = await fetch(`/api/v1/expedientes/${expedienteId}/fases`, { headers: { Authorization: `Bearer ${token}` } });
-      const dataFases = await resFases.json();
-      const faseRedaccion = dataFases.fases?.find((f: any) => f.fase === "redaccion");
-      let documento = "";
-      if (faseRedaccion) {
-        try { documento = JSON.parse(faseRedaccion.datos).cuerpo || ""; } catch { documento = faseRedaccion.datos; }
-      }
-      if (!documento) {
+      const documento = await obtenerDocumento();
+      if (!documento.trim()) {
         setErrorIA("No hay documento en la fase de Redacción. Completa esa fase primero.");
         addToast("⚠️ Primero completa la fase de Redacción", "warning", 3500);
-        setRevisando(false);
         return;
       }
+      const token = localStorage.getItem("iabogar_token");
       const res = await fetch("/api/v1/ia/revision", {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ expedienteId, documento, tipoDocumento: "tutela" }),
+        body: JSON.stringify({ expedienteId, documento, tipoDocumento: "documento jurídico" }),
       });
       const texto = await res.text();
       let data;
       try { data = JSON.parse(texto); } catch { throw new Error("El servidor no devolvió JSON válido."); }
       if (res.ok) {
-        onChange({ ...datos, contenido: data.revision, generadoPorIA: true });
+        onChange({
+          ...datos,
+          items,
+          contenido: data.revision,
+          generadoPorIA: true,
+          sugerencias: leerSugerenciasRevision(data.revision || ""),
+        });
         addToast("✨ Revisión generada por IA", "success", 4000);
       } else if (res.status === 429) {
         setErrorIA(data.message || "Límite excedido");
@@ -320,38 +379,97 @@ function FormRevision({ datos, onChange, expedienteId, addToast }: { datos: any;
     } catch (err: any) {
       setErrorIA(err.message || "Error de conexión con la IA");
       addToast("❌ Error de conexión con la IA", "error", 4000);
-    } finally { setRevisando(false); }
+    } finally {
+      setRevisando(false);
+    }
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <p className="text-sm text-white/60">Progreso de revisión</p>
           <p className="text-2xl font-bold text-white">{completados}/{items.length} items</p>
         </div>
-        <button type="button" onClick={revisarConIA} disabled={revisando}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
-          style={{ background: "linear-gradient(180deg, #F59E0B 0%, #D97706 100%)", boxShadow: "0 4px 0 #B45309, 0 8px 16px rgba(245,158,11,0.4)" }}>
-          {revisando ? <><span className="animate-spin">⚙️</span><span>Revisando...</span></> : <><span>🤖</span><span>Revisar con IA</span></>}
-        </button>
+        <div className="flex gap-2 flex-wrap">
+          <button type="button" onClick={verificarCitasDelDocumento} disabled={verificando || !expedienteId}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+            style={ESTILO_ORO_3D}>
+            {verificando ? <><span className="animate-spin">⚙️</span><span>Verificando...</span></> : <><span>🔎</span><span>Verificar citas</span></>}
+          </button>
+          <button type="button" onClick={revisarConIA} disabled={revisando}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+            style={ESTILO_AZUL_3D}>
+            {revisando ? <><span className="animate-spin">⚙️</span><span>Revisando...</span></> : <><span>🤖</span><span>Revisar con IA</span></>}
+          </button>
+        </div>
       </div>
       {errorIA && <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-sm">⚠️ {errorIA}</div>}
-      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FDE68A] text-xs">✨ Revisión generada por IA — Revisa las observaciones</div>}
+      {citas && (
+        <div className="rounded-xl border border-white/20 p-4 text-sm" style={{ background: "rgba(255,255,255,0.05)" }}>
+          <p className="text-white font-semibold mb-2">
+            Citas: {citas.total} encontradas · {citas.verificadas} verificadas · {citas.no_encontradas} sin confirmar
+          </p>
+          {citas.total === 0 ? (
+            <p className="text-white/70">No encontré citas identificables en el documento.</p>
+          ) : (
+            <ul className="space-y-1">
+              {citas.citas.map((c, i) => (
+                <li key={i} className="text-white/85">
+                  {c.estado === "verificada" && <span className="text-green-300">✓ </span>}
+                  {c.estado === "no_encontrada" && <span className="text-red-300">✗ </span>}
+                  {c.estado === "no_verificable" && <span className="text-white/50">○ </span>}
+                  {c.referencia}
+                  <span className="text-white/50">
+                    {" — "}
+                    {c.estado === "verificada" ? "verificada" : c.estado === "no_encontrada" ? "no encontrada: confírmala en la fuente oficial" : "no verificable automáticamente"}
+                    {c.vigencia ? ` (${c.vigencia})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {datos?.generadoPorIA && <div className="px-4 py-2 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FDE68A] text-xs">✨ Revisión generada por IA — Revisa las observaciones. Las sugerencias no marcan nada por ti.</div>}
       <div className="w-full bg-white/10 rounded-full h-3">
         <div className="h-3 rounded-full transition-all" style={{ width: `${porcentaje}%`, background: porcentaje === 100 ? "linear-gradient(90deg, #10B981, #059669)" : "linear-gradient(90deg, #F59E0B, #D97706)" }} />
       </div>
       <div className="space-y-2">
-        {items.map((item: any, idx: number) => (
-          <button key={idx} type="button" onClick={() => toggleItem(idx)}
-            className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all ${item.completado ? "bg-[#10B981]/20 border-[#10B981]/50" : "bg-white/5 border-white/20"}`}
-            style={{ border: "1px solid" }}>
-            <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${item.completado ? "bg-[#10B981]" : "bg-white/20"}`}>
-              {item.completado && <span className="text-white text-sm">✓</span>}
+        {items.map((item, idx) => {
+          const sug = sugerencias[item.id];
+          const abierta = !!abiertas[item.id];
+          return (
+            <div key={item.id} role="checkbox" aria-checked={item.completado} tabIndex={0}
+              onClick={() => toggleItem(idx)}
+              onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleItem(idx); } }}
+              className={`cursor-pointer w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all ${item.completado ? "bg-[#10B981]/20" : "bg-white/5"}`}
+              style={{ border: `1px solid ${item.completado ? "rgba(16,185,129,0.5)" : "rgba(255,255,255,0.2)"}` }}>
+              <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${item.completado ? "bg-[#10B981]" : "bg-white/20"}`}>
+                {item.completado && <span className="text-white text-sm">✓</span>}
+              </div>
+              <div className="flex-1">
+                <span className={`text-sm ${item.completado ? "text-white line-through" : "text-white/80"}`}>{item.texto}</span>
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <span className="text-xs text-white/50">{item.categoria}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full border border-white/20 text-white/70">{item.peso}</span>
+                  {sug && (
+                    <button type="button"
+                      onClick={(e) => { e.stopPropagation(); setAbiertas({ ...abiertas, [item.id]: !abierta }); }}
+                      className="text-xs px-2 py-0.5 rounded-full border border-[#DAA520]/60 text-[#E4D2A4] hover:bg-[#DAA520]/10">
+                      {abierta ? "Ocultar sugerencia IA ▲" : "Ver sugerencia IA ▼"}
+                    </button>
+                  )}
+                </div>
+                {sug && abierta && (
+                  <div onClick={(e) => e.stopPropagation()} className="mt-2 rounded-lg border border-white/20 px-3 py-2 text-xs text-white/90">
+                    <span className="font-bold uppercase mr-2">{sug.estado}</span>{sug.comentario}
+                  </div>
+                )}
+              </div>
             </div>
-            <span className={`text-sm ${item.completado ? "text-white line-through" : "text-white/80"}`}>{item.texto}</span>
-          </button>
-        ))}
+          );
+        })}
       </div>
       <div>
         <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Informe de revisión IA</label>
@@ -371,15 +489,22 @@ function FormRevision({ datos, onChange, expedienteId, addToast }: { datos: any;
 
 // ========== FORMULARIO PRESENTACIÓN ==========
 function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, addToast }: { datos: any; onChange: (d: any) => void; expediente: Expediente; expedienteId?: string; fases: Record<string, Fase>; addToast: (msg: string, tipo: any, dur?: number) => void }) {
-  const fasesCompletadas = datos?.fasesCompletadas || [];
+  // Cada fase guarda su texto en un campo distinto
+  const CAMPO_TEXTO_FASE: Record<string, string> = { redaccion: "cuerpo", presentacion: "resumenEjecutivo" };
+  const textoDeFase = (id: string): string => {
+    if (id === "presentacion") return typeof datos?.resumenEjecutivo === "string" ? datos.resumenEjecutivo : "";
+    const fila = fases[id];
+    if (!fila) return "";
+    let d: any;
+    try { d = typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos; } catch { return String(fila.datos ?? ""); }
+    const valor = d?.[CAMPO_TEXTO_FASE[id] ?? "contenido"];
+    return typeof valor === "string" ? valor : "";
+  };
+  const fasesCompletadas: string[] = fasesConfig.filter((f) => textoDeFase(f.id).trim().length > 0).map((f) => f.id);
   const [generando, setGenerando] = useState(false);
   const [errorIA, setErrorIA] = useState("");
   const [exportando, setExportando] = useState(false);
 
-  const toggleFase = (faseId: string) => {
-    const nuevas = fasesCompletadas.includes(faseId) ? fasesCompletadas.filter((f: string) => f !== faseId) : [...fasesCompletadas, faseId];
-    onChange({ ...datos, fasesCompletadas: nuevas });
-  };
 
   const generarResumenIA = async () => {
     if (!expedienteId) { setErrorIA("No se pudo identificar el expediente"); return; }
@@ -445,8 +570,8 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-white">📋 Resumen del expediente</h3>
         <button type="button" onClick={generarResumenIA} disabled={generando}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
-          style={{ background: "linear-gradient(180deg, #EF4444 0%, #DC2626 100%)", boxShadow: "0 4px 0 #B91C1C, 0 8px 16px rgba(239,68,68,0.4)" }}>
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl ${CLASES_BOTON_3D}`}
+          style={ESTILO_AZUL_3D}>
           {generando ? <><span className="animate-spin">⚙️</span><span>Generando...</span></> : <><span>🤖</span><span>Generar resumen para cliente</span></>}
         </button>
       </div>
@@ -464,12 +589,12 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Fases completadas</label>
+        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Contenido de cada fase</label>
         <div className="space-y-2">
           {fasesConfig.map((fase) => {
             const completada = fasesCompletadas.includes(fase.id);
             return (
-              <button key={fase.id} type="button" onClick={() => toggleFase(fase.id)}
+              <div key={fase.id}
                 className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${completada ? "bg-[#EF4444]/20 border-[#EF4444]/50" : "bg-white/5 border-white/20"}`}
                 style={{ border: "1px solid" }}>
                 <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${completada ? "bg-[#EF4444]" : "bg-white/20"}`}>
@@ -477,7 +602,8 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
                 </div>
                 <span className="text-lg">{fase.icono}</span>
                 <span className="text-white text-sm">{fase.nombre}</span>
-              </button>
+                <span className="text-xs text-white/50 ml-auto">{completada ? "con contenido" : "sin contenido todavía"}</span>
+              </div>
             );
           })}
         </div>
@@ -493,13 +619,13 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
         <label className="block text-sm font-medium text-[#E4D2A4] mb-3">📥 Exportar expediente completo</label>
         <div className="flex gap-3 justify-center">
           <button type="button" onClick={handleExportarPDF} disabled={exportando}
-            className="group relative flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-[#07182B] text-sm uppercase tracking-wide transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50"
-            style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 6px 12px rgba(218,165,32,0.5)", border: "1px solid rgba(255,255,255,0.4)" }}>
+            className={`group relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm uppercase tracking-wide ${CLASES_BOTON_3D}`}
+            style={ESTILO_ORO_3D}>
             <span className="text-lg">📄</span><span>{exportando ? "Exportando..." : "PDF"}</span>
           </button>
           <button type="button" onClick={handleExportarWord} disabled={exportando}
-            className="group relative flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white text-sm uppercase tracking-wide transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50"
-            style={{ background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 40%, #1E40AF 100%)", boxShadow: "0 4px 0 #1E3A8A, 0 6px 12px rgba(37,99,235,0.5)", border: "1px solid rgba(255,255,255,0.3)" }}>
+            className={`group relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm uppercase tracking-wide ${CLASES_BOTON_3D}`}
+            style={ESTILO_AZUL_3D}>
             <span className="text-lg">📝</span><span>{exportando ? "Exportando..." : "Word"}</span>
           </button>
         </div>
@@ -643,10 +769,10 @@ function ExpedienteContent() {
           <h2 className="text-xl font-bold text-white mb-4">{error || "Expediente no encontrado"}</h2>
           <div className="flex gap-3 justify-center">
             <button onClick={() => { setError(null); setLoading(true); cargarDatos(); }}
-              className="px-6 py-3 rounded-xl font-semibold text-[#07182B]"
-              style={{ background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)" }}>🔄 Reintentar</button>
+              className={`px-6 py-3 rounded-xl ${CLASES_BOTON_3D}`}
+              style={ESTILO_ORO_3D}>🔄 Reintentar</button>
             <button onClick={() => router.push("/dashboard")}
-              className="px-6 py-3 rounded-xl font-semibold text-white bg-white/10 border border-white/30">← Volver al Dashboard</button>
+              className={`px-6 py-3 rounded-xl ${CLASES_BOTON_3D}`} style={ESTILO_AZUL_3D}>← Volver al Dashboard</button>
           </div>
         </div>
       </div>
@@ -664,11 +790,8 @@ function ExpedienteContent() {
             <div className="flex items-center gap-4">
               <Link
                 href="/dashboard"
-                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
-                style={{
-                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
-                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
-                }}
+                className={`px-4 py-2 rounded-xl flex items-center gap-2 ${CLASES_BOTON_3D}`}
+                style={ESTILO_ORO_3D}
               >
                 ← Dashboard
               </Link>
@@ -697,8 +820,8 @@ function ExpedienteContent() {
               const activa = fase.id === faseActiva;
               return (
                 <button key={fase.id} onClick={() => setFaseActiva(fase.id)}
-                  className={`flex items-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm whitespace-nowrap transition-all ${activa ? "scale-105" : "opacity-70 hover:opacity-100"}`}
-                  style={{ background: activa ? fase.color : "rgba(255, 255, 255, 0.08)", color: activa ? "white" : "rgba(255, 255, 255, 0.7)", border: `1px solid ${fase.color}${activa ? "80" : "30"}`, boxShadow: activa ? `0 4px 12px ${fase.color}40` : "none" }}>
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm whitespace-nowrap ${CLASES_BOTON_3D} ${activa ? "" : "opacity-80"}`}
+                  style={activa ? ESTILO_ORO_3D : ESTILO_AZUL_3D}>
                   <span>{fase.icono}</span><span>{fase.nombre}</span>
                   {tieneDatos && <span className="w-2 h-2 rounded-full bg-white/80"></span>}
                 </button>
@@ -730,18 +853,15 @@ function ExpedienteContent() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setModalGlosario(true)}
-                  className="px-4 py-2.5 rounded-xl font-semibold text-white transition-all hover:scale-105 text-sm"
-                  style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.3)" }}
+                  className={`px-4 py-2.5 rounded-xl text-sm ${CLASES_BOTON_3D}`}
+                  style={ESTILO_AZUL_3D}
                 >
                   📖 Glosario
                 </button>
                 <button
                   onClick={() => setMostrarRecordatorios(!mostrarRecordatorios)}
-                  className="px-4 py-2.5 rounded-xl font-semibold text-white transition-all hover:scale-105 text-sm"
-                  style={{
-                    background: mostrarRecordatorios ? "rgba(245,158,11,0.3)" : "rgba(245,158,11,0.15)",
-                    border: "1px solid rgba(245,158,11,0.4)",
-                  }}
+                  className={`px-4 py-2.5 rounded-xl text-sm ${CLASES_BOTON_3D}`}
+                  style={ESTILO_ORO_3D}
                 >
                   ⏰ Términos {mostrarRecordatorios ? "▼" : "▲"}
                 </button>
@@ -749,11 +869,8 @@ function ExpedienteContent() {
               <button
                 onClick={handleGuardar}
                 disabled={guardando}
-                className="px-6 py-3 rounded-xl font-semibold text-white disabled:opacity-50 transition-all"
-                style={{
-                  background: `linear-gradient(180deg, ${faseActual.color} 0%, ${faseActual.color}CC 100%)`,
-                  boxShadow: `0 4px 0 ${faseActual.color}80, 0 8px 16px ${faseActual.color}40`,
-                }}
+                className={`px-6 py-3 rounded-xl ${CLASES_BOTON_3D}`}
+                style={ESTILO_ORO_3D}
               >
                 {guardando ? "Guardando..." : "💾 Guardar fase"}
               </button>
@@ -799,11 +916,7 @@ function ExpedienteContent() {
       <button
         onClick={() => setChatAbierto(true)}
         className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full flex items-center justify-center text-2xl text-[#07182B] transition-all hover:scale-110 active:scale-95"
-        style={{
-          background: "linear-gradient(180deg, #FFE066 0%, #DAA520 40%, #B8860B 100%)",
-          boxShadow: "0 6px 0 #8B6914, 0 12px 24px rgba(218,165,32,0.5), 0 0 30px rgba(218,165,32,0.3)",
-          border: "2px solid rgba(255,255,255,0.3)",
-        }}
+        style={ESTILO_ORO_3D}
         title="💬 Chat con IA"
       >
         💬
