@@ -65,6 +65,12 @@ const CALCULADORAS = [
     descripcion: "Calcula un día de salario por cada día de retardo en el pago de salarios y prestaciones, hasta 24 meses, y los intereses después.",
     norma: "CST art. 65 (Ley 789 de 2002, art. 29)",
   },
+  {
+    href: "/dashboard/calculadoras/cuota-alimentaria",
+    titulo: "Cuota alimentaria a favor de menores",
+    descripcion: "Calcula la cuota mensual con el porcentaje que fije el juez o el acuerdo, y proyecta el reajuste con el IPC.",
+    norma: "Ley 1098 de 2006, arts. 24 y 129",
+  },
 ];
 
 export default function CalculadorasPage() {
