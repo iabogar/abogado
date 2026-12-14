@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const ACCESOS: NavItem[] = [
-  { id: "calculadoras", label: "Calculadoras", href: "/dashboard/calculadoras", icon: Calculator, color: "#F59E0B" },
+  { id: "calculadoras", label: "Calculadoras", href: "/dashboard/prompts/calculadoras", icon: Calculator, color: "#F59E0B" },
   { id: "glosario", label: "Glosario", href: "#", icon: BookOpen, color: "#10B981" },
   { id: "terminos", label: "Términos procesales", href: "#", icon: ScrollText, color: "#EC4899" },
 ];
@@ -94,7 +94,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
   const handleAccesoClick = (item: NavItem) => {
     if (item.id === "glosario") {
-      setMostrarGlosario(true);
+      router.push("/dashboard/glosario");
     } else if (item.id === "terminos") {
       setMostrarTerminos(true);
     } else if (item.id === "calculadoras") {
