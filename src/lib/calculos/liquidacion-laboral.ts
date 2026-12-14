@@ -109,13 +109,24 @@ export function calcularLiquidacion(entrada: EntradaLiquidacion): ResultadoLiqui
   const sumaSalario = lineas.reduce((s, l) => s + l.salario * l.dias, 0);
 
   const cesantias = Math.round(sumaBase / 360);
-  const interesesCesantias = Math.round((cesantias * 0.12 * diasTrabajados) / 360);
+  // Intereses solo sobre las cesantías del año de terminación, proporcionales a los días de ese año.
+  // Los intereses de años anteriores se pagan al cierre de cada año (Ley 52 de 1975, Decreto 116 de 1976).
+  const anioFinal = entrada.fechaFin.slice(0, 4);
+  const inicioAnio = `${anioFinal}-01-01`;
+  const sumaBaseAnio = lineas.reduce((s, l) => {
+    if (l.hasta < inicioAnio) return s;
+    const desdeAnio = l.desde > inicioAnio ? l.desde : inicioAnio;
+    return s + (l.salario + l.auxilioMensual) * diasPeriodo(desdeAnio, l.hasta);
+  }, 0);
+  const cesantiasAnio = sumaBaseAnio / 360;
+  const diasAnio = diasPeriodo(inicioAnio, entrada.fechaFin);
+  const interesesCesantias = Math.round((cesantiasAnio * 0.12 * diasAnio) / 360);
   const prima = Math.round(sumaBase / 360);
   // Vacaciones: 15 días hábiles por año de servicio, sobre salario ordinario (sin auxilio).
   const vacaciones = Math.round(sumaSalario / 720);
 
-  notas.push("Vacaciones: se liquidan con 15 días por año sobre el salario sin auxilio. Pendiente confirmar si el cálculo usa días hábiles o calendario.");
-  notas.push("Intereses de cesantías: 12% anual proporcional, calculado sobre las cesantías de todo el contrato. No descuenta intereses ya pagados en años anteriores.");
+  notas.push("Vacaciones: 15 días de salario por año, sin auxilio de transporte. En la compensación se cuentan 15 días hábiles, que equivalen a más días calendario; el valor a pagar no cambia.");
+  notas.push("Intereses de cesantías: 12% anual sobre las cesantías del año de terminación, proporcional a los días de ese año. No incluye intereses de años anteriores, que deben estar pagados; si no se pagaron, deben liquidarse aparte.");
   notas.push("Solo usa los valores del año 2026 del archivo de parámetros; para contratos de otros años hay que cargar sus parámetros.");
 
   return {
