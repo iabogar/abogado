@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+
+const ESTILO_ORO_3D = {
+  background: "linear-gradient(180deg, #F3D46A 0%, #DDA632 50%, #B97F16 100%)",
+  border: "1px solid #7A5210",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 0 #6B4509, 0 6px 12px rgba(0,0,0,0.35)",
+  textShadow: "0 1px 2px rgba(0,0,0,0.45)",
+};
+const CLASES_BOTON_3D = "font-semibold text-white transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50 disabled:hover:scale-100";
+
+const CALCULADORAS = [
+  {
+    href: "/dashboard/calculadoras/auxilio-transporte",
+    titulo: "Auxilio de transporte",
+    descripcion: "Calcula el auxilio proporcional a los días trabajados y verifica si el salario supera el límite de dos salarios mínimos.",
+    norma: "Decreto 1470 de 2025",
+  },
+  {
+    href: "/dashboard/calculadoras/iva-bimestral",
+    titulo: "IVA bimestral",
+    descripcion: "Calcula el IVA generado menos el descontable y muestra si hay saldo a pagar o saldo a favor.",
+    norma: "Estatuto Tributario, arts. 468 y 468-1",
+  },
+  {
+    href: "/dashboard/calculadoras/liquidacion-laboral",
+    titulo: "Liquidación laboral final",
+    descripcion: "Liquida por periodos de salario el auxilio de transporte, cesantías, intereses, prima y vacaciones del contrato.",
+    norma: "CST arts. 186, 249, 306; Ley 52 de 1975; Ley 1 de 1963",
+  },
+  {
+    href: "/dashboard/calculadoras/intereses-moratorios",
+    titulo: "Intereses moratorios civiles",
+    descripcion: "Calcula el interés moratorio del 6% anual, simple, desde el día siguiente al vencimiento hasta la fecha de corte.",
+    norma: "Código Civil, art. 1617",
+  },
+];
+
+export default function CalculadorasPage() {
+  return (
+    <div className="relative min-h-screen overflow-hidden p-6 md:p-10 text-white">
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/abogado5.jpeg')", opacity: 0.96 }} />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/60 via-[#102B4E]/50 to-[#07182B]/70" />
+      <div className="relative z-10 max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold">Calculadoras jurídicas</h1>
+            <p className="text-sm text-white/60 mt-1">Herramientas para liquidaciones y cálculos del ejercicio profesional.</p>
+          </div>
+          <Link href="/dashboard" className={`px-4 py-2 rounded-xl text-sm ${CLASES_BOTON_3D}`} style={ESTILO_ORO_3D}>← Dashboard</Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {CALCULADORAS.map((c) => (
+            <Link
+              key={c.href}
+              href={c.href}
+              className="block rounded-2xl border border-white/10 bg-white/5 p-6 hover:bg-white/10 transition-colors"
+            >
+              <h2 className="text-lg font-semibold mb-2">{c.titulo}</h2>
+              <p className="text-sm text-white/70 mb-3">{c.descripcion}</p>
+              <p className="text-xs text-amber-300">{c.norma}</p>
+            </Link>
+          ))}
+        </div>
+
+        <p className="text-xs text-white/50 mt-8">
+          Los resultados son orientativos. Verifique siempre los valores vigentes y el caso concreto antes de usarlos en un documento oficial.
+        </p>
+      </div>
+    </div>
+  );
+}
