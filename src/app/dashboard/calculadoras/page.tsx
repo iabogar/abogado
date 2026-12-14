@@ -59,6 +59,12 @@ const CALCULADORAS = [
     descripcion: "Calcula la retención sobre honorarios y el neto a pagar, con la tarifa que elijas según el caso.",
     norma: "Estatuto Tributario, art. 392; Decreto 1625 de 2016, art. 1.2.4.3.1",
   },
+  {
+    href: "/dashboard/calculadoras/moratoria-art65",
+    titulo: "Indemnización moratoria (art. 65 CST)",
+    descripcion: "Calcula un día de salario por cada día de retardo en el pago de salarios y prestaciones, hasta 24 meses, y los intereses después.",
+    norma: "CST art. 65 (Ley 789 de 2002, art. 29)",
+  },
 ];
 
 export default function CalculadorasPage() {
