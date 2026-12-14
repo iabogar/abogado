@@ -47,11 +47,32 @@ const CALCULADORAS = [
     descripcion: "Calcula el interés moratorio del 6% anual, simple, desde el día siguiente al vencimiento hasta la fecha de corte.",
     norma: "Código Civil, art. 1617",
   },
+  {
+    href: "/dashboard/calculadoras/prescripcion-penal",
+    titulo: "Prescripción de la acción penal",
+    descripcion: "Calcula el término según la pena máxima, la interrupción por resolución de acusación y la fecha de prescripción.",
+    norma: "Código Penal, arts. 83 y 86",
+  },
+  {
+    href: "/dashboard/calculadoras/retencion-honorarios",
+    titulo: "Retención en la fuente por honorarios",
+    descripcion: "Calcula la retención sobre honorarios y el neto a pagar, con la tarifa que elijas según el caso.",
+    norma: "Estatuto Tributario, art. 392; Decreto 1625 de 2016, art. 1.2.4.3.1",
+  },
 ];
 
 export default function CalculadorasPage() {
   return (
     <div className="relative min-h-screen overflow-hidden p-6 md:p-10 text-white">
+      <style>{`
+        @keyframes girar-aro { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .borde-tarjeta .aro {
+          background: conic-gradient(from 0deg, transparent 0deg, transparent 250deg, #ffffff 320deg, #ffffff 340deg, transparent 360deg);
+        }
+        .borde-tarjeta:hover .aro {
+          animation: girar-aro 2.4s linear infinite;
+        }
+      `}</style>
       <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/justicia2.jpeg')", opacity: 0.96 }} />
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/60 via-[#102B4E]/50 to-[#07182B]/70" />
       <div className="relative z-10 max-w-4xl mx-auto">
@@ -65,15 +86,17 @@ export default function CalculadorasPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {CALCULADORAS.map((c) => (
-            <Link
-              key={c.href}
-              href={c.href}
-              className="block rounded-2xl border border-white/10 bg-white/5 p-6 hover:bg-white/10 transition-colors"
-            >
-              <h2 className="text-lg font-semibold mb-2">{c.titulo}</h2>
-              <p className="text-sm text-white/70 mb-3">{c.descripcion}</p>
-              <p className="text-xs text-amber-300">{c.norma}</p>
-            </Link>
+            <div key={c.href} className="borde-tarjeta group relative overflow-hidden rounded-2xl p-[1.5px] bg-white/10">
+              <span className="aro pointer-events-none absolute left-1/2 top-1/2 h-[220%] w-[220%] -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <Link
+                href={c.href}
+                className="relative z-10 block h-full rounded-[14px] bg-[#0A1F3D] p-6 transition-colors hover:bg-[#0E2850]"
+              >
+                <h2 className="text-lg font-semibold mb-2">{c.titulo}</h2>
+                <p className="text-sm text-white/70 mb-3">{c.descripcion}</p>
+                <p className="text-xs text-amber-300">{c.norma}</p>
+              </Link>
+            </div>
           ))}
         </div>
 
