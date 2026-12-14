@@ -30,6 +30,12 @@ const CALCULADORAS = [
     norma: "CST arts. 186, 249, 306; Ley 52 de 1975; Ley 1 de 1963",
   },
   {
+    href: "/dashboard/calculadoras/indemnizacion-vejez",
+    titulo: "Indemnización sustitutiva de vejez",
+    descripcion: "Calcula la indemnización con el salario base semanal, las semanas cotizadas y el promedio ponderado de cotización.",
+    norma: "Ley 100 de 1993, art. 37; Decreto 1730 de 2001, art. 3",
+  },
+  {
     href: "/dashboard/calculadoras/intereses-moratorios",
     titulo: "Intereses moratorios civiles",
     descripcion: "Calcula el interés moratorio del 6% anual, simple, desde el día siguiente al vencimiento hasta la fecha de corte.",
