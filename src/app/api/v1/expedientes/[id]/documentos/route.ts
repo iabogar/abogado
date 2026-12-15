@@ -7,7 +7,7 @@ import { requireAuth, obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from
 
 export const runtime = "nodejs";
 
-const MAX_BYTES_ARCHIVO = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES_ARCHIVO = 4 * 1024 * 1024; // 4 MB (límite de la función en Vercel)
 const MAX_CHARS_TEXTO = 500_000;
 
 const TIPOS_VALIDOS = ["pdf", "docx", "txt"] as const;
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "VALIDATION_ERROR", message: "Solo se aceptan archivos PDF, DOCX o TXT" }, { status: 400 });
     }
     if (archivo.size > MAX_BYTES_ARCHIVO) {
-      return NextResponse.json({ error: "VALIDATION_ERROR", message: "El archivo supera 10 MB" }, { status: 413 });
+      return NextResponse.json({ error: "VALIDATION_ERROR", message: "El archivo supera 4 MB" }, { status: 413 });
     }
 
     const buffer = Buffer.from(await archivo.arrayBuffer());

@@ -80,7 +80,7 @@ export default function SubirDocumentos({ expedienteId }: { expedienteId: string
       <div className="flex justify-between items-center mb-3">
         <div>
           <h3 className="text-amber-300 font-semibold">Documentos del expediente</h3>
-          <p className="text-xs text-white/60">PDF, DOCX o TXT, máximo 10 MB. Se guarda solo el texto extraído.</p>
+          <p className="text-xs text-white/60">PDF, DOCX o TXT, máximo 4 MB. Se guarda solo el texto extraído.</p>
         </div>
         <label
           className={`px-4 py-2 rounded-xl text-sm cursor-pointer text-white ${CLASES_BOTON_3D} ${subiendo ? "opacity-50 pointer-events-none" : ""}`}
