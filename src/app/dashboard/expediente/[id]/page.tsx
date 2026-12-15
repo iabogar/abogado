@@ -7,6 +7,7 @@ import { exportarAPDF, exportarAWord } from "@/lib/exportar";
 import { fetchWithRetry } from "@/lib/fetch-retry";
 import MarkdownViewer from "@/components/MarkdownViewer";
 import ModalGlosario from "@/components/ModalGlosario";
+import SubirDocumentos from "@/components/SubirDocumentos";
 import ToastContainer from "@/components/Toast";
 import ChatIA from "@/components/ChatIA";
 import ModalPlantillas from "@/components/ModalPlantillas";
@@ -848,6 +849,7 @@ function ExpedienteContent() {
             </div>
 
             {renderFormulario()}
+	    <SubirDocumentos expedienteId={id} />
 
             <div className="flex justify-between items-center mt-6 pt-4 border-t border-white/10">
               <div className="flex gap-2">
