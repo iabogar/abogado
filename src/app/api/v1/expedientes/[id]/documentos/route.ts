@@ -42,6 +42,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!expediente) return noEncontrado();
 
     const db = getDb();
+    const docId = new URL(req.url).searchParams.get("docId");
+    if (docId) {
+      const doc = await db.execute({
+        sql: "SELECT id, nombre, tipo, texto FROM expediente_documentos WHERE id = ? AND expediente_id = ?",
+        args: [docId, id],
+      });
+      if (doc.rows.length === 0) return noEncontrado();
+      return NextResponse.json({ success: true, documento: doc.rows[0] }, { headers: JSON_HEADERS });
+    }
     const result = await db.execute({
       sql: `SELECT id, expediente_id, nombre, tipo, tamano_bytes, LENGTH(texto) AS caracteres, created_at
             FROM expediente_documentos WHERE expediente_id = ? ORDER BY created_at ASC`,

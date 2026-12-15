@@ -20,7 +20,13 @@ const ESTILO_ORO_3D = {
 
 const CLASES_BOTON_3D = "font-semibold text-white transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50 disabled:hover:scale-100";
 
-export default function SubirDocumentos({ expedienteId }: { expedienteId: string }) {
+export default function SubirDocumentos({
+  expedienteId,
+  onUsar,
+}: {
+  expedienteId: string;
+  onUsar?: (doc: { nombre: string; texto: string }) => void;
+}) {
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState("");
@@ -63,6 +69,24 @@ export default function SubirDocumentos({ expedienteId }: { expedienteId: string
     } finally {
       setSubiendo(false);
       if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const usar = async (docId: string) => {
+    if (!onUsar) return;
+    setError("");
+    try {
+      const res = await fetch(`/api/v1/expedientes/${expedienteId}/documentos?docId=${docId}`, {
+        headers: { Authorization: `Bearer ${token()}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || "No se pudo leer el documento.");
+        return;
+      }
+      onUsar({ nombre: data.documento.nombre, texto: data.documento.texto });
+    } catch {
+      setError("Error de conexión al leer el documento.");
     }
   };
 
@@ -113,9 +137,16 @@ export default function SubirDocumentos({ expedienteId }: { expedienteId: string
                 {d.nombre}
                 <span className="text-white/50 text-xs ml-2">({d.caracteres.toLocaleString("es-CO")} caracteres)</span>
               </span>
-              <button onClick={() => eliminar(d.id)} className="text-xs text-red-300 hover:text-red-200 ml-3">
-                Eliminar
-              </button>
+              <span className="flex items-center gap-3 ml-3">
+                {onUsar && (
+                  <button onClick={() => usar(d.id)} className="text-xs text-amber-300 hover:text-amber-200">
+                    Usar en investigación
+                  </button>
+                )}
+                <button onClick={() => eliminar(d.id)} className="text-xs text-red-300 hover:text-red-200">
+                  Eliminar
+                </button>
+              </span>
             </li>
           ))}
         </ul>

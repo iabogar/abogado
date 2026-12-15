@@ -741,6 +741,13 @@ function ExpedienteContent() {
     },
   });
 
+  const usarDocumentoEnInvestigacion = (doc: { nombre: string; texto: string }) => {
+    setDatosFase((prev: any) => ({
+      ...prev,
+      contenido: `${prev?.contenido ? prev.contenido + "\n\n" : ""}[Fuente: ${doc.nombre}]\n${doc.texto}`,
+    }));
+  };
+
   const renderFormulario = () => {
     switch (faseActiva) {
       case "investigacion": return <FormInvestigacion datos={datosFase} onChange={setDatosFase} />;
@@ -849,7 +856,7 @@ function ExpedienteContent() {
             </div>
 
             {renderFormulario()}
-	    <SubirDocumentos expedienteId={id} />
+            <SubirDocumentos expedienteId={id} onUsar={faseActiva === "investigacion" ? usarDocumentoEnInvestigacion : undefined} />
 
             <div className="flex justify-between items-center mt-6 pt-4 border-t border-white/10">
               <div className="flex gap-2">
