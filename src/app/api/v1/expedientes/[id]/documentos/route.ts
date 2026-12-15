@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
+import { extractText, getDocumentProxy } from "unpdf";
 import { getDb } from "@/lib/turso";
 import { requireAuth, obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 
@@ -20,13 +20,9 @@ function tipoDesdeNombre(nombre: string): TipoDoc | null {
 
 async function extraerTexto(buffer: Buffer, tipo: TipoDoc): Promise<string> {
   if (tipo === "pdf") {
-    const parser = new PDFParse({ data: buffer });
-    try {
-      const result = await parser.getText();
-      return result.text || "";
-    } finally {
-      await parser.destroy();
-    }
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    return text || "";
   }
   if (tipo === "docx") {
     const result = await mammoth.extractRawText({ buffer });

@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
-  serverExternalPackages: ["@libsql/client", "pdf-parse"],
+  serverExternalPackages: ["@libsql/client"],
   async headers() {
     return [
       {
