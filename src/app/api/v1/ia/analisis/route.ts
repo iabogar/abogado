@@ -4,6 +4,7 @@ import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/p
 import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
 import { cargarFases } from "@/lib/fases";
 import { errorIA } from "@/lib/anthropic";
+import { bloqueDocumentosIA } from "@/lib/documentos-expediente";
 
 export const maxDuration = 120;
 
@@ -25,6 +26,8 @@ Derecho comprometido, argumentos a favor, argumentos probables de la contraparte
 ### 8. PUNTOS QUE EL ABOGADO DEBE VERIFICAR
 Lista concreta de lo que no se pudo confirmar con la base.
 
+Si el expediente incluye documentos del abogado, úsalos como hechos y pruebas del caso, y cita entre paréntesis el nombre del documento de donde sale cada dato. Un dato que no venga de un documento ni de la fase de investigación debe marcarse como supuesto.
+
 Lenguaje jurídico profesional. Extensión: 800 a 1500 palabras.`;
 
 export async function POST(req: NextRequest) {
@@ -43,10 +46,15 @@ export async function POST(req: NextRequest) {
 
     const fases = await cargarFases(expedienteId);
 
+    const documentos = await bloqueDocumentosIA(expedienteId);
+
     const resultado = await ejecutarAgenteJuridico({
       instruccionesTarea: INSTRUCCIONES_ANALISIS,
       mensajes: [
-        { role: "user", content: `${contextoExpediente(expediente, fases, ["investigacion"])}\n\nGenera el análisis jurídico.` },
+        {
+          role: "user",
+          content: `${contextoExpediente(expediente, fases, ["investigacion"])}${documentos ? `\n\n${documentos}` : ""}\n\nGenera el análisis jurídico.`,
+        },
       ],
       maxTokens: 4096,
     });
