@@ -4,6 +4,7 @@ import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/p
 import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
 import { cargarFases } from "@/lib/fases";
 import { errorIA } from "@/lib/anthropic";
+import { bloqueDocumentosIA, nombresDocumentos } from "@/lib/documentos-expediente";
 
 export const maxDuration = 120;
 
@@ -24,6 +25,8 @@ Incluye la estructura propia del tipo de documento: encabezado y destinatario, i
 - Donde haga falta una cita que no pudiste confirmar, deja el marcador: [NORMA/SENTENCIA POR VERIFICAR].
 - Deja entre corchetes los datos que falten: [CÉDULA], [DIRECCIÓN], [CORREO DE NOTIFICACIONES].
 - Si el abogado ya escribió parte del cuerpo, intégralo y mejóralo.
+- Si el expediente incluye documentos del abogado, los hechos que vengan de ellos deben citarse entre paréntesis con el nombre del documento.
+- No inventes hechos. Un hecho que no venga de la investigación, del análisis ni de un documento se marca [HECHO POR CONFIRMAR].
 - Lenguaje jurídico formal, párrafos claros, extensión acorde al documento.`;
 }
 
@@ -45,11 +48,15 @@ export async function POST(req: NextRequest) {
     if (!expediente) return noEncontrado();
 
     const fases = await cargarFases(expedienteId);
+    const nombresDocs = await nombresDocumentos(expedienteId);
+    const anexosSolicitados: string[] = Array.isArray(anexos) ? anexos : [];
+    const todosLosAnexos = [...anexosSolicitados, ...nombresDocs.filter((n) => !anexosSolicitados.includes(n))];
     const listaAnexos =
-      Array.isArray(anexos) && anexos.length > 0 ? anexos.map((a: string, i: number) => `${i + 1}. ${a}`).join("\n") : "Sin anexos";
+      todosLosAnexos.length > 0 ? todosLosAnexos.map((a: string, i: number) => `${i + 1}. ${a}`).join("\n") : "Sin anexos";
+    const documentos = await bloqueDocumentosIA(expedienteId);
 
     const contenido = `${contextoExpediente(expediente, fases, ["investigacion", "analisis"])}
-
+${documentos ? `\n${documentos}\n` : ""}
 ## DOCUMENTO SOLICITADO
 - Tipo: ${TIPOS[tipoDocumento] || tipoDocumento}
 - Título: ${titulo || "Sin título"}

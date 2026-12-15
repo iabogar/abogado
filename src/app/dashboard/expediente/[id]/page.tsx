@@ -140,6 +140,62 @@ const tiposDocumento = [
 
 function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantillas }: { datos: any; onChange: (d: any) => void; expedienteId?: string; addToast: (msg: string, tipo: any, dur?: number) => void; onAbrirPlantillas: () => void }) {
   const [anexoInput, setAnexoInput] = useState("");
+  const [nombresDocs, setNombresDocs] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!expedienteId) return;
+    const token = localStorage.getItem("iabogar_token");
+    fetch(`/api/v1/expedientes/${expedienteId}/documentos`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => setNombresDocs((d.documentos || []).map((x: any) => String(x.nombre))))
+      .catch(() => setNombresDocs([]));
+  }, [expedienteId]);
+
+  const [sugerencias, setSugerencias] = useState<any[]>([]);
+  const [sugiriendo, setSugiriendo] = useState(false);
+  const [errorAnexos, setErrorAnexos] = useState("");
+
+  const sugerirAnexos = async () => {
+    if (!expedienteId) return;
+    setSugiriendo(true);
+    setErrorAnexos("");
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/ia/anexos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ expedienteId, tipoDocumento: datos?.tipoDocumento || "tutela" }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSugerencias(data.anexos || []);
+        if ((data.anexos || []).length === 0) setErrorAnexos("La IA no devolvió sugerencias. Intenta de nuevo.");
+      } else {
+        setErrorAnexos(data.message || "No se pudieron sugerir anexos.");
+      }
+    } catch {
+      setErrorAnexos("Error de conexión al sugerir anexos.");
+    } finally {
+      setSugiriendo(false);
+    }
+  };
+
+  const agregarSugerido = (nombre: string) => {
+    const actuales: string[] = datos?.anexos || [];
+    if (actuales.includes(nombre)) return;
+    onChange({ ...datos, anexos: [...actuales, nombre] });
+  };
+
+  const usarDocumentosComoAnexos = () => {
+    const actuales: string[] = datos?.anexos || [];
+    const nuevos = nombresDocs.filter((n) => !actuales.includes(n));
+    if (nuevos.length === 0) {
+      addToast("No hay documentos nuevos para agregar como anexos", "info", 2500);
+      return;
+    }
+    onChange({ ...datos, anexos: [...actuales, ...nuevos] });
+    addToast(`📎 ${nuevos.length} documento(s) agregado(s) como anexos`, "info", 2500);
+  };
   const [generando, setGenerando] = useState(false);
   const [errorIA, setErrorIA] = useState("");
 
@@ -244,7 +300,48 @@ function FormRedaccion({ datos, onChange, expedienteId, addToast, onAbrirPlantil
           placeholder="Redacción completa del documento jurídico..." accentColor="#A7F3D0" />
       </div>
       <div>
-        <label className="block text-sm font-medium text-[#E4D2A4] mb-2">Anexos</label>
+        <div className="flex justify-between items-center mb-2">
+          <label className="block text-sm font-medium text-[#E4D2A4]">Anexos</label>
+          <div className="flex gap-2">
+          <button type="button" onClick={sugerirAnexos} disabled={sugiriendo}
+            className={`px-3 py-1.5 rounded-xl text-xs ${CLASES_BOTON_3D}`} style={ESTILO_ORO_3D}>
+            {sugiriendo ? "Buscando anexos..." : "🤖 Sugerir anexos con IA"}
+          </button>
+          {nombresDocs.length > 0 && (
+            <button type="button" onClick={usarDocumentosComoAnexos}
+              className={`px-3 py-1.5 rounded-xl text-xs ${CLASES_BOTON_3D}`} style={ESTILO_AZUL_3D}>
+              📎 Usar documentos como anexos
+            </button>
+          )}
+          </div>
+        </div>
+        {errorAnexos && <div className="px-3 py-2 mb-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 text-xs">⚠️ {errorAnexos}</div>}
+        {sugerencias.length > 0 && (
+          <div className="mb-3 rounded-xl border border-white/15 bg-white/5 p-3 space-y-2">
+            <div className="text-xs text-white/60">Sugerencias de la IA. Revisa cada una antes de agregarla.</div>
+            {sugerencias.map((a, i) => {
+              const yaAgregado = (datos?.anexos || []).includes(a.nombre);
+              return (
+                <div key={i} className="flex justify-between items-start gap-3 text-sm">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={a.obligatorio ? "text-red-300 text-xs font-semibold" : "text-white/60 text-xs"}>
+                        {a.obligatorio ? "OBLIGATORIO" : "RECOMENDADO"}
+                      </span>
+                      <span className="text-white">{a.nombre}</span>
+                      {a.yaEnExpediente && <span className="text-emerald-300 text-xs">✓ ya en el expediente</span>}
+                    </div>
+                    <div className="text-xs text-white/50">{a.motivo} · {a.fuente}</div>
+                  </div>
+                  <button type="button" onClick={() => agregarSugerido(a.nombre)} disabled={yaAgregado}
+                    className="text-xs text-amber-300 hover:text-amber-200 disabled:opacity-40 whitespace-nowrap">
+                    {yaAgregado ? "Agregado" : "+ Agregar"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
         <div className="flex gap-2 mb-2">
           <input type="text" value={anexoInput} onChange={(e) => setAnexoInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarAnexo())}

@@ -42,3 +42,13 @@ Cuando uses un dato que venga de un documento, indica entre paréntesis el nombr
 ${partes.join("\n\n")}
 </documentos_del_expediente>`;
 }
+
+/** Nombres de los documentos del expediente, para usarlos como anexos sugeridos. */
+export async function nombresDocumentos(expedienteId: string): Promise<string[]> {
+  const db = getDb();
+  const r = await db.execute({
+    sql: "SELECT nombre FROM expediente_documentos WHERE expediente_id = ? ORDER BY created_at ASC",
+    args: [expedienteId],
+  });
+  return r.rows.map((f) => String(f.nombre));
+}
