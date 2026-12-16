@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/planes";
 import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
+import { cargarFases } from "@/lib/fases";
+import { bloqueDocumentosIA } from "@/lib/documentos-expediente";
 import { verificarCitas } from "@/lib/verificador-citas";
 import { CHECKLIST_REVISION } from "@/lib/checklist-revision";
 import { errorIA } from "@/lib/anthropic";
@@ -24,6 +26,9 @@ Para cada cita que el verificador marcó como no encontrada, indica que debe con
 Evalúa cada ítem de la lista que recibes al final. Escribe UNA línea por ítem, con este formato exacto y sin nada más en la línea:
 ITEM n | cumple | comentario breve (máximo 25 palabras)
 En lugar de "cumple" puedes usar "parcial", "no cumple" o "no aplica".
+
+### 9. 🔍 HECHOS SIN RESPALDO
+Lista cada hecho del documento (con su número de párrafo) que NO aparezca en la investigación, en el análisis ni en los documentos del expediente. Si un hecho contradice esas fuentes, márcalo como contradicción. Si no hay hechos sin respaldo, dilo expresamente.
 
 Al sugerir normas o sentencias nuevas, búscalas antes en la base.`;
 
@@ -51,12 +56,15 @@ export async function POST(req: NextRequest) {
         ? "El verificador no encontró citas identificables en el documento."
         : citasDocumento.citas.map((c) => `- ${c.referencia}: ${c.estado}${c.vigencia ? ` (vigencia: ${c.vigencia})` : ""}`).join("\n");
 
+    const fases = await cargarFases(expedienteId);
+    const documentos = await bloqueDocumentosIA(expedienteId);
+
     const resultado = await ejecutarAgenteJuridico({
       instruccionesTarea: INSTRUCCIONES_REVISION,
       mensajes: [
         {
           role: "user",
-          content: `${contextoExpediente(expediente, {})}
+          content: `${contextoExpediente(expediente, fases, ["investigacion", "analisis"])}${documentos ? `\n\n${documentos}` : ""}
 
 ## TIPO DE DOCUMENTO
 ${tipoDocumento || "No especificado"}
@@ -72,7 +80,7 @@ ${resumenCitas}
 ## ÍTEMS DEL CHECKLIST A EVALUAR
 ${CHECKLIST_REVISION.map((i) => `ITEM ${i.id}: ${i.texto}`).join("\n")}
 
-Genera el informe de revisión, incluida la sección 8 con una línea por cada ítem.`,
+Genera el informe de revisión, incluida la sección 8 con una línea por cada ítem, y la sección 9 con los hechos sin respaldo.`,
         },
       ],
       maxTokens: 4096,
