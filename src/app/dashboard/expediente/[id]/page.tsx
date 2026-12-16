@@ -7,6 +7,7 @@ import { exportarAPDF, exportarAWord } from "@/lib/exportar";
 import { fetchWithRetry } from "@/lib/fetch-retry";
 import MarkdownViewer from "@/components/MarkdownViewer";
 import ModalGlosario from "@/components/ModalGlosario";
+import GlosarioExpediente from "@/components/GlosarioExpediente";
 import SubirDocumentos from "@/components/SubirDocumentos";
 import ToastContainer from "@/components/Toast";
 import ChatIA from "@/components/ChatIA";
@@ -755,6 +756,7 @@ function ExpedienteContent() {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [modalGlosario, setModalGlosario] = useState(false);
+  const [modalGlosarioExp, setModalGlosarioExp] = useState(false);
   const [chatAbierto, setChatAbierto] = useState(false);
   const [modalPlantillas, setModalPlantillas] = useState(false);
   const [mostrarRecordatorios, setMostrarRecordatorios] = useState(false);
@@ -827,7 +829,7 @@ function ExpedienteContent() {
   const faseActual = fasesConfig.find((f) => f.id === faseActiva)!;
 
   useAtajos({
-    onGlosario: () => setModalGlosario(true),
+    onGlosario: () => setModalGlosarioExp(true),
     onGuardar: handleGuardar,
     onNuevaFase: () => {
       const idx = fasesConfig.findIndex((f) => f.id === faseActiva);
@@ -958,7 +960,7 @@ function ExpedienteContent() {
             <div className="flex justify-between items-center mt-6 pt-4 border-t border-white/10">
               <div className="flex gap-2">
                 <button
-                  onClick={() => setModalGlosario(true)}
+                  onClick={() => setModalGlosarioExp(true)}
                   className={`px-4 py-2.5 rounded-xl text-sm ${CLASES_BOTON_3D}`}
                   style={ESTILO_AZUL_3D}
                 >
@@ -997,6 +999,8 @@ function ExpedienteContent() {
       </div>
 
       {/* Modal de Glosario */}
+      <GlosarioExpediente abierto={modalGlosarioExp} onClose={() => setModalGlosarioExp(false)} expedienteId={id} />
+
       <ModalGlosario abierto={modalGlosario} onClose={() => setModalGlosario(false)} />
 
       {/* Modal de Plantillas */}
