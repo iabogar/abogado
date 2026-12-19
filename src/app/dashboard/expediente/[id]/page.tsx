@@ -14,6 +14,7 @@ import ChatIA from "@/components/ChatIA";
 import ModalPlantillas from "@/components/ModalPlantillas";
 import { CHECKLIST_REVISION } from "@/lib/checklist-revision";
 import Recordatorios from "@/components/Recordatorios";
+import EditarDatosLegales from "@/components/EditarDatosLegales";
 import { useToast } from "@/hooks/useToast";
 import { useAtajos } from "@/hooks/useAtajos";
 
@@ -688,8 +689,6 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
           <div><span className="text-white/50">Juzgado:</span> <span className="text-white">{expediente.juzgado || "—"}</span></div>
           <div><span className="text-white/50">Cédula del cliente:</span> <span className="text-white">{expediente.cedula_cliente || "No registrada"}</span></div>
           <div><span className="text-white/50">Consentimiento:</span> <span className="text-white">{expediente.consentimiento_fecha ? "Sí, desde " + expediente.consentimiento_fecha : "No"}</span></div>
-          <div><span className="text-white/50">Cédula del cliente:</span> <span className="text-white">{expediente.cedula_cliente || "No registrada"}</span></div>
-          <div><span className="text-white/50">Consentimiento:</span> <span className="text-white">{expediente.consentimiento_fecha ? "Sí, desde " + expediente.consentimiento_fecha : "No"}</span></div>
           <div><span className="text-white/50">Radicado:</span> <span className="text-white">{expediente.radicado || "—"}</span></div>
           <div><span className="text-white/50">Ciudad:</span> <span className="text-white">{expediente.ciudad || "—"}</span></div>
         </div>
@@ -926,13 +925,19 @@ function ExpedienteContent() {
               <div><p className="text-xs text-white/50 uppercase">Juzgado</p><p className="text-white font-medium">{expediente.juzgado || "—"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Cédula del cliente</p><p className="text-white font-medium">{expediente.cedula_cliente || "No registrada"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Consentimiento</p><p className="text-white font-medium">{expediente.consentimiento_fecha ? "Sí, desde " + expediente.consentimiento_fecha : "No"}</p></div>
-              <div><p className="text-xs text-white/50 uppercase">Cédula del cliente</p><p className="text-white font-medium">{expediente.cedula_cliente || "No registrada"}</p></div>
-              <div><p className="text-xs text-white/50 uppercase">Consentimiento</p><p className="text-white font-medium">{expediente.consentimiento_fecha ? "Sí, desde " + expediente.consentimiento_fecha : "No"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Radicado</p><p className="text-white font-medium">{expediente.radicado || "—"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Ciudad</p><p className="text-white font-medium">{expediente.ciudad || "—"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Creado</p><p className="text-white font-medium">{new Date(expediente.created_at).toLocaleDateString("es-CO")}</p></div>
             </div>
           </div>
+
+          <EditarDatosLegales
+            expedienteId={id}
+            radicado={expediente.radicado}
+            cedulaCliente={expediente.cedula_cliente}
+            consentimientoFecha={expediente.consentimiento_fecha}
+            onGuardado={cargarDatos}
+          />
 
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
             {fasesConfig.map((fase) => {
