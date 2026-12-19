@@ -15,6 +15,7 @@ import ModalPlantillas from "@/components/ModalPlantillas";
 import { CHECKLIST_REVISION } from "@/lib/checklist-revision";
 import Recordatorios from "@/components/Recordatorios";
 import EditarDatosLegales from "@/components/EditarDatosLegales";
+import MonitoreoJudicial from "@/components/MonitoreoJudicial";
 import { useToast } from "@/hooks/useToast";
 import { useAtajos } from "@/hooks/useAtajos";
 
@@ -937,6 +938,12 @@ function ExpedienteContent() {
             cedulaCliente={expediente.cedula_cliente}
             consentimientoFecha={expediente.consentimiento_fecha}
             onGuardado={cargarDatos}
+          />
+
+          <MonitoreoJudicial
+            expedienteId={id}
+            radicado={expediente.radicado}
+            consentimientoFecha={expediente.consentimiento_fecha}
           />
 
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
