@@ -61,6 +61,8 @@ export default function DashboardClient() {
     asunto: "",
     juzgado: "",
     radicado: "",
+    cedula_cliente: "",
+    consentimiento: false,
     ciudad: "",
   });
   const [creando, setCreando] = useState(false);
@@ -154,7 +156,7 @@ export default function DashboardClient() {
       if (res.ok) {
         setExpedientes((prev) => [data.expediente, ...prev]);
         setMostrarCrear(false);
-        setFormExpediente({ numero: "", cliente: "", asunto: "", juzgado: "", ciudad: "", radicado: "" });
+        setFormExpediente({ numero: "", cliente: "", asunto: "", juzgado: "", ciudad: "", radicado: "", cedula_cliente: "", consentimiento: false });
       } else {
         alert("❌ " + (data.message || "Error al crear"));
       }
@@ -397,6 +399,27 @@ export default function DashboardClient() {
                   style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Cédula del cliente (opcional)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={12}
+                  value={formExpediente.cedula_cliente}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, cedula_cliente: e.target.value.replace(/\D/g, "") })}
+                  placeholder="Solo números"
+                  className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-[#E4D2A4]">
+                <input
+                  type="checkbox"
+                  checked={formExpediente.consentimiento}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, consentimiento: e.target.checked })}
+                />
+                El cliente autorizó consultar sus procesos judiciales
+              </label>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Juzgado</label>
