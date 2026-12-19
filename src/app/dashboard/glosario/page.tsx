@@ -9,6 +9,7 @@ interface Termino {
   termino: string;
   definicion: string;
   area: string;
+  verificado?: number;
   sinonimos: string;
   ejemplo: string;
 }
@@ -108,6 +109,7 @@ export default function GlosarioPage() {
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h2 className="text-lg font-semibold text-amber-300">{t.termino}</h2>
                 {t.area && <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/70 capitalize shrink-0">{t.area}</span>}
+                {t.verificado === 1 ? <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0">Verificado</span> : <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0">Por revisar</span>}
               </div>
               <p className="text-sm text-white/85 leading-relaxed">{t.definicion}</p>
               {t.sinonimos && <p className="text-xs text-white/60 mt-2"><span className="text-white/80">Sinónimos:</span> {t.sinonimos}</p>}

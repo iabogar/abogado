@@ -198,7 +198,7 @@ export async function buscarGlosario(consulta: string, limite = 5) {
   const args = terminos.flatMap((t) => [`%${t}%`, `%${t}%`]);
   try {
     const r = await db.execute({
-      sql: `SELECT termino, definicion, area FROM glosario WHERE ${cond} LIMIT ?`,
+      sql: `SELECT termino, definicion, area FROM glosario WHERE verificado = 1 AND (${cond}) LIMIT ?`,
       args: [...args, limite],
     });
     return r.rows as any[];

@@ -9,6 +9,7 @@ interface Termino {
   area: string;
   sinonimos: string;
   ejemplo: string;
+  verificado?: number;
 }
 
 interface ModalGlosarioProps {
@@ -142,6 +143,7 @@ export default function ModalGlosario({ abierto, onClose }: ModalGlosarioProps) 
                     <span className="px-2 py-0.5 rounded-full text-xs bg-white/10 text-white/60 whitespace-nowrap">
                       {t.area}
                     </span>
+                    <span className={t.verificado === 1 ? "px-2 py-0.5 rounded-full text-xs bg-emerald-500/15 text-emerald-300 whitespace-nowrap" : "px-2 py-0.5 rounded-full text-xs bg-amber-500/15 text-amber-300 whitespace-nowrap"}>{t.verificado === 1 ? "Verificado" : "Por revisar"}</span>
                   </div>
                   <p className="text-sm text-white/80 mb-2 leading-relaxed">{t.definicion}</p>
                   {t.sinonimos && (

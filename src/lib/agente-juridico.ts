@@ -88,7 +88,7 @@ const HERRAMIENTAS: any[] = [
   },
   {
     name: "buscar_glosario",
-    description: "Busca definiciones de términos jurídicos en el glosario de apoyo (no es fuente normativa).",
+    description: "Busca definiciones de términos jurídicos verificados en el glosario de apoyo. No es fuente normativa.",
     input_schema: {
       type: "object",
       properties: { consulta: { type: "string" } },
