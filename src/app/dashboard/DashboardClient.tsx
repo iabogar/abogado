@@ -12,6 +12,7 @@ interface Expediente {
   cliente: string;
   asunto: string;
   juzgado: string;
+  radicado?: string;
   ciudad: string;
   estado: string;
   created_at: string;
@@ -59,6 +60,7 @@ export default function DashboardClient() {
     cliente: "",
     asunto: "",
     juzgado: "",
+    radicado: "",
     ciudad: "",
   });
   const [creando, setCreando] = useState(false);
@@ -152,7 +154,7 @@ export default function DashboardClient() {
       if (res.ok) {
         setExpedientes((prev) => [data.expediente, ...prev]);
         setMostrarCrear(false);
-        setFormExpediente({ numero: "", cliente: "", asunto: "", juzgado: "", ciudad: "" });
+        setFormExpediente({ numero: "", cliente: "", asunto: "", juzgado: "", ciudad: "", radicado: "" });
       } else {
         alert("❌ " + (data.message || "Error al crear"));
       }
@@ -378,6 +380,19 @@ export default function DashboardClient() {
                   value={formExpediente.asunto}
                   onChange={(e) => setFormExpediente({ ...formExpediente, asunto: e.target.value })}
                   placeholder="Ej: Despido sin justa causa"
+                  className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Radicado (23 dígitos, opcional)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={23}
+                  value={formExpediente.radicado}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, radicado: e.target.value.replace(/\D/g, "") })}
+                  placeholder="23 dígitos"
                   className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
                   style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
                 />
