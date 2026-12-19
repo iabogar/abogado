@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/reporte-monitoreo",
+      "schedule": "0 13 * * *"
+    }
+  ]
+}
