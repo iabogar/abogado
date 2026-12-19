@@ -12,6 +12,8 @@ const createExpedienteSchema = z.object({
   juzgado: z.string().optional(),
   ciudad: z.string().optional(),
   radicado: z.string().regex(/^\d{23}$/, "El radicado debe tener 23 dígitos").optional().or(z.literal("")),
+  cedula_cliente: z.string().regex(/^\d{6,12}$/, "La cédula debe tener entre 6 y 12 dígitos").optional().or(z.literal("")),
+  consentimiento: z.boolean().optional(),
 });
 
 // GET: Listar expedientes del abogado autenticado
@@ -97,9 +99,9 @@ export async function POST(req: NextRequest) {
     const id = uuidv4();
 
     await db.execute({
-      sql: `INSERT INTO expedientes (id, abogado_id, numero, cliente, asunto, juzgado, ciudad, radicado)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [id, auth.id, data.numero, data.cliente, data.asunto, data.juzgado || "", data.ciudad || "", data.radicado || ""],
+      sql: `INSERT INTO expedientes (id, abogado_id, numero, cliente, asunto, juzgado, ciudad, radicado, cedula_cliente, consentimiento_fecha)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, auth.id, data.numero, data.cliente, data.asunto, data.juzgado || "", data.ciudad || "", data.radicado || "", data.cedula_cliente || "", data.consentimiento ? new Date().toISOString().slice(0, 10) : ""],
     });
 
     console.log(`✅ Expediente creado: ${data.numero}`);
