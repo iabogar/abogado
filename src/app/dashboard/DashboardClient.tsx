@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
+import PanelMonitoreo from "@/components/PanelMonitoreo";
 import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X } from "lucide-react";
 
 interface Expediente {
@@ -262,6 +263,8 @@ export default function DashboardClient() {
               );
             })}
           </div>
+
+          <PanelMonitoreo />
 
           {/* Header expedientes */}
           <div className="flex items-center justify-between mb-6">
