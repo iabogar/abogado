@@ -24,6 +24,7 @@ interface Expediente {
   asunto: string;
   juzgado: string;
   ciudad: string;
+  radicado?: string;
   estado: string;
   created_at: string;
 }
@@ -683,6 +684,7 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
           <div><span className="text-white/50">Cliente:</span> <span className="text-white">{expediente.cliente}</span></div>
           <div className="col-span-2"><span className="text-white/50">Asunto:</span> <span className="text-white">{expediente.asunto}</span></div>
           <div><span className="text-white/50">Juzgado:</span> <span className="text-white">{expediente.juzgado || "—"}</span></div>
+          <div><span className="text-white/50">Radicado:</span> <span className="text-white">{expediente.radicado || "—"}</span></div>
           <div><span className="text-white/50">Ciudad:</span> <span className="text-white">{expediente.ciudad || "—"}</span></div>
         </div>
       </div>
@@ -916,6 +918,7 @@ function ExpedienteContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div><p className="text-xs text-white/50 uppercase">Asunto</p><p className="text-white font-medium">{expediente.asunto}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Juzgado</p><p className="text-white font-medium">{expediente.juzgado || "—"}</p></div>
+              <div><p className="text-xs text-white/50 uppercase">Radicado</p><p className="text-white font-medium">{expediente.radicado || "—"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Ciudad</p><p className="text-white font-medium">{expediente.ciudad || "—"}</p></div>
               <div><p className="text-xs text-white/50 uppercase">Creado</p><p className="text-white font-medium">{new Date(expediente.created_at).toLocaleDateString("es-CO")}</p></div>
             </div>
