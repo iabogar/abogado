@@ -155,6 +155,15 @@ export default function GlosarioExpediente({ abierto, onClose, expedienteId }: G
     }
   };
 
+  const confirmar = async (terminoId: string) => {
+    try {
+      await fetch(`${base}?id=${encodeURIComponent(terminoId)}`, { method: "PATCH", headers: authHeaders() });
+      await cargar();
+    } catch {
+      setError("No se pudo confirmar el término");
+    }
+  };
+
   const eliminar = async (terminoId: string) => {
     if (!confirm("¿Eliminar este término del glosario del expediente?")) return;
     try {
@@ -258,6 +267,9 @@ export default function GlosarioExpediente({ abierto, onClose, expedienteId }: G
                   <p className="text-sm text-white/75 mt-1">{t.definicion}</p>
                   {t.fuente && <p className="text-xs text-white/40 mt-1">Fuente: {t.fuente}</p>}
                 </div>
+                {t.origen === "sistema" && t.verificado === 0 && (
+                  <button onClick={() => confirmar(t.id)} className="text-xs text-emerald-300/80 hover:text-emerald-300 shrink-0">Confirmar</button>
+                )}
                 <button onClick={() => eliminar(t.id)} className="text-xs text-red-300/80 hover:text-red-300 shrink-0">
                   Eliminar
                 </button>

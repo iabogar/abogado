@@ -100,3 +100,30 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return NextResponse.json({ error: "INTERNAL_ERROR", message: error.message }, { status: 500 });
   }
 }
+
+// PATCH: ?id=<terminoId> marca un término propuesto por el sistema como confirmado por el abogado
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const auth = requireAuth(req);
+    if (auth instanceof NextResponse) return auth;
+    const { id } = await params;
+
+    const expediente = await obtenerExpedientePropio(id, auth.id);
+    if (!expediente) return noEncontrado();
+
+    const terminoId = new URL(req.url).searchParams.get("id");
+    if (!terminoId) {
+      return NextResponse.json({ error: "VALIDATION_ERROR", message: "Falta el id del término" }, { status: 400 });
+    }
+
+    await getDb().execute({
+      sql: "UPDATE glosario_expediente SET verificado = 1 WHERE id = ? AND expediente_id = ?",
+      args: [terminoId, id],
+    });
+
+    return NextResponse.json({ success: true }, { headers: JSON_HEADERS });
+  } catch (error: any) {
+    console.error("Error confirmando término del glosario:", error);
+    return NextResponse.json({ error: "INTERNAL_ERROR", message: error.message }, { status: 500 });
+  }
+}
