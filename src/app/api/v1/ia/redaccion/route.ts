@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/planes";
-import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
+import { ejecutarAgenteJuridico, contextoExpediente, terminosDelCaso } from "@/lib/agente-juridico";
 import { cargarFases } from "@/lib/fases";
 import { errorIA } from "@/lib/anthropic";
 import { bloqueDocumentosIA, nombresDocumentos } from "@/lib/documentos-expediente";
@@ -72,6 +72,7 @@ ${String(cuerpo || "").slice(0, 15000)}
 Redacta el documento completo.`;
 
     const resultado = await ejecutarAgenteJuridico({
+      terminosCaso: await terminosDelCaso(expedienteId),
       instruccionesTarea: instrucciones(tipoDocumento),
       mensajes: [{ role: "user", content: contenido }],
       maxTokens: 6000,

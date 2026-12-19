@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { getDb } from "@/lib/turso";
 import { requireAuth, obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/planes";
-import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
+import { ejecutarAgenteJuridico, contextoExpediente, terminosDelCaso } from "@/lib/agente-juridico";
 import { cargarFases } from "@/lib/fases";
 import { errorIA } from "@/lib/anthropic";
 
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
     while (historial.length > 0 && historial[0].role !== "user") historial.shift();
 
     const resultado = await ejecutarAgenteJuridico({
+      terminosCaso: await terminosDelCaso(expedienteId),
       instruccionesTarea:
         "Respondes preguntas del abogado sobre su expediente. Usa el contexto del expediente y las herramientas de la base. Sé conciso pero completo.",
       mensajes: [

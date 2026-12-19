@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/planes";
-import { ejecutarAgenteJuridico, contextoExpediente } from "@/lib/agente-juridico";
+import { ejecutarAgenteJuridico, contextoExpediente, terminosDelCaso } from "@/lib/agente-juridico";
 import { cargarFases } from "@/lib/fases";
 import { errorIA } from "@/lib/anthropic";
 import { bloqueDocumentosIA } from "@/lib/documentos-expediente";
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
     const documentos = await bloqueDocumentosIA(expedienteId);
 
     const resultado = await ejecutarAgenteJuridico({
+      terminosCaso: await terminosDelCaso(expedienteId),
       instruccionesTarea: INSTRUCCIONES_ANALISIS,
       mensajes: [
         {

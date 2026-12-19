@@ -13,6 +13,7 @@ import {
   buscarGlosario,
 } from "@/lib/busqueda-legal";
 import { verificarCitas, anotarTexto, ResultadoVerificacion } from "@/lib/verificador-citas";
+import { getDb } from "@/lib/turso";
 
 export const REGLAS_JURIDICAS = `Eres el asistente jurídico de IAbogados, una herramienta de APOYO para abogados en Colombia. El abogado es quien decide y firma; tú le ahorras tiempo con rigor.
 
@@ -141,6 +142,7 @@ export interface OpcionesAgente {
   maxTokens?: number;
   maxRondasHerramientas?: number;
   modelo?: string;
+  terminosCaso?: string; // definiciones confirmadas por el abogado en el glosario del expediente
 }
 
 export interface ResultadoAgente {
@@ -152,11 +154,24 @@ export interface ResultadoAgente {
   herramientasUsadas: { nombre: string; input: any }[];
 }
 
+export async function terminosDelCaso(expedienteId: string): Promise<string> {
+  try {
+    const r = await getDb().execute({
+      sql: `SELECT termino, definicion FROM glosario_expediente WHERE expediente_id = ? AND verificado = 1 ORDER BY termino COLLATE NOCASE ASC LIMIT 60`,
+      args: [expedienteId],
+    });
+    return r.rows.map((t: any) => `- ${t.termino}: ${t.definicion}`).join("\n");
+  } catch (e) {
+    console.error("Error cargando glosario del expediente:", e);
+    return "";
+  }
+}
+
 export async function ejecutarAgenteJuridico(op: OpcionesAgente): Promise<ResultadoAgente> {
   const anthropic = getAnthropic();
   const modelo = op.modelo || MODELO_PRINCIPAL;
   const maxRondas = op.maxRondasHerramientas ?? 6;
-  const system = sistemaConCache(REGLAS_JURIDICAS + (op.instruccionesTarea ? `\n\nTAREA\n${op.instruccionesTarea}` : ""));
+  const system = sistemaConCache(REGLAS_JURIDICAS + (op.instruccionesTarea ? `\n\nTAREA\n${op.instruccionesTarea}` : "") + (op.terminosCaso ? `\n\nTÉRMINOS DEL CASO (definiciones que confirmó el abogado; úsalas con ese sentido. No son fuente normativa.)\n${op.terminosCaso}` : ""));
 
   const mensajes: any[] = op.mensajes.map((m) => ({ role: m.role, content: m.content }));
   let uso = usoVacio();
