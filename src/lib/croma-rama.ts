@@ -88,3 +88,83 @@ export async function consultarRadicado(radicado: string): Promise<ResultadoRadi
     })),
   };
 }
+
+// Consulta por lote: hasta 50 radicados por solicitud. Cada radicado cuenta como una solicitud de cuota.
+const URL_LOTE = "https://api.croma.run/co/rama-judicial/cases-by-radicado/v1/batch";
+
+export interface ItemLote {
+  radicado: string;
+  ok: boolean;
+  resultado?: ResultadoRadicado;
+  error?: string;
+}
+
+function construirResultado(datos: any, radicado: string): ResultadoRadicado {
+  const caso = datos?.primary_case ?? null;
+  return {
+    encontrado: !!datos?.found && !!caso,
+    radicado,
+    despacho: (caso?.court ?? "").trim(),
+    departamento: caso?.department ?? "",
+    fechaInicio: caso?.start_date ?? "",
+    ultimaActuacion: caso?.last_action_date ?? "",
+    partes: caso?.parties_text ?? "",
+    totalActuaciones: datos?.pagination?.total ?? datos?.actions?.length ?? 0,
+    actuaciones: (datos?.actions ?? []).map((a: any) => ({
+      id: String(a.id),
+      secuencia: Number(a.sequence) || 0,
+      fecha: a.action_date ?? "",
+      tipo: a.action_type ?? "",
+      resumen: resumirActuacion(a.action_type, a.note),
+    })),
+  };
+}
+
+export async function consultarLote(radicados: string[]): Promise<ItemLote[]> {
+  if (radicados.length === 0 || radicados.length > 50) {
+    throw new CromaError("El lote debe tener entre 1 y 50 radicados", 400);
+  }
+  if (radicados.some((r) => !esRadicadoValido(r))) {
+    throw new CromaError("Hay radicados con formato inválido en el lote", 400);
+  }
+
+  const clave = process.env.CROMA_API_KEY;
+  if (!clave) throw new CromaError("Falta configurar CROMA_API_KEY en el servidor", 500);
+
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS * 3);
+  let res: Response;
+  try {
+    res = await fetch(URL_LOTE, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${clave}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ items: radicados.map((r) => ({ registration_number: r })) }),
+      cache: "no-store",
+      signal: control.signal,
+    });
+  } catch {
+    throw new CromaError("No se pudo conectar con Croma", 502);
+  } finally {
+    clearTimeout(temporizador);
+  }
+
+  if (!res.ok) throw new CromaError(`Croma respondió con estado ${res.status}`, res.status);
+
+  const json = await res.json();
+  const resultados: any[] = json?.data?.results ?? json?.results ?? [];
+
+  return radicados.map((radicado, i) => {
+    const item = resultados.find((x) => x?.index === i) ?? resultados[i];
+    if (!item || !item.data) {
+      return {
+        radicado,
+        ok: false,
+        error: item?.status ? `Croma devolvió estado ${item.status}` : "Sin respuesta de Croma",
+      };
+    }
+    return { radicado, ok: true, resultado: construirResultado(item.data, radicado) };
+  });
+}
