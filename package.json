@@ -15,6 +15,7 @@
     "desktop:start": "node scripts/preparar-escritorio.mjs --sin-build && electron .",
     "desktop:build": "node scripts/preparar-escritorio.mjs && electron-builder --win",
     "desktop:build:rapido": "node scripts/preparar-escritorio.mjs --sin-build && electron-builder --win",
+    "android:build": "node scripts/compilar-android.mjs",
     "db:init": "tsx scripts/db-init.ts",
     "cargar:normas": "tsx scripts/cargar-normas.ts",
     "cargar:sentencias": "tsx scripts/cargar-sentencias-cc.ts",

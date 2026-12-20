@@ -29,6 +29,11 @@ data/*.json
 desktop-build/
 dist-escritorio/
 
+# App de Android: build intermedio, keystore de firma y APK generados
+android/.build/
+android/keystore/
+dist-android/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

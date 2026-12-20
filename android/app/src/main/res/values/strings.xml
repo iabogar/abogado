@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IAbogados</string>
+    <string name="eslogan">Experiencia Inteligente en el Derecho</string>
+    <string name="cargando">Cargando tu despacho jurídico…</string>
+    <string name="pie_splash">IAbogados · App para abogados en Colombia</string>
+    <string name="error_titulo">Sin conexión</string>
+    <string name="error_mensaje">No pudimos cargar IAbogados. Revisa tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="reintentar">Reintentar</string>
+    <string name="elegir_archivo">Selecciona un documento</string>
+    <string name="salir_confirmar">Pulsa atrás otra vez para salir</string>
+</resources>

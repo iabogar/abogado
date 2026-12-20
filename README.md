@@ -16,6 +16,7 @@ IAbogados combina una **base propia de normas y jurisprudencia tomada de fuentes
 | Pagos | Wompi (Web Checkout con firma de integridad + webhook firmado) |
 | Despliegue | Vercel |
 | App de escritorio | Electron 45 (Windows x64) + servidor standalone de Next.js |
+| App Android | WebView nativa en Java + APK firmado (Android 7.0 o superior) |
 
 ---
 
@@ -132,6 +133,21 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.0.exe
 
 ---
 
+## 📱 App para Android
+
+IAbogados también se instala en celulares Android como un **APK nativo** que abre la versión publicada de la plataforma (`https://abogado-eight.vercel.app`) en una WebView, con **splash propio y el logo de IAbogados**, guardado de PDF/Word en Descargas, subida de documentos, portapapeles nativo y pantalla de «sin conexión».
+
+```bash
+npm run android:build        # genera dist-android/IAbogados-Android-0.2.0.apk (~1 MB)
+```
+
+- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.0.apk`.
+- **Requiere internet** y usa la versión web desplegada en Vercel: los cambios locales aparecen en el celular cuando se despliegan a producción.
+- El APK está firmado con un keystore propio (`android/keystore/`, ignorado por git). Consérvalo para poder publicar actualizaciones sin desinstalar la app.
+- Requisitos para recompilar (JDK 17 y Android SDK 34) y detalles completos en [`android/LEEME.md`](android/LEEME.md).
+
+---
+
 ## 🗂️ Estructura
 
 ```
@@ -142,10 +158,14 @@ data/
   sentencias-cc.txt        Lista de sentencias de la Corte Constitucional para cargar
 scripts/                   Carga de normas y sentencias, inicialización de la base, códigos beta, reportes
   preparar-escritorio.mjs  Compila y prepara el servidor standalone para la app de escritorio
+  compilar-android.mjs     Compila y firma el APK de Android sin Gradle (aapt2, javac, d8, apksigner)
 electron/
   main.cjs                 Proceso principal de Electron: ventana, servidor local, menú, descargas
   server-launcher.cjs      Arranca el servidor standalone y lo cierra si Electron muere
   icon.ico / icon.png      Icono de la app de escritorio
+android/
+  app/src/main/            Proyecto Android: MainActivity.java, WebView, splash con logo, recursos e íconos
+  LEEME.md                 Instalación, firma, herramientas y limitaciones de la app Android
 src/
   app/                     Páginas y API (Next.js)
   app/api/v1/ia/*          Chat, análisis, redacción, revisión y presentación con IA
