@@ -25,6 +25,10 @@ data/*.json
 *.db-*
 .tmp/
 
+# App de escritorio (Electron): copias de compilación e instaladores
+desktop-build/
+dist-escritorio/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

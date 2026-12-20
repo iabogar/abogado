@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Genera .next/standalone para que la app de escritorio (Electron) pueda
+  // arrancar el servidor sin depender de `next start` ni del código fuente.
+  output: "standalone",
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },

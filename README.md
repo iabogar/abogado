@@ -15,6 +15,7 @@ IAbogados combina una **base propia de normas y jurisprudencia tomada de fuentes
 | IA | Anthropic Claude (Sonnet para análisis, Haiku para marketing) con herramientas y caché de prompts |
 | Pagos | Wompi (Web Checkout con firma de integridad + webhook firmado) |
 | Despliegue | Vercel |
+| App de escritorio | Electron 45 (Windows x64) + servidor standalone de Next.js |
 
 ---
 
@@ -110,6 +111,27 @@ Los códigos se imprimen en pantalla y se guardan en `privado/`, una carpeta que
 
 ---
 
+## 💻 App de escritorio para Windows (todo en uno)
+
+IAbogados también se instala como **aplicación de escritorio** con todas sus secciones (dashboard, expedientes, IA, calculadoras, plantillas, monitoreo, etc.). La app abre su propia ventana, sin navegador, y levanta el servidor de Next.js en `http://127.0.0.1:47821` (puerto local fijo para que la sesión iniciada se conserve entre aperturas). **Necesita internet**: la base de datos sigue en Turso, la IA en Anthropic y el monitoreo en Croma.
+
+```bash
+# 1. Abrir la app en modo escritorio (compila si hace falta)
+npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-build/
+npm run desktop:start        # abre la ventana de IAbogados
+
+# 2. Generar el instalador para Windows
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.0.exe
+```
+
+- El instalador **incluye tu `.env.local`** (carpeta `resources/env`). No compartas el `.exe` con nadie: quien lo tenga usa tus claves y tu base de datos.
+- En el PC instalado puedes cambiar la configuración creando `%APPDATA%\IAbogados\.env.local` (tiene prioridad sobre el archivo incluido).
+- Registros del servidor local: `%APPDATA%\IAbogados\logs\servidor.log` (también se abren desde el menú **Ayuda**).
+- El instalador no está firmado con certificado de código: Windows SmartScreen puede pedir confirmación («Más información» → «Ejecutar de todas formas»).
+- Detalles técnicos y solución de problemas en [`electron/LEEME.md`](electron/LEEME.md).
+
+---
+
 ## 🗂️ Estructura
 
 ```
@@ -119,6 +141,11 @@ db/
 data/
   sentencias-cc.txt        Lista de sentencias de la Corte Constitucional para cargar
 scripts/                   Carga de normas y sentencias, inicialización de la base, códigos beta, reportes
+  preparar-escritorio.mjs  Compila y prepara el servidor standalone para la app de escritorio
+electron/
+  main.cjs                 Proceso principal de Electron: ventana, servidor local, menú, descargas
+  server-launcher.cjs      Arranca el servidor standalone y lo cierra si Electron muere
+  icon.ico / icon.png      Icono de la app de escritorio
 src/
   app/                     Páginas y API (Next.js)
   app/api/v1/ia/*          Chat, análisis, redacción, revisión y presentación con IA
