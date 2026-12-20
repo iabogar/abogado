@@ -76,6 +76,7 @@
     "files": [
       "electron/main.cjs",
       "electron/icon.png",
+      "electron/splash-logo.png",
       "package.json",
       "!node_modules/**/*"
     ],

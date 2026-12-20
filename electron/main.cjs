@@ -264,34 +264,50 @@ function esperarServidor(url, timeoutMs) {
   });
 }
 
+// Logo del splash (esquinas redondeadas), incrustado en el HTML como data URL
+// para que la ventana de carga no dependa de archivos externos.
+function cargarLogoDataUrl(ruta, respaldo) {
+  for (const archivo of [ruta, respaldo]) {
+    try {
+      return "data:image/png;base64," + fs.readFileSync(archivo).toString("base64");
+    } catch {
+      // Se intenta con el siguiente archivo.
+    }
+  }
+  return "";
+}
+
+const LOGO_SPLASH = cargarLogoDataUrl(path.join(__dirname, "splash-logo.png"), ICON_PATH);
+
 const HTML_CARGA = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>IAbogados</title>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#1b3a63 0%,#0b1f3a 55%,#06121f 100%);color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
-  .caja{text-align:center;padding:36px 44px;animation:aparecer .5s ease-out both}
-  .emblema{width:84px;height:84px;margin:0 auto 18px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#f3d46a,#dda632 50%,#b97f16);border:1px solid #7a5210;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 0 #6b4509,0 12px 24px rgba(0,0,0,.45);font-size:40px;color:#3a2503}
-  h1{margin:0;font-size:30px;letter-spacing:.06em;background:linear-gradient(180deg,#f7e08a,#d9a12a);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
-  p{margin:8px 0 22px;color:#b9cbe3;font-size:13px;letter-spacing:.02em}
-  .barra{width:190px;height:4px;border-radius:99px;background:rgba(255,255,255,.12);margin:0 auto;overflow:hidden}
+  .caja{display:flex;flex-direction:column;align-items:center;padding:24px 44px 30px;text-align:center;animation:aparecer .5s ease-out both}
+  .logo{display:block;width:164px;height:164px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+  h1{margin:20px 0 0;font-size:17px;font-weight:600;letter-spacing:.04em;color:#f7e08a}
+  .barra{width:190px;height:4px;border-radius:99px;background:rgba(255,255,255,.12);margin:24px auto 0;overflow:hidden}
   .barra i{display:block;width:40%;height:100%;border-radius:99px;background:linear-gradient(90deg,#dda632,#f7e08a);animation:correr 1.1s ease-in-out infinite}
   @keyframes correr{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
   @keyframes aparecer{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  small{display:block;margin-top:18px;color:#7f96b5;font-size:11px}
+  small{display:block;margin-top:13px;color:#b9cbe3;font-size:12px;letter-spacing:.02em}
+  .pie{position:absolute;left:0;right:0;bottom:18px;color:#7f96b5;font-size:11px;letter-spacing:.02em;text-align:center}
 </style></head>
 <body><div class="caja">
-  <div class="emblema">&#9878;</div>
-  <h1>IABOGADOS</h1>
-  <p>Tu despacho jurídico, todo en uno</p>
+  <img class="logo" src="${LOGO_SPLASH}" alt="IAbogados" draggable="false">
+  <h1>Experiencia Inteligente en el Derecho</h1>
   <div class="barra"><i></i></div>
-  <small>Iniciando la aplicación…</small>
-</div></body></html>`;
+  <small>Cargando tu despacho jurídico…</small>
+</div>
+<div class="pie">IAbogados · Aplicación de escritorio</div>
+</body></html>`;
 
 function crearVentanaCarga() {
   const win = new BrowserWindow({
-    width: 520,
-    height: 360,
+    width: 540,
+    height: 400,
     frame: false,
     resizable: false,
     maximizable: false,

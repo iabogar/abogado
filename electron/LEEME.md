@@ -9,6 +9,7 @@ La app de escritorio es la misma plataforma todo en uno de IAbogados, empaquetad
 3. `electron/main.cjs` (proceso principal):
    - carga `.env.local` y lo pasa al servidor;
    - arranca el servidor standalone con el Node que trae Electron (`ELECTRON_RUN_AS_NODE=1`);
+   - mientras arranca muestra una pantalla de carga con el **logo de IAbogados** (`electron/splash-logo.png`) sobre fondo azul oscuro;
    - espera a que responda en `http://127.0.0.1:47821` y abre la ventana;
    - permite el micrófono (dictado) solo dentro de la app y abre los enlaces externos (por ejemplo, el pago de Wompi) en el navegador del sistema;
    - muestra un diálogo nativo al guardar PDF/Word exportados.
