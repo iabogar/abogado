@@ -110,6 +110,13 @@ npm run codigos:beta -- --cantidad=20 --dias=90
 ```
 Los códigos se imprimen en pantalla y se guardan en `privado/`, una carpeta que **no** se sube a GitHub.
 
+### 10. Consultas con Croma
+El **Dashboard → Croma** (`/dashboard/croma`) expone los servicios de Croma dentro de IAbogados: consultas destacadas en español (procesos judiciales, jurisprudencia, antecedentes, empresas, contratación estatal, vehículos, salud, predios, etc.), buscador del catálogo completo por país y fuente, formulario dinámico para cada servicio, historial local y seguimiento de trabajos asíncronos.
+
+- Requiere `CROMA_API_KEY` en `.env.local` (y en Vercel). La clave **solo** se usa en el servidor (`src/lib/croma/servidor.ts`) y nunca se envía al navegador ni se registra en los logs.
+- El catálogo local está en `src/lib/croma/catalogo.json`. Para actualizarlo desde Croma ejecuta `npm run croma:catalogo` (no consume créditos).
+- Las consultas en vivo y algunas consultas directas descuentan créditos de la cuenta de Croma. Los errores de créditos (402), límite (429) y credenciales se muestran con mensajes claros en la interfaz.
+
 ---
 
 ## 💻 App de escritorio para Windows (todo en uno)
@@ -174,6 +181,8 @@ src/
   lib/busqueda-legal.ts    Búsqueda FTS5 de normas y sentencias
   lib/catalogo-normas.ts   Normas reconocidas y sus URL oficiales
   lib/planes.ts            Planes, límites y reinicio mensual (fuente única)
+  lib/croma/               Catálogo de Croma, proxy de consultas y validación de parámetros
+  components/croma/        Interfaz de Consultas con Croma (formulario, resultado e historial)
 tests/                     Pruebas automáticas y de seguridad
 ```
 

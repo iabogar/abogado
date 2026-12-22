@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import PanelMonitoreo from "@/components/PanelMonitoreo";
-import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X } from "lucide-react";
+import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X, Globe } from "lucide-react";
 
 interface Expediente {
   id: string;
@@ -40,6 +40,7 @@ interface Usuario {
 }
 
 const ACCESOS_RAPIDOS = [
+  { nombre: "Consultas con Croma", descripcion: "651 servicios públicos", href: "/dashboard/croma", icono: Globe, color: "#22D3EE" },
   { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
   { nombre: "Plantillas", descripcion: "61 plantillas", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
   { nombre: "Prompts", descripcion: "1.503 prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
@@ -216,31 +217,49 @@ export default function DashboardClient() {
               <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogados Dashboard</h1>
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
-            {/* 🆕 Chip plan con info del trial */}
-            <Link
-              href="/planes"
-              className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
-              style={{
-                background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
-                boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)",
-                border: "1px solid rgba(255,255,255,0.4)",
-              }}
-              title="Ver planes y actualizar"
-            >
-              <Zap className="w-4 h-4 text-[#0d1b2a]" />
-              <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">
-                {usuario.plan_trial ? "PRO Trial" : (usuario.plan_id || usuario.plan || "FREE")}
-              </span>
-              <span className="text-xs text-[#0d1b2a]/70 font-semibold">
-                {usuario.consultas_ia_usadas ?? 0}/{usuario.consultas_ia_limite ?? 5}
-              </span>
-            </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Botón de acceso a las consultas con Croma */}
+              <Link
+                href="/dashboard/croma"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
+                style={{
+                  background: "linear-gradient(180deg, rgba(34,211,238,0.38) 0%, rgba(37,99,235,0.55) 100%)",
+                  boxShadow: "0 5px 0 rgba(29,78,216,0.6), 0 10px 20px rgba(37,99,235,0.3)",
+                  border: "1px solid rgba(125,211,252,0.55)",
+                }}
+                title="Consultas con Croma"
+              >
+                <Globe className="w-4 h-4 text-[#E4D2A4]" />
+                <span className="text-xs sm:text-sm font-bold text-white whitespace-nowrap">
+                  Consultas con Croma
+                </span>
+              </Link>
+              {/* 🆕 Chip plan con info del trial */}
+              <Link
+                href="/planes"
+                className="hidden sm:flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)",
+                  border: "1px solid rgba(255,255,255,0.4)",
+                }}
+                title="Ver planes y actualizar"
+              >
+                <Zap className="w-4 h-4 text-[#0d1b2a]" />
+                <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">
+                  {usuario.plan_trial ? "PRO Trial" : (usuario.plan_id || usuario.plan || "FREE")}
+                </span>
+                <span className="text-xs text-[#0d1b2a]/70 font-semibold">
+                  {usuario.consultas_ia_usadas ?? 0}/{usuario.consultas_ia_limite ?? 5}
+                </span>
+              </Link>
+            </div>
           </div>
         </header>
 
         <div className="relative z-10 flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
           {/* Accesos rápidos */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
             {ACCESOS_RAPIDOS.map((acc) => {
               const Icono = acc.icono;
               return (

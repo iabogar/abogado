@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FolderOpen, Search, Brain, PenLine, Scale,
   BarChart3, Megaphone, FileText, Sparkles, ChevronLeft, ChevronRight,
   Crown, LogOut, User, Settings, Calculator, BookOpen,
-  ScrollText, X,
+  ScrollText, X, Globe,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -30,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { id: "expedientes", label: "Expedientes", href: "/dashboard", icon: FolderOpen, badge: 3 },
   { id: "investigacion", label: "Investigación", href: "/dashboard/investigacion", icon: Search },
+  { id: "croma", label: "Croma", href: "/dashboard/croma", icon: Globe },
   { id: "analisis", label: "Análisis", href: "/dashboard/analisis", icon: Brain },
   { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion", icon: PenLine },
   { id: "revision", label: "Revisión", href: "/dashboard/revision", icon: Scale },

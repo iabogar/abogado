@@ -21,6 +21,7 @@
     "cargar:sentencias": "tsx scripts/cargar-sentencias-cc.ts",
     "importar:sentencias": "tsx scripts/importar-sentencias-csv.ts",
     "codigos:beta": "tsx scripts/generar-codigos-beta.ts",
+    "croma:catalogo": "node scripts/actualizar-catalogo-croma.mjs",
     "estado:base": "tsx scripts/estado-base.ts",
     "test": "tsx tests/run.ts"
   },

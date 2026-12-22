@@ -89,6 +89,46 @@ async function main() {
   ok(r.herramientasUsadas[0]?.nombre === "obtener_articulo", "agente: consulta la base con herramientas");
   ok(r.texto.includes("Verificación automática de citas"), "agente: agrega la verificación de citas a la respuesta");
 
+  // Catálogo de Croma: integridad, consultas destacadas y validación de cuerpos
+  const { obtenerCatalogo, obtenerEndpoint, obtenerEndpointPorRuta } = await import("../src/lib/croma/catalogo");
+  const { validarCuerpo } = await import("../src/lib/croma/validacion");
+  const { CATEGORIAS_DESTACADAS } = await import("../src/lib/croma/destacadas");
+  const catalogoCroma = obtenerCatalogo();
+  ok(
+    catalogoCroma.endpoints.length > 600 &&
+      catalogoCroma.endpoints.every((e) => typeof e.id === "string" && e.path.startsWith("/")),
+    "croma: catálogo con servicios válidos"
+  );
+  const radicado = obtenerEndpoint("rama-judicial-cases-by-radicado");
+  ok(Boolean(radicado && radicado.path === "/co/rama-judicial/cases-by-radicado/v1"), "croma: búsqueda de endpoint por id");
+  ok(
+    Boolean(radicado && obtenerEndpointPorRuta(radicado.path)?.id === "rama-judicial-cases-by-radicado"),
+    "croma: búsqueda de endpoint por ruta"
+  );
+  const destacadas = CATEGORIAS_DESTACADAS.flatMap((c) => c.consultas);
+  ok(
+    destacadas.length > 20 && destacadas.every((d) => obtenerEndpoint(d.endpointId)),
+    "croma: todas las consultas destacadas existen en el catálogo"
+  );
+  if (radicado) {
+    const v1 = validarCuerpo(radicado, { registration_number: "11001600001720180327700", cache: "" });
+    ok(
+      v1.ok && v1.cuerpo.registration_number === "11001600001720180327700" && !("cache" in v1.cuerpo),
+      "croma: omite opcionales vacíos y acepta radicado válido"
+    );
+    ok(!validarCuerpo(radicado, { registration_number: "123" }).ok, "croma: rechaza radicado con formato inválido");
+    ok(
+      !validarCuerpo(radicado, { registration_number: "11001600001720180327700", extra: 1 }).ok,
+      "croma: rechaza campos desconocidos"
+    );
+  }
+  const entidad = obtenerEndpoint("rama-judicial-cases-by-entity");
+  if (entidad) {
+    const v2 = validarCuerpo(entidad, { name: "RAPPI", active_only: true, page: 2 });
+    ok(v2.ok && v2.cuerpo.active_only === true && v2.cuerpo.page === 2, "croma: convierte booleanos y números");
+    ok(!validarCuerpo(entidad, { name: "RAPPI", entity_type: "otro" }).ok, "croma: rechaza valores fuera del enum");
+  }
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });
