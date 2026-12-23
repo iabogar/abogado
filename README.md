@@ -111,8 +111,11 @@ npm run codigos:beta -- --cantidad=20 --dias=90
 Los códigos se imprimen en pantalla y se guardan en `privado/`, una carpeta que **no** se sube a GitHub.
 
 ### 10. Consultas con Croma
-El **Dashboard → Croma** (`/dashboard/croma`) expone los servicios de Croma dentro de IAbogados: consultas destacadas en español (procesos judiciales, jurisprudencia, antecedentes, empresas, contratación estatal, vehículos, salud, predios, etc.), buscador del catálogo completo por país y fuente, formulario dinámico para cada servicio, historial local y seguimiento de trabajos asíncronos.
+El **Dashboard → Croma** (`/dashboard/croma`) expone los servicios de Croma dentro de IAbogados: consultas destacadas en español (procesos judiciales, jurisprudencia, antecedentes, empresas, contratación estatal, vehículos, salud, predios, etc.), buscador del catálogo completo por país, fuente y modalidad (en vivo, base de datos o consulta directa), formulario dinámico para cada servicio, historial local y seguimiento de trabajos asíncronos.
 
+- Los indicadores del panel superior («servicios», «de Colombia», «consultas en vivo» y «países») son **botones de filtro**: llevan al catálogo con el filtro correspondiente aplicado. El botón «países» abre además un selector con todos los países disponibles.
+- Al ejecutar una consulta, el resultado se muestra en español legible (pestaña **Vista en español**, activa por defecto) con etiquetas y valores traducidos, fechas en formato colombiano y listas paginadas; la pestaña **JSON original** conserva la respuesta completa para copiar o descargar. El resumen especial de radicado se mantiene.
+- El botón **Descargar PDF** genera en el navegador un informe profesional con la marca IAbogados: cabecera, logo, fecha de expedición, parámetros realmente ejecutados, resultado en español paginado, número de página y descargo de responsabilidad. La lógica está en `src/lib/croma/legible.ts` (traducción) y `src/lib/croma/pdf.ts` (PDF con `jspdf`).
 - Requiere `CROMA_API_KEY` en `.env.local` (y en Vercel). La clave **solo** se usa en el servidor (`src/lib/croma/servidor.ts`) y nunca se envía al navegador ni se registra en los logs.
 - El catálogo local está en `src/lib/croma/catalogo.json`. Para actualizarlo desde Croma ejecuta `npm run croma:catalogo` (no consume créditos).
 - Las consultas en vivo y algunas consultas directas descuentan créditos de la cuenta de Croma. Los errores de créditos (402), límite (429) y credenciales se muestran con mensajes claros en la interfaz.
@@ -129,7 +132,7 @@ npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-bu
 npm run desktop:start        # abre la ventana de IAbogados
 
 # 2. Generar el instalador para Windows
-npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.0.exe
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.1.exe
 ```
 
 - El instalador **incluye tu `.env.local`** (carpeta `resources/env`). No compartas el `.exe` con nadie: quien lo tenga usa tus claves y tu base de datos.
@@ -145,10 +148,10 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.0.exe
 IAbogados también se instala en celulares Android como un **APK nativo** que abre la versión publicada de la plataforma (`https://abogado-eight.vercel.app`) en una WebView, con **splash propio y el logo de IAbogados**, guardado de PDF/Word en Descargas, subida de documentos, portapapeles nativo y pantalla de «sin conexión».
 
 ```bash
-npm run android:build        # genera dist-android/IAbogados-Android-0.2.0.apk (~1 MB)
+npm run android:build        # genera dist-android/IAbogados-Android-0.2.1.apk (~1 MB)
 ```
 
-- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.0.apk`.
+- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.1.apk`.
 - **Requiere internet** y usa la versión web desplegada en Vercel: los cambios locales aparecen en el celular cuando se despliegan a producción.
 - El APK está firmado con un keystore propio (`android/keystore/`, ignorado por git). Consérvalo para poder publicar actualizaciones sin desinstalar la app.
 - Requisitos para recompilar (JDK 17 y Android SDK 34) y detalles completos en [`android/LEEME.md`](android/LEEME.md).

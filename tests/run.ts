@@ -129,6 +129,119 @@ async function main() {
     ok(!validarCuerpo(entidad, { name: "RAPPI", entity_type: "otro" }).ok, "croma: rechaza valores fuera del enum");
   }
 
+  // Croma: traducción a español legible de las respuestas
+  const {
+    traducirClave,
+    formatearValor,
+    limitarTexto,
+    extraerDatosRespuesta,
+    construirVistaLegible,
+    construirResumenRadicado,
+    construirCamposParametros,
+  } = await import("../src/lib/croma/legible");
+  ok(
+    traducirClave("document_url") === "URL del documento" &&
+      traducirClave("registration_number") === "Número de registro / radicado" &&
+      traducirClave("nombre_personalizado") === "Nombre personalizado",
+    "croma legible: traduce etiquetas conocidas y humaniza las desconocidas"
+  );
+  ok(
+    formatearValor(true) === "Sí" &&
+      formatearValor(false) === "No" &&
+      formatearValor("2024-03-05") === "05/03/2024" &&
+      formatearValor("completed") === "Completado" &&
+      formatearValor(1234567) === "1234567" &&
+      formatearValor(1500000.5).length > 0,
+    "croma legible: formatea booleanos, fechas sin desfase, enums y números enteros"
+  );
+  ok(
+    limitarTexto("abcdefghij", 5) === "abcde…" && limitarTexto("abc", 10) === "abc",
+    "croma legible: recorta textos largos con elipsis"
+  );
+  const envoltura = { job: { status: "completed" }, data: { found: true, total: 2 }, error: null };
+  const desempaquetado = extraerDatosRespuesta(envoltura) as Record<string, unknown>;
+  ok(
+    desempaquetado.found === true && desempaquetado.total === 2 && !("job" in desempaquetado),
+    "croma legible: desenvuelve el sobre data de la respuesta"
+  );
+  const datosEjemplo = {
+    found: true,
+    total: 2,
+    as_of: "2025-01-15",
+    results: [
+      { id: 1, name: "Providencia A", state: "published", active: true },
+      { id: 2, name: "Providencia B", state: "draft", active: false },
+    ],
+  };
+  const secciones = construirVistaLegible(datosEjemplo, { maxElementos: 1 });
+  const general = secciones.find((s) => s.tipo === "campos");
+  const lista = secciones.find((s) => s.tipo === "lista");
+  ok(
+    Boolean(general?.campos?.some((c) => c.etiqueta === "Encontrado" && c.valor === "Sí")) &&
+      Boolean(general?.campos?.some((c) => c.etiqueta === "Fecha de corte" && c.valor === "15/01/2025")),
+    "croma legible: sección general con etiquetas y valores en español"
+  );
+  ok(
+    lista?.titulo === "Resultados" &&
+      lista?.elementos?.length === 1 &&
+      lista?.elementos?.[0]?.titulo === "Providencia A" &&
+      Boolean(lista?.elementos?.[0]?.campos.some((c) => c.etiqueta === "Estado" && c.valor === "Publicado")) &&
+      Boolean(lista?.nota?.includes("1 de 2")),
+    "croma legible: lista de elementos traducida, limitada y con nota"
+  );
+  const datosRadicado = {
+    found: true,
+    primary_case: {
+      court: "Juzgado 1 Civil del Circuito de Bogotá",
+      department: "Bogotá D.C.",
+      start_date: "2020-02-10",
+      last_action_date: "2024-11-20",
+      parties_text: "ANA PÉREZ vs. EMPRESA SAS",
+    },
+    actions: [
+      { id: "a1", sequence: 1, action_date: "2020-02-10", action_type: "Demanda", note: "Presentación de la demanda." },
+      { id: "a2", sequence: 2, action_date: "2024-11-20", action_type: "Sentencia", note: "Fallo de primera instancia." },
+    ],
+    pagination: { total: 5 },
+  };
+  const resumen = construirResumenRadicado(datosRadicado);
+  ok(
+    Boolean(
+      resumen &&
+        resumen.encontrado &&
+        resumen.fechaInicio === "10/02/2020" &&
+        resumen.ultimaActuacion === "20/11/2024" &&
+        resumen.actuaciones.length === 2 &&
+        resumen.actuaciones[0].tipo === "Demanda" &&
+        resumen.totalActuaciones === 5
+    ),
+    "croma legible: resumen de radicado con fechas en español y total de actuaciones"
+  );
+  ok(
+    construirResumenRadicado({ found: false, actions: [] })?.encontrado === false,
+    "croma legible: detecta radicado no encontrado"
+  );
+  const seccionesRadicado = construirVistaLegible(datosRadicado, {
+    excluir: ["found", "primary_case", "actions"],
+    sinMensajeVacio: true,
+  });
+  ok(
+    seccionesRadicado.length > 0 &&
+      seccionesRadicado.every((s) => !["Encontrado", "Proceso principal", "Actuaciones"].includes(s.titulo)),
+    "croma legible: respeta las claves excluidas para el resumen especial"
+  );
+  const camposParam = construirCamposParametros({
+    registration_number: "11001600001720180327700",
+    cache: true,
+    from_date: "2024-01-01",
+  });
+  ok(
+    camposParam.some((c) => c.etiqueta === "Número de registro / radicado" && c.valor === "11001600001720180327700") &&
+      camposParam.some((c) => c.etiqueta === "En caché" && c.valor === "Sí") &&
+      camposParam.some((c) => c.etiqueta === "Fecha inicial" && c.valor === "01/01/2024"),
+    "croma legible: parámetros de entrada traducidos para el PDF"
+  );
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });

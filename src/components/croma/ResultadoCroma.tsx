@@ -8,19 +8,34 @@ import {
   Clock,
   Copy,
   Download,
+  FileDown,
   FileJson,
+  FileText,
   Loader2,
   ScanSearch,
   X,
 } from "lucide-react";
 import type { ResultadoCroma, TrabajoEnCurso } from "@/lib/croma/tipos";
-import { ESTILO_PANEL } from "./estilos";
+import {
+  construirResumenRadicado,
+  construirVistaLegible,
+  extraerDatosRespuesta,
+  type ResumenRadicadoLegible,
+} from "@/lib/croma/legible";
+import VistaLegible from "./VistaLegible";
+import { ESTILO_BOTON_ORO, ESTILO_PANEL } from "./estilos";
 
 interface Props {
   resultado: ResultadoCroma | null;
   ejecutando: boolean;
   trabajo: TrabajoEnCurso | null;
   onDetenerEspera?: () => void;
+  /** Título en español del servicio (si existe) para el PDF. */
+  tituloServicio?: string;
+  /** Parámetros con los que se ejecutó la consulta. */
+  parametros?: Record<string, unknown>;
+  /** Modalidad del servicio (live | dataset | lookup) para la cabecera del PDF. */
+  servedFrom?: string;
 }
 
 const MAX_VISIBLE = 350_000;
@@ -29,56 +44,58 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: unknown }) {
   return (
     <div>
       <dt className="text-[10px] uppercase tracking-wide text-white/40">{etiqueta}</dt>
-      <dd className="text-white/85 break-words">{valor === null || valor === undefined || valor === "" ? "—" : String(valor)}</dd>
+      <dd className="text-white/85 break-words text-xs">
+        {valor === null || valor === undefined || valor === "" ? "—" : String(valor)}
+      </dd>
     </div>
   );
 }
 
 /** Resumen legible de la consulta por radicado (misma forma que usa el monitoreo). */
-function ResumenRadicado({ datos }: { datos: any }) {
-  if (!datos || typeof datos !== "object") return null;
-  const caso = datos.primary_case ?? null;
-  if (!datos.found || !caso) {
+function ResumenRadicado({ resumen }: { resumen: ResumenRadicadoLegible }) {
+  if (!resumen.encontrado) {
     return (
       <div className="rounded-xl border border-white/15 bg-white/5 p-4 text-xs text-white/70">
         Croma respondió correctamente, pero no encontró un proceso registrado con ese radicado en la Rama Judicial.
       </div>
     );
   }
-  const actuaciones: any[] = Array.isArray(datos.actions) ? datos.actions : [];
-  const total = datos.pagination?.total ?? actuaciones.length;
 
   return (
     <div className="rounded-2xl border border-[#DAA520]/30 bg-[#DAA520]/10 p-4">
       <p className="text-xs font-bold uppercase tracking-wide text-[#E4D2A4] mb-3">Resumen del proceso</p>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-xs">
-        <Dato etiqueta="Despacho" valor={caso.court} />
-        <Dato etiqueta="Departamento" valor={caso.department} />
-        <Dato etiqueta="Fecha de inicio" valor={caso.start_date} />
-        <Dato etiqueta="Última actuación" valor={caso.last_action_date} />
+        <Dato etiqueta="Despacho" valor={resumen.despacho} />
+        <Dato etiqueta="Departamento" valor={resumen.departamento} />
+        <Dato etiqueta="Fecha de inicio" valor={resumen.fechaInicio} />
+        <Dato etiqueta="Última actuación" valor={resumen.ultimaActuacion} />
         <div className="sm:col-span-2">
-          <Dato etiqueta="Partes" valor={caso.parties_text} />
+          <Dato etiqueta="Partes" valor={resumen.partes} />
         </div>
-        <Dato etiqueta="Actuaciones" valor={`${actuaciones.length} de ${total}`} />
+        <Dato etiqueta="Actuaciones" valor={`${resumen.totalMostradas} de ${resumen.totalActuaciones}`} />
       </dl>
 
-      {actuaciones.length > 0 && (
+      {resumen.actuaciones.length > 0 && (
         <div className="mt-4">
           <p className="text-[11px] font-semibold text-[#E4D2A4] mb-2">Actuaciones</p>
           <ol className="space-y-2 max-h-72 overflow-auto pr-2">
-            {actuaciones.map((a, i) => (
-              <li key={a?.id ?? i} className="rounded-lg bg-black/20 border border-white/10 p-2.5 text-xs">
+            {resumen.actuaciones.map((a, i) => (
+              <li key={`${a.numero}-${i}`} className="rounded-lg bg-black/20 border border-white/10 p-2.5 text-xs">
                 <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-white/60">
-                  <span className="font-mono text-[#E4D2A4]">#{a?.sequence ?? i + 1}</span>
-                  <span>{a?.action_date ?? ""}</span>
-                  {a?.action_type && <span className="text-white/85 font-semibold">{a.action_type}</span>}
+                  <span className="font-mono text-[#E4D2A4]">#{a.numero}</span>
+                  <span>{a.fecha}</span>
+                  {a.tipo && <span className="text-white/85 font-semibold">{a.tipo}</span>}
                 </div>
-                {a?.note && (
-                  <p className="mt-1 text-white/75 whitespace-pre-wrap break-words">{a.note}</p>
-                )}
+                {a.nota && <p className="mt-1 text-white/75 whitespace-pre-wrap break-words">{a.nota}</p>}
               </li>
             ))}
           </ol>
+          {resumen.totalActuaciones > resumen.totalMostradas && (
+            <p className="mt-2 text-[11px] text-amber-200/80">
+              Se muestran {resumen.totalMostradas} de {resumen.totalActuaciones} actuaciones. El resto está en el JSON
+              original.
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -101,8 +118,26 @@ function Chip({ children, tono = "neutro" }: { children: React.ReactNode; tono?:
   );
 }
 
-export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDetenerEspera }: Props) {
+export default function ResultadoCroma({
+  resultado,
+  ejecutando,
+  trabajo,
+  onDetenerEspera,
+  tituloServicio,
+  parametros,
+  servedFrom,
+}: Props) {
   const [copiado, setCopiado] = useState(false);
+  // La pestaña elegida solo aplica al resultado visible: al llegar una consulta nueva
+  // se vuelve a mostrar la vista en español por defecto.
+  const [vistaElegida, setVistaElegida] = useState<{ resultado: ResultadoCroma | null; vista: "espanol" | "json" }>({
+    resultado: null,
+    vista: "espanol",
+  });
+  const vista = vistaElegida.resultado === resultado ? vistaElegida.vista : "espanol";
+  const setVista = (nueva: "espanol" | "json") => setVistaElegida({ resultado, vista: nueva });
+  const [generandoPdf, setGenerandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
   const texto = useMemo(() => {
     if (!resultado || resultado.response === undefined) return "";
@@ -117,6 +152,27 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
     if (texto.length <= MAX_VISIBLE) return texto;
     return `${texto.slice(0, MAX_VISIBLE)}\n\n… (respuesta recortada para mostrar; usa Copiar o Descargar para verla completa)`;
   }, [texto]);
+
+  const esRadicado = resultado?.endpoint?.id === "rama-judicial-cases-by-radicado";
+  const datosRespuesta = useMemo(() => {
+    if (!resultado || !resultado.ok || resultado.response === undefined) return undefined;
+    return extraerDatosRespuesta(resultado.response);
+  }, [resultado]);
+
+  const resumenRadicado = useMemo(() => {
+    if (!esRadicado || datosRespuesta === undefined) return null;
+    return construirResumenRadicado(datosRespuesta);
+  }, [esRadicado, datosRespuesta]);
+
+  const secciones = useMemo(() => {
+    if (datosRespuesta === undefined) return [];
+    return construirVistaLegible(datosRespuesta, {
+      maxElementos: 60,
+      maxLongitudTexto: 2500,
+      excluir: esRadicado ? ["found", "primary_case", "actions"] : [],
+      sinMensajeVacio: esRadicado,
+    });
+  }, [datosRespuesta, esRadicado]);
 
   const copiar = async () => {
     if (!texto) return;
@@ -136,7 +192,7 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
     setTimeout(() => setCopiado(false), 2000);
   };
 
-  const descargar = () => {
+  const descargarJson = () => {
     if (!texto) return;
     const blob = new Blob([texto], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -148,6 +204,32 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
     enlace.click();
     document.body.removeChild(enlace);
     URL.revokeObjectURL(url);
+  };
+
+  const descargarPdf = async () => {
+    if (!resultado || !resultado.ok || resultado.response === undefined || generandoPdf) return;
+    setGenerandoPdf(true);
+    setErrorPdf(null);
+    try {
+      const { generarPdfCroma } = await import("@/lib/croma/pdf");
+      await generarPdfCroma({
+        titulo: tituloServicio || resultado.endpoint?.name || "Consulta a Croma",
+        endpointNombre: resultado.endpoint?.name,
+        endpointId: resultado.endpoint?.id,
+        endpointPath: resultado.endpoint?.path,
+        pais: resultado.endpoint?.country,
+        servedFrom,
+        parametros: parametros ?? {},
+        resultado,
+        fecha: new Date(),
+        requestId: resultado.meta?.requestId,
+      });
+    } catch (error) {
+      console.error("No se pudo generar el PDF de Croma:", error instanceof Error ? error.message : error);
+      setErrorPdf("No se pudo generar el PDF. Intenta de nuevo o descarga el JSON.");
+    } finally {
+      setGenerandoPdf(false);
+    }
   };
 
   if (ejecutando && !resultado) {
@@ -170,8 +252,8 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
         </div>
         <p className="text-sm font-semibold text-white">El resultado aparecerá aquí</p>
         <p className="text-xs text-white/50 mt-1 max-w-sm">
-          Completa los campos obligatorios y pulsa «Consultar en Croma». Recibirás la respuesta completa en JSON,
-          lista para copiar o descargar.
+          Completa los campos obligatorios y pulsa «Consultar en Croma». Verás el resultado en español y podrás
+          descargarlo en un PDF profesional o en JSON.
         </p>
       </div>
     );
@@ -242,8 +324,8 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
     return null;
   })();
 
-  const datosRadicado =
-    resultado.endpoint?.id === "rama-judicial-cases-by-radicado" ? resultado.response?.data : null;
+  const puedeExportar = resultado.ok && resultado.response !== undefined;
+  const vistaPreviaRadicado = esRadicado && resumenRadicado;
 
   return (
     <div className="rounded-2xl p-5 md:p-6 space-y-4" style={ESTILO_PANEL}>
@@ -300,50 +382,112 @@ export default function ResultadoCroma({ resultado, ejecutando, trabajo, onDeten
         </div>
       )}
 
-      {resultado.ok && resultado.endpoint?.id === "rama-judicial-cases-by-radicado" && (
-        <ResumenRadicado datos={datosRadicado} />
-      )}
-
       {resultado.ok && resultado.response === undefined && (
         <div className="rounded-xl border border-white/15 bg-white/5 p-3 text-xs text-white/65">
           La respuesta completa de esta consulta no se guardó en el historial por su tamaño. Vuelve a lanzar la
-          consulta para ver el JSON completo.
+          consulta para verla y descargarla.
         </div>
       )}
 
-      {resultado.response !== undefined && (
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[#E4D2A4] inline-flex items-center gap-1.5">
-              <FileJson className="w-4 h-4" /> Respuesta de Croma
-              {resultado.response?.job?.status && (
-                <span className="normal-case font-normal text-white/40">
-                  · trabajo {resultado.response.job.status}
-                </span>
-              )}
-            </h3>
-            <div className="flex items-center gap-2">
+      {puedeExportar && (
+        <>
+          {/* Barra de acciones */}
+          <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[#E4D2A4] inline-flex items-center gap-1.5 mr-auto">
+                <FileText className="w-4 h-4" /> Resultado de la consulta
+                {resultado.response?.job?.status && (
+                  <span className="normal-case font-normal text-white/40">
+                    · trabajo {resultado.response.job.status}
+                  </span>
+                )}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={descargarPdf}
+                  disabled={generandoPdf}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:brightness-105 active:translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={ESTILO_BOTON_ORO}
+                  title="Descargar un informe en PDF con el resultado en español"
+                >
+                  {generandoPdf ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Generando PDF…
+                    </>
+                  ) : (
+                    <>
+                      <FileDown className="w-3.5 h-3.5" /> Descargar PDF
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={copiar}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-white/80 hover:text-white border border-white/20 bg-white/5 hover:bg-white/10 transition-colors"
+                >
+                  {copiado ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiado ? "Copiado" : "Copiar JSON"}
+                </button>
+                <button
+                  type="button"
+                  onClick={descargarJson}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-white/80 hover:text-white border border-white/20 bg-white/5 hover:bg-white/10 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> JSON
+                </button>
+              </div>
+            </div>
+
+            {errorPdf && (
+              <div className="rounded-xl border border-rose-400/40 bg-rose-500/10 p-3 text-xs text-rose-100 flex gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorPdf}</span>
+              </div>
+            )}
+
+            {/* Pestañas de visualización */}
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Vista del resultado">
               <button
                 type="button"
-                onClick={copiar}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white/80 hover:text-white border border-white/20 bg-white/5 hover:bg-white/10 transition-colors"
+                role="tab"
+                aria-selected={vista === "espanol"}
+                onClick={() => setVista("espanol")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  vista === "espanol"
+                    ? "border-[#DAA520]/60 bg-[#DAA520]/15 text-[#E4D2A4]"
+                    : "border-white/15 bg-white/5 text-white/60 hover:text-white hover:bg-white/10"
+                }`}
               >
-                {copiado ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiado ? "Copiado" : "Copiar JSON"}
+                <FileText className="w-3.5 h-3.5" /> Vista en español
               </button>
               <button
                 type="button"
-                onClick={descargar}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white/80 hover:text-white border border-white/20 bg-white/5 hover:bg-white/10 transition-colors"
+                role="tab"
+                aria-selected={vista === "json"}
+                onClick={() => setVista("json")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  vista === "json"
+                    ? "border-[#DAA520]/60 bg-[#DAA520]/15 text-[#E4D2A4]"
+                    : "border-white/15 bg-white/5 text-white/60 hover:text-white hover:bg-white/10"
+                }`}
               >
-                <Download className="w-3.5 h-3.5" /> Descargar
+                <FileJson className="w-3.5 h-3.5" /> JSON original
               </button>
             </div>
           </div>
-          <pre className="rounded-xl bg-black/35 border border-white/10 p-4 text-[11px] leading-relaxed text-emerald-50/90 font-mono whitespace-pre-wrap break-words max-h-[600px] overflow-auto">
-            {textoVisible || "null"}
-          </pre>
-        </div>
+
+          {vista === "espanol" ? (
+            <div className="space-y-5">
+              {vistaPreviaRadicado && <ResumenRadicado resumen={resumenRadicado!} />}
+              {secciones.length > 0 && <VistaLegible secciones={secciones} />}
+            </div>
+          ) : (
+            <pre className="rounded-xl bg-black/35 border border-white/10 p-4 text-[11px] leading-relaxed text-emerald-50/90 font-mono whitespace-pre-wrap break-words max-h-[600px] overflow-auto">
+              {textoVisible || "null"}
+            </pre>
+          )}
+        </>
       )}
 
       {erroresLista && erroresLista.length > 0 && resultado.ok && (

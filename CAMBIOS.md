@@ -1,3 +1,13 @@
+# Cambios de la versión 0.2.1 (diciembre de 2026)
+
+## Consultas con Croma: resultados legibles y PDF
+- **Filtros del panel**: los indicadores «servicios», «de Colombia», «consultas en vivo» y «países» ahora son botones que llevan al catálogo con el filtro aplicado. Se añadió el filtro por modalidad del servicio (en vivo, base de datos o consulta directa) y un selector de países.
+- **Resultado en español**: nueva vista legible (activa por defecto) con etiquetas traducidas, fechas en formato colombiano, listas paginadas y resumen especial de radicado; el JSON original sigue disponible en su propia pestaña.
+- **PDF profesional**: botón «Descargar PDF» que genera en el navegador un informe con la marca IAbogados, logo, parámetros realmente ejecutados, resultado en español paginado, numeración y descargo de responsabilidad.
+- **Versión 0.2.1**: instalador de Windows (`IAbogados-Setup-0.2.1.exe`) y APK Android (`IAbogados-Android-0.2.1.apk`, versionCode 3).
+
+---
+
 # Cambios de la versión 0.2 (auditoría de diciembre de 2026)
 
 ## 🔒 Seguridad

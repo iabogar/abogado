@@ -115,7 +115,10 @@ export default function ConsultasCroma() {
   const [busqueda, setBusqueda] = useState("");
   const [pais, setPais] = useState("Colombia");
   const [fuente, setFuente] = useState("todas");
+  const [servedFrom, setServedFrom] = useState("todas");
+  const [mostrarPaises, setMostrarPaises] = useState(false);
   const [visibles, setVisibles] = useState(TAMANO_PAGINA_CATALOGO);
+  const [cuerpoEjecutado, setCuerpoEjecutado] = useState<Record<string, unknown> | null>(null);
 
   const consultaActivaRef = useRef<{ endpoint: EndpointCroma; cuerpo: Record<string, unknown> } | null>(null);
   const resultadoRef = useRef<HTMLDivElement>(null);
@@ -209,16 +212,19 @@ export default function ConsultasCroma() {
   const fuentes = useMemo(() => {
     const conjunto = new Set<string>();
     for (const ep of catalogo ?? []) {
-      if (pais === "todos" || ep.country === pais) conjunto.add(ep.source);
+      if (pais !== "todos" && ep.country !== pais) continue;
+      if (servedFrom !== "todas" && ep.served_from !== servedFrom) continue;
+      conjunto.add(ep.source);
     }
     return [...conjunto].sort((a, b) => a.localeCompare(b, "es"));
-  }, [catalogo, pais]);
+  }, [catalogo, pais, servedFrom]);
 
   const filtrados = useMemo(() => {
     const terminos = normalizar(busqueda.trim()).split(/\s+/).filter(Boolean);
     const lista = (catalogo ?? []).filter((ep) => {
       if (pais !== "todos" && ep.country !== pais) return false;
       if (fuente !== "todas" && ep.source !== fuente) return false;
+      if (servedFrom !== "todas" && ep.served_from !== servedFrom) return false;
       if (terminos.length === 0) return true;
       const texto = normalizar(
         [ep.name, ep.source, ep.path, ep.description, ep.id, ep.country, titulosDestacados.get(ep.id) ?? ""].join(" ")
@@ -228,7 +234,7 @@ export default function ConsultasCroma() {
     return lista.sort(
       (a, b) => a.source.localeCompare(b.source, "es") || a.name.localeCompare(b.name, "es")
     );
-  }, [catalogo, pais, fuente, busqueda, titulosDestacados]);
+  }, [catalogo, pais, fuente, servedFrom, busqueda, titulosDestacados]);
 
   const estadisticas = useMemo(() => {
     const lista = catalogo ?? [];
@@ -317,6 +323,7 @@ export default function ConsultasCroma() {
     setValores(opciones?.cuerpo ? valoresDesdeCuerpo(ep, opciones.cuerpo) : crearValoresVacios(ep));
     setFormKey((k) => k + 1);
     setResultado(opciones?.resultado ?? null);
+    setCuerpoEjecutado(opciones?.cuerpo ?? null);
     setErrorLocal(null);
     setTrabajo(null);
     setEjecutando(false);
@@ -343,6 +350,7 @@ export default function ConsultasCroma() {
     setErrorLocal(null);
     setEjecutando(true);
     setResultado(null);
+    setCuerpoEjecutado(cuerpo);
     setTrabajo(null);
     consultaActivaRef.current = { endpoint: ep, cuerpo };
 
@@ -567,6 +575,38 @@ export default function ConsultasCroma() {
     setBusqueda("");
     setPais("todos");
     setFuente("todas");
+    setServedFrom("todas");
+    setMostrarPaises(false);
+    setVisibles(TAMANO_PAGINA_CATALOGO);
+  };
+
+  const abrirCatalogoConFiltros = (opciones: {
+    pais: string;
+    servedFrom?: string;
+    mostrarPaises?: boolean;
+  }) => {
+    setBusqueda("");
+    setPais(opciones.pais);
+    setFuente("todas");
+    setServedFrom(opciones.servedFrom ?? "todas");
+    setMostrarPaises(opciones.mostrarPaises ?? false);
+    setVisibles(TAMANO_PAGINA_CATALOGO);
+    irA("catalogo");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const alternarPaises = () => {
+    setPais("todos");
+    setFuente("todas");
+    setServedFrom("todas");
+    setBusqueda("");
+    setVisibles(TAMANO_PAGINA_CATALOGO);
+    setMostrarPaises((v) => !v);
+  };
+
+  const alternarModalidad = (modalidad: "live" | "dataset" | "lookup") => {
+    setServedFrom((v) => (v === modalidad ? "todas" : modalidad));
+    setFuente("todas");
     setVisibles(TAMANO_PAGINA_CATALOGO);
   };
 
@@ -691,18 +731,50 @@ export default function ConsultasCroma() {
                   </p>
                   {catalogo && (
                     <div className="flex flex-wrap gap-2 mt-5">
-                      <span className="px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5">
-                        <strong className="text-[#E4D2A4]">{estadisticas.total}</strong> servicios
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5">
-                        <strong className="text-[#E4D2A4]">{estadisticas.colombia}</strong> de Colombia
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5">
-                        <strong className="text-[#E4D2A4]">{estadisticas.enVivo}</strong> consultas en vivo
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5">
-                        <strong className="text-[#E4D2A4]">{estadisticas.paises}</strong> países
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => abrirCatalogoConFiltros({ pais: "todos" })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5 hover:border-[#DAA520]/60 hover:bg-[#DAA520]/15 hover:text-white transition-all active:translate-y-0.5"
+                        title="Ver todos los servicios del catálogo"
+                      >
+                        <Database className="w-3.5 h-3.5 text-[#E4D2A4] shrink-0" />
+                        <span>
+                          <strong className="text-[#E4D2A4]">{estadisticas.total}</strong> servicios
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => abrirCatalogoConFiltros({ pais: "Colombia" })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5 hover:border-[#DAA520]/60 hover:bg-[#DAA520]/15 hover:text-white transition-all active:translate-y-0.5"
+                        title="Ver solo los servicios de Colombia"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-[#E4D2A4] shrink-0" />
+                        <span>
+                          <strong className="text-[#E4D2A4]">{estadisticas.colombia}</strong> de Colombia
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => abrirCatalogoConFiltros({ pais: "todos", servedFrom: "live" })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5 hover:border-[#DAA520]/60 hover:bg-[#DAA520]/15 hover:text-white transition-all active:translate-y-0.5"
+                        title="Ver solo las consultas en vivo (consultan la fuente en tiempo real)"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-[#E4D2A4] shrink-0" />
+                        <span>
+                          <strong className="text-[#E4D2A4]">{estadisticas.enVivo}</strong> consultas en vivo
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => abrirCatalogoConFiltros({ pais: "todos", mostrarPaises: true })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs text-white/80 border border-white/15 bg-white/5 hover:border-[#DAA520]/60 hover:bg-[#DAA520]/15 hover:text-white transition-all active:translate-y-0.5"
+                        title="Explorar el catálogo por país"
+                      >
+                        <Globe className="w-3.5 h-3.5 text-[#E4D2A4] shrink-0" />
+                        <span>
+                          <strong className="text-[#E4D2A4]">{estadisticas.paises}</strong> países
+                        </span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -874,7 +946,7 @@ export default function ConsultasCroma() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                   <div>
                     <label htmlFor="croma-pais" className="block text-[10px] uppercase tracking-wide text-white/45 mb-1">
                       País
@@ -924,13 +996,42 @@ export default function ConsultasCroma() {
                       ))}
                     </select>
                   </div>
+                  <div>
+                    <label htmlFor="croma-modalidad" className="block text-[10px] uppercase tracking-wide text-white/45 mb-1">
+                      Modalidad del servicio
+                    </label>
+                    <select
+                      id="croma-modalidad"
+                      value={servedFrom}
+                      onChange={(e) => {
+                        setServedFrom(e.target.value);
+                        setFuente("todas");
+                        setVisibles(TAMANO_PAGINA_CATALOGO);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none focus:ring-2 focus:ring-[#DAA520]/60"
+                      style={{ background: "rgba(7,24,43,0.5)", border: "1px solid rgba(255,255,255,0.22)", colorScheme: "dark" }}
+                    >
+                      <option value="todas" style={{ background: "#0f2744" }}>
+                        Todas las modalidades
+                      </option>
+                      <option value="live" style={{ background: "#0f2744" }}>
+                        En vivo ({estadisticas.enVivo})
+                      </option>
+                      <option value="dataset" style={{ background: "#0f2744" }}>
+                        Base de datos
+                      </option>
+                      <option value="lookup" style={{ background: "#0f2744" }}>
+                        Consulta directa
+                      </option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 mt-3 text-xs text-white/55">
                   <span>
                     <strong className="text-white">{filtrados.length}</strong> servicios encontrados
                   </span>
-                  {(busqueda || pais !== "Colombia" || fuente !== "todas") && (
+                  {(busqueda || pais !== "Colombia" || fuente !== "todas" || servedFrom !== "todas" || mostrarPaises) && (
                     <button
                       type="button"
                       onClick={limpiarFiltros}
@@ -939,13 +1040,116 @@ export default function ConsultasCroma() {
                       Limpiar filtros
                     </button>
                   )}
-                  <span className="ml-auto flex items-center gap-3 text-[10px] text-white/40">
-                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" /> En vivo</span>
-                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-400" /> Base de datos</span>
-                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-violet-400" /> Consulta directa</span>
+                  <span className="ml-auto flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
+                    <button
+                      type="button"
+                      onClick={() => alternarModalidad("live")}
+                      aria-pressed={servedFrom === "live"}
+                      title="Filtrar por consultas en vivo"
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border transition-colors ${
+                        servedFrom === "live"
+                          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
+                          : "border-transparent hover:border-white/20 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" /> En vivo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => alternarModalidad("dataset")}
+                      aria-pressed={servedFrom === "dataset"}
+                      title="Filtrar por servicios de base de datos"
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border transition-colors ${
+                        servedFrom === "dataset"
+                          ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
+                          : "border-transparent hover:border-white/20 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full bg-sky-400" /> Base de datos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => alternarModalidad("lookup")}
+                      aria-pressed={servedFrom === "lookup"}
+                      title="Filtrar por consultas directas"
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border transition-colors ${
+                        servedFrom === "lookup"
+                          ? "border-violet-400/60 bg-violet-500/20 text-violet-100"
+                          : "border-transparent hover:border-white/20 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full bg-violet-400" /> Consulta directa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={alternarPaises}
+                      aria-expanded={mostrarPaises}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border transition-colors ${
+                        mostrarPaises
+                          ? "border-[#DAA520]/60 bg-[#DAA520]/20 text-[#E4D2A4]"
+                          : "border-transparent hover:border-white/20 hover:bg-white/5 hover:text-white"
+                      }`}
+                      title="Mostrar u ocultar el selector de países"
+                    >
+                      <Globe className="w-3 h-3" /> Países
+                    </button>
                   </span>
                 </div>
               </section>
+
+              {mostrarPaises && (
+                <section className="rounded-2xl p-5" style={ESTILO_PANEL}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 className="text-sm font-bold text-white inline-flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-[#E4D2A4]" /> Explora por país ({paises.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setMostrarPaises(false)}
+                      className="inline-flex items-center gap-1 text-xs text-white/50 hover:text-white transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" /> Ocultar
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPais("todos");
+                        setFuente("todas");
+                        setVisibles(TAMANO_PAGINA_CATALOGO);
+                      }}
+                      aria-pressed={pais === "todos"}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                        pais === "todos"
+                          ? "border-[#DAA520]/70 bg-[#DAA520]/20 text-[#E4D2A4]"
+                          : "border-white/15 bg-white/5 text-white/75 hover:border-[#DAA520]/50 hover:text-white"
+                      }`}
+                    >
+                      Todos ({estadisticas.total})
+                    </button>
+                    {paises.map((p) => (
+                      <button
+                        key={p.nombre}
+                        type="button"
+                        onClick={() => {
+                          setPais(p.nombre);
+                          setFuente("todas");
+                          setVisibles(TAMANO_PAGINA_CATALOGO);
+                        }}
+                        aria-pressed={pais === p.nombre}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                          pais === p.nombre
+                            ? "border-[#DAA520]/70 bg-[#DAA520]/20 text-[#E4D2A4]"
+                            : "border-white/15 bg-white/5 text-white/75 hover:border-[#DAA520]/50 hover:text-white"
+                        }`}
+                      >
+                        {p.nombre} <span className="opacity-60 font-normal">({p.total})</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {filtrados.length === 0 ? (
                 <div className="rounded-2xl p-10 text-center" style={ESTILO_PANEL}>
@@ -1048,6 +1252,9 @@ export default function ConsultasCroma() {
                       resultado={resultado}
                       ejecutando={ejecutando}
                       trabajo={trabajo}
+                      tituloServicio={endpoint ? nombreBonito(endpoint) : undefined}
+                      parametros={cuerpoEjecutado ?? undefined}
+                      servedFrom={endpoint?.served_from}
                       onDetenerEspera={
                         trabajo
                           ? () => {
