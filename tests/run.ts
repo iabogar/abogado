@@ -129,6 +129,96 @@ async function main() {
     ok(!validarCuerpo(entidad, { name: "RAPPI", entity_type: "otro" }).ok, "croma: rechaza valores fuera del enum");
   }
 
+  // Croma: catálogo localizado en español sin alterar identificadores, rutas ni enums
+  const catalogoOriginal = JSON.parse(fs.readFileSync("src/lib/croma/catalogo.json", "utf8")) as {
+    endpoints: Array<{
+      id: string;
+      name: string;
+      path: string;
+      country: string;
+      source: string;
+      required: string[];
+      request_schema: Record<string, { enum?: unknown[]; type?: unknown; description?: string }>;
+      example_request?: Record<string, unknown>;
+    }>;
+  };
+  const originalPorId = new Map(catalogoOriginal.endpoints.map((e) => [e.id, e]));
+  let estructuraIntacta = catalogoCroma.endpoints.length === catalogoOriginal.endpoints.length;
+  let enumsIntactos = true;
+  let ejemplosIntactos = true;
+  for (const ep of catalogoCroma.endpoints) {
+    const orig = originalPorId.get(ep.id);
+    if (!orig || orig.path !== ep.path || orig.country !== ep.country) {
+      estructuraIntacta = false;
+      break;
+    }
+    const clavesOrig = Object.keys(orig.request_schema ?? {});
+    const clavesEsp = Object.keys(ep.request_schema ?? {});
+    if (clavesOrig.join("|") !== clavesEsp.join("|")) {
+      estructuraIntacta = false;
+      break;
+    }
+    if (JSON.stringify(orig.required) !== JSON.stringify(ep.required)) estructuraIntacta = false;
+    if (JSON.stringify(orig.example_request ?? null) !== JSON.stringify(ep.example_request ?? null)) ejemplosIntactos = false;
+    for (const clave of clavesOrig) {
+      const a = orig.request_schema[clave]?.enum;
+      const b = ep.request_schema[clave]?.enum;
+      if (JSON.stringify(a ?? null) !== JSON.stringify(b ?? null)) {
+        enumsIntactos = false;
+        break;
+      }
+    }
+  }
+  ok(estructuraIntacta, "croma i18n: conserva ids, rutas, países, campos y requeridos originales");
+  ok(enumsIntactos, "croma i18n: conserva intactos los valores enum de los esquemas");
+  ok(ejemplosIntactos, "croma i18n: conserva intactos los ejemplos de petición");
+  const ruafEs = obtenerEndpoint("ruaf-affiliations");
+  const sniesEs = obtenerEndpoint("snies-program");
+  const dianTariff = catalogoCroma.endpoints.find((e) => e.source === "Arancel DIAN");
+  ok(
+    ruafEs?.name === "Afiliaciones RUAF" &&
+      sniesEs?.name === "Programa SNIES" &&
+      Boolean(dianTariff) &&
+      obtenerEndpoint("asamblea-sv-decree")?.name === "Decreto de la Asamblea Legislativa de El Salvador" &&
+      obtenerEndpoint("banrep-series")?.name === "Series del Banco de la República" &&
+      obtenerEndpoint("siata-geoportal-cameras")?.name === "Cámaras SIATA" &&
+      obtenerEndpoint("contraloria-cl-dictamenes-search")?.name ===
+        "Búsqueda de dictámenes de la Contraloría de Chile" &&
+      obtenerEndpoint("us-bills-search")?.name === "Búsqueda de proyectos de ley de EE. UU." &&
+      catalogoCroma.endpoints.every((e) => !/Croma|CROMA|e\.g\./i.test(e.name) && e.name.trim().length > 0),
+    "croma i18n: nombres de servicios y fuentes traducidos al español"
+  );
+  const radicadoEs = obtenerEndpoint("rama-judicial-cases-by-radicado");
+  ok(
+    Boolean(radicadoEs?.description && radicadoEs.description.includes("radicado") && !radicadoEs.description.includes(" the ")) &&
+      Boolean(radicadoEs?.request_schema?.registration_number?.description?.includes("radicado")),
+    "croma i18n: descripciones del servicio y de sus campos en español"
+  );
+  const { etiquetaCampo, etiquetaOpcion, construirCuerpo } = await import("../src/lib/croma/formulario");
+  ok(
+    etiquetaCampo("abandonment_date") === "Fecha de abandono" &&
+      etiquetaOpcion("state", "abrogated") === "Derogada" &&
+      etiquetaOpcion("document_type", "CC") === "Cédula de ciudadanía (CC)",
+    "croma i18n: etiquetas de campos y opciones de listas en español"
+  );
+  if (radicadoEs) {
+    const armado = construirCuerpo(radicadoEs, { registration_number: "11001600001720180327700", cache: "false" });
+    ok(
+      armado.ok && armado.cuerpo.registration_number === "11001600001720180327700" && armado.cuerpo.cache === false,
+      "croma i18n: el formulario conserva los valores crudos que espera la API"
+    );
+  }
+  const capaCatalogo = fs.readFileSync("src/lib/croma/catalogo.es.json", "utf8");
+  const capaEtiquetas = fs.readFileSync("src/lib/croma/etiquetas.es.json", "utf8");
+  ok(
+    !/dododo|Super19\d\d|# # #/.test(capaCatalogo) && !/dododo|Super19\d\d|# # #/.test(capaEtiquetas),
+    "croma i18n: la capa de traducción no contiene artefactos de traducción"
+  );
+  ok(
+    !/CROMA_API_KEY|croma_live_/.test(JSON.stringify(catalogoCroma)),
+    "croma i18n: el catálogo enviado al cliente no incluye credenciales"
+  );
+
   // Croma: traducción a español legible de las respuestas
   const {
     traducirClave,
@@ -144,6 +234,12 @@ async function main() {
       traducirClave("registration_number") === "Número de registro / radicado" &&
       traducirClave("nombre_personalizado") === "Nombre personalizado",
     "croma legible: traduce etiquetas conocidas y humaniza las desconocidas"
+  );
+  ok(
+    traducirClave("abandonment_date") === "Fecha de abandono" &&
+      formatearValor("adjudication") === "Adjudicación" &&
+      formatearValor("non_land_property") === "Bienes muebles",
+    "croma legible: usa la capa de etiquetas y valores traducidos como respaldo"
   );
   ok(
     formatearValor(true) === "Sí" &&
