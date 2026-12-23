@@ -1,6 +1,6 @@
 {
   "name": "iabogados",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "IAbogados: plataforma jurídica todo en uno para abogados en Colombia",
   "author": "IAbogados",
@@ -22,6 +22,7 @@
     "importar:sentencias": "tsx scripts/importar-sentencias-csv.ts",
     "codigos:beta": "tsx scripts/generar-codigos-beta.ts",
     "croma:catalogo": "node scripts/actualizar-catalogo-croma.mjs",
+    "croma:traducir": "node scripts/traducir-catalogo-croma.mjs",
     "prompts:importar": "node scripts/importar-prompts.mjs",
     "estado:base": "tsx scripts/estado-base.ts",
     "test": "tsx tests/run.ts"

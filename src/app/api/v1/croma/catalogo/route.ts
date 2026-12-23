@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Error al cargar el catálogo de Croma:", error instanceof Error ? error.message : error);
     return NextResponse.json(
-      { ok: false, error: "INTERNAL_ERROR", message: "No se pudo cargar el catálogo de Croma." },
+      { ok: false, error: "INTERNAL_ERROR", message: "No se pudo cargar el catálogo de servicios." },
       { status: 500, headers: JSON_HEADERS }
     );
   }

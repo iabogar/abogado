@@ -1,6 +1,11 @@
 // Convierte las respuestas de Croma (normalmente con claves en inglés) en
 // contenido legible en español, sin depender de IA ni de conexión adicional.
 // Lo usan tanto la vista en pantalla como el generador de PDF.
+import etiquetasEs from "./etiquetas.es.json";
+
+const CLAVES_ES = (etiquetasEs.claves ?? {}) as Record<string, string>;
+const VALORES_ES = (etiquetasEs.valores ?? {}) as Record<string, string>;
+const OPCIONES_ES = (etiquetasEs.opciones ?? {}) as Record<string, string>;
 
 export interface CampoLegible {
   etiqueta: string;
@@ -893,6 +898,8 @@ export function traducirClave(clave: string): string {
   if (!original) return "";
   const directa = ETIQUETAS[original] ?? ETIQUETAS[original.toLowerCase()];
   if (directa) return directa;
+  const traducida = CLAVES_ES[original] ?? CLAVES_ES[original.toLowerCase()];
+  if (traducida) return traducida;
   const separada = original
     .replace(/[_-]+/g, " ")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -936,7 +943,8 @@ function dosDigitos(n: number): string {
 function traducirValorExacto(texto: string): string {
   const limpio = texto.trim();
   if (!limpio || limpio.length > 40) return texto;
-  const traduccion = VALORES_INGLES[limpio.toLowerCase()];
+  const clave = limpio.toLowerCase();
+  const traduccion = VALORES_INGLES[clave] ?? VALORES_ES[clave] ?? OPCIONES_ES[clave];
   return traduccion ?? texto;
 }
 

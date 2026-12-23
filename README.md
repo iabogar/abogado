@@ -110,15 +110,15 @@ npm run codigos:beta -- --cantidad=20 --dias=90
 ```
 Los códigos se imprimen en pantalla y se guardan en `privado/`, una carpeta que **no** se sube a GitHub.
 
-### 10. Consultas con Croma
-El **Dashboard → Croma** (`/dashboard/croma`) expone los servicios de Croma dentro de IAbogados: consultas destacadas en español (procesos judiciales, jurisprudencia, antecedentes, empresas, contratación estatal, vehículos, salud, predios, etc.), buscador del catálogo completo por país, fuente y modalidad (en vivo, base de datos o consulta directa), formulario dinámico para cada servicio, historial local y seguimiento de trabajos asíncronos.
+### 10. Consultas con IAbogados
+El **Dashboard → Consulta con IAbogados** (`/dashboard/croma`) expone los servicios de datos públicos dentro de IAbogados: consultas destacadas en español (procesos judiciales, jurisprudencia, antecedentes, empresas, contratación estatal, vehículos, salud, predios, etc.), buscador del catálogo completo en español por país, fuente y modalidad (en vivo, base de datos o consulta directa), formulario dinámico para cada servicio, historial local y seguimiento de trabajos asíncronos. La capa de traducción del catálogo se genera con `npm run croma:traducir` y se guarda en `src/lib/croma/catalogo.es.json` y `src/lib/croma/etiquetas.es.json`.
 
 - Los indicadores del panel superior («servicios», «de Colombia», «consultas en vivo» y «países») son **botones de filtro**: llevan al catálogo con el filtro correspondiente aplicado. El botón «países» abre además un selector con todos los países disponibles.
 - Al ejecutar una consulta, el resultado se muestra en español legible (pestaña **Vista en español**, activa por defecto) con etiquetas y valores traducidos, fechas en formato colombiano y listas paginadas; la pestaña **JSON original** conserva la respuesta completa para copiar o descargar. El resumen especial de radicado se mantiene.
 - El botón **Descargar PDF** genera en el navegador un informe profesional con la marca IAbogados: cabecera, logo, fecha de expedición, parámetros realmente ejecutados, resultado en español paginado, número de página y descargo de responsabilidad. La lógica está en `src/lib/croma/legible.ts` (traducción) y `src/lib/croma/pdf.ts` (PDF con `jspdf`).
 - Requiere `CROMA_API_KEY` en `.env.local` (y en Vercel). La clave **solo** se usa en el servidor (`src/lib/croma/servidor.ts`) y nunca se envía al navegador ni se registra en los logs.
-- El catálogo local está en `src/lib/croma/catalogo.json`. Para actualizarlo desde Croma ejecuta `npm run croma:catalogo` (no consume créditos).
-- Las consultas en vivo y algunas consultas directas descuentan créditos de la cuenta de Croma. Los errores de créditos (402), límite (429) y credenciales se muestran con mensajes claros en la interfaz.
+- El catálogo local está en `src/lib/croma/catalogo.json` (original de la API) y su traducción en `catalogo.es.json` / `etiquetas.es.json`. Para actualizar el catálogo ejecuta `npm run croma:catalogo` y luego `npm run croma:traducir` (no consume créditos).
+- Las consultas en vivo y algunas consultas directas descuentan créditos de la cuenta contratada. Los errores de créditos (402), límite (429) y credenciales se muestran con mensajes claros en la interfaz.
 
 ### 11. Prompts para abogados
 El **Dashboard → Prompts** (`/dashboard/prompts`) agrupa los prompts en 15 áreas (documento a la medida, contratos, demandas, laboral, penal, policía, familia, tutela, disciplinario, estado, empresas, analizar, calculadoras, mi despacho y otras). Cada área permite buscar por palabra clave y cada prompt abre un formulario con los datos del caso, dictado por voz y copia del prompt final.
@@ -131,7 +131,7 @@ El **Dashboard → Prompts** (`/dashboard/prompts`) agrupa los prompts en 15 ár
 
 ## 💻 App de escritorio para Windows (todo en uno)
 
-IAbogados también se instala como **aplicación de escritorio** con todas sus secciones (dashboard, expedientes, IA, calculadoras, plantillas, monitoreo, etc.). La app abre su propia ventana, sin navegador, y levanta el servidor de Next.js en `http://127.0.0.1:47821` (puerto local fijo para que la sesión iniciada se conserve entre aperturas). **Necesita internet**: la base de datos sigue en Turso, la IA en Anthropic y el monitoreo en Croma.
+IAbogados también se instala como **aplicación de escritorio** con todas sus secciones (dashboard, expedientes, IA, calculadoras, plantillas, monitoreo, etc.). La app abre su propia ventana, sin navegador, y levanta el servidor de Next.js en `http://127.0.0.1:47821` (puerto local fijo para que la sesión iniciada se conserve entre aperturas). **Necesita internet**: la base de datos sigue en Turso, la IA en Anthropic y el monitoreo en la Rama Judicial.
 
 ```bash
 # 1. Abrir la app en modo escritorio (compila si hace falta)
@@ -191,8 +191,8 @@ src/
   lib/busqueda-legal.ts    Búsqueda FTS5 de normas y sentencias
   lib/catalogo-normas.ts   Normas reconocidas y sus URL oficiales
   lib/planes.ts            Planes, límites y reinicio mensual (fuente única)
-  lib/croma/               Catálogo de Croma, proxy de consultas y validación de parámetros
-  components/croma/        Interfaz de Consultas con Croma (formulario, resultado e historial)
+  lib/croma/               Catálogo localizado, proxy de consultas y validación de parámetros
+  components/croma/        Interfaz de Consultas con IAbogados (formulario, resultado e historial)
 tests/                     Pruebas automáticas y de seguridad
 ```
 

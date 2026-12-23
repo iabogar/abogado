@@ -1,6 +1,11 @@
 // Utilidades de cliente para construir el formulario dinámico y el cuerpo JSON
 // de una consulta a partir del esquema del catálogo de Croma.
+import etiquetasEs from "./etiquetas.es.json";
 import type { EndpointCroma, EsquemaCampo } from "./tipos";
+
+const CLAVES_ES = (etiquetasEs.claves ?? {}) as Record<string, string>;
+const OPCIONES_ES = (etiquetasEs.opciones ?? {}) as Record<string, string>;
+const VALORES_ES = (etiquetasEs.valores ?? {}) as Record<string, string>;
 
 export type ValoresFormulario = Record<string, string>;
 export type ControlCampo = "select" | "booleano" | "numero" | "fecha" | "json" | "texto" | "textoLargo";
@@ -169,7 +174,7 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
 };
 
 export function etiquetaCampo(clave: string): string {
-  return ETIQUETAS_CAMPO[clave] ?? clave.replace(/_/g, " ");
+  return ETIQUETAS_CAMPO[clave] ?? CLAVES_ES[clave] ?? clave.replace(/_/g, " ");
 }
 
 const ETIQUETAS_DOCUMENTO: Record<string, string> = {
@@ -193,7 +198,7 @@ export function etiquetaOpcion(clave: string, opcion: unknown): string {
     if (texto === "M") return "Masculino (M)";
     if (texto === "F") return "Femenino (F)";
   }
-  return texto;
+  return OPCIONES_ES[texto] ?? VALORES_ES[texto.toLowerCase()] ?? texto;
 }
 
 export function textoPredeterminado(valor: unknown): string {

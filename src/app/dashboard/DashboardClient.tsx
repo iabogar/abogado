@@ -40,7 +40,7 @@ interface Usuario {
 }
 
 const ACCESOS_RAPIDOS = [
-  { nombre: "Consultas con Croma", descripcion: "651 servicios públicos", href: "/dashboard/croma", icono: Globe, color: "#22D3EE" },
+  { nombre: "Consultas con IAbogados", descripcion: "651 servicios públicos", href: "/dashboard/croma", icono: Globe, color: "#22D3EE" },
   { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
   { nombre: "Plantillas", descripcion: "61 plantillas", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
   { nombre: "Prompts", descripcion: "1.500+ prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
@@ -218,7 +218,7 @@ export default function DashboardClient() {
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              {/* Botón de acceso a las consultas con Croma */}
+              {/* Botón de acceso a las consultas con IAbogados */}
               <Link
                 href="/dashboard/croma"
                 className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
@@ -227,11 +227,11 @@ export default function DashboardClient() {
                   boxShadow: "0 5px 0 rgba(29,78,216,0.6), 0 10px 20px rgba(37,99,235,0.3)",
                   border: "1px solid rgba(125,211,252,0.55)",
                 }}
-                title="Consultas con Croma"
+                title="Consultas con IAbogados"
               >
                 <Globe className="w-4 h-4 text-[#E4D2A4]" />
                 <span className="text-xs sm:text-sm font-bold text-white whitespace-nowrap">
-                  Consultas con Croma
+                  Consultas con IAbogados
                 </span>
               </Link>
               {/* 🆕 Chip plan con info del trial */}

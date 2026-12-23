@@ -41,7 +41,7 @@ export async function consultarRadicado(radicado: string): Promise<ResultadoRadi
   if (!esRadicadoValido(radicado)) throw new CromaError("El radicado debe tener entre 20 y 25 dígitos", 400);
 
   const clave = process.env.CROMA_API_KEY;
-  if (!clave) throw new CromaError("Falta configurar CROMA_API_KEY en el servidor", 500);
+  if (!clave) throw new CromaError("El servicio de consultas no está configurado en el servidor", 500);
 
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS);
@@ -58,12 +58,12 @@ export async function consultarRadicado(radicado: string): Promise<ResultadoRadi
       signal: control.signal,
     });
   } catch {
-    throw new CromaError("No se pudo conectar con Croma", 502);
+    throw new CromaError("No se pudo conectar con el servicio de consultas", 502);
   } finally {
     clearTimeout(temporizador);
   }
 
-  if (!res.ok) throw new CromaError(`Croma respondió con estado ${res.status}`, res.status);
+  if (!res.ok) throw new CromaError(`El servicio de consultas respondió con estado ${res.status}`, res.status);
 
   const json = await res.json();
   const datos = json?.data ?? json;
@@ -129,7 +129,7 @@ export async function consultarLote(radicados: string[]): Promise<ItemLote[]> {
   }
 
   const clave = process.env.CROMA_API_KEY;
-  if (!clave) throw new CromaError("Falta configurar CROMA_API_KEY en el servidor", 500);
+  if (!clave) throw new CromaError("El servicio de consultas no está configurado en el servidor", 500);
 
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS * 3);
@@ -146,12 +146,12 @@ export async function consultarLote(radicados: string[]): Promise<ItemLote[]> {
       signal: control.signal,
     });
   } catch {
-    throw new CromaError("No se pudo conectar con Croma", 502);
+    throw new CromaError("No se pudo conectar con el servicio de consultas", 502);
   } finally {
     clearTimeout(temporizador);
   }
 
-  if (!res.ok) throw new CromaError(`Croma respondió con estado ${res.status}`, res.status);
+  if (!res.ok) throw new CromaError(`El servicio de consultas respondió con estado ${res.status}`, res.status);
 
   const json = await res.json();
   const resultados: any[] = json?.data?.results ?? json?.results ?? [];
@@ -162,7 +162,7 @@ export async function consultarLote(radicados: string[]): Promise<ItemLote[]> {
       return {
         radicado,
         ok: false,
-        error: item?.status ? `Croma devolvió estado ${item.status}` : "Sin respuesta de Croma",
+        error: item?.status ? `El servicio devolvió estado ${item.status}` : "Sin respuesta del servicio",
       };
     }
     return { radicado, ok: true, resultado: construirResultado(item.data, radicado) };

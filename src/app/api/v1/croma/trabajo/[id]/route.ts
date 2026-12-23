@@ -60,6 +60,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return respuestaError(error.status, error.codigo, error.message, error.detalles);
     }
     console.error("Error al consultar trabajo de Croma:", error instanceof Error ? error.message : error);
-    return respuestaError(500, "INTERNAL_ERROR", "No se pudo consultar el estado del trabajo en Croma.");
+    return respuestaError(500, "INTERNAL_ERROR", "No se pudo consultar el estado del trabajo.");
   }
 }

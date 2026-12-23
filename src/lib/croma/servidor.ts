@@ -36,7 +36,7 @@ export interface ResultadoLlamadaCroma {
 function obtenerClave(): string {
   const clave = (process.env.CROMA_API_KEY ?? "").trim();
   if (!clave) {
-    throw new ErrorCroma("Falta configurar CROMA_API_KEY en el servidor", 500, "CROMA_NO_CONFIGURADA");
+    throw new ErrorCroma("El servicio de consultas no está configurado en el servidor", 500, "CROMA_NO_CONFIGURADA");
   }
   return clave;
 }
@@ -76,9 +76,9 @@ async function pedirCroma(url: string, init: RequestInit, tiempoMaximoMs: number
     res = await fetch(url, { ...init, cache: "no-store", signal: control.signal });
   } catch (error: any) {
     if (error?.name === "AbortError") {
-      throw new ErrorCroma("Croma tardó demasiado en responder", 504, "CROMA_TIEMPO_AGOTADO");
+      throw new ErrorCroma("El servicio tardó demasiado en responder", 504, "CROMA_TIEMPO_AGOTADO");
     }
-    throw new ErrorCroma("No se pudo conectar con Croma", 502, "CROMA_CONEXION");
+    throw new ErrorCroma("No se pudo conectar con el servicio de consultas", 502, "CROMA_CONEXION");
   } finally {
     clearTimeout(temporizador);
   }
@@ -171,7 +171,7 @@ export function interpretarErrorCroma(status: number, body: any): ErrorInterpret
     return {
       status: 502,
       error: "CROMA_AUTH",
-      message: "Croma rechazó la credencial del servidor. Revisa que CROMA_API_KEY sea válida.",
+      message: "El servicio rechazó la credencial del servidor. Revisa la configuración de la clave.",
     };
   }
   if (status === 402) {
@@ -179,8 +179,8 @@ export function interpretarErrorCroma(status: number, body: any): ErrorInterpret
       status: 402,
       error: "CROMA_SIN_CREDITOS",
       message: mensajeUpstream
-        ? `La cuenta de Croma no tiene créditos suficientes: ${mensajeUpstream}`
-        : "La cuenta de Croma no tiene créditos suficientes para esta consulta.",
+        ? `La cuenta no tiene créditos suficientes: ${mensajeUpstream}`
+        : "La cuenta no tiene créditos suficientes para esta consulta.",
       details: detalles,
     };
   }
@@ -188,7 +188,7 @@ export function interpretarErrorCroma(status: number, body: any): ErrorInterpret
     return {
       status: 429,
       error: "CROMA_LIMITE",
-      message: mensajeUpstream || "Se alcanzó el límite de consultas de Croma. Intenta de nuevo más tarde.",
+      message: mensajeUpstream || "Se alcanzó el límite de consultas. Intenta de nuevo más tarde.",
       details: detalles,
     };
   }
@@ -196,7 +196,7 @@ export function interpretarErrorCroma(status: number, body: any): ErrorInterpret
     return {
       status: 400,
       error: codigoUpstream || "CROMA_PARAMETROS",
-      message: mensajeUpstream || "Croma rechazó los parámetros de la consulta.",
+      message: mensajeUpstream || "El servicio rechazó los parámetros de la consulta.",
       details: detalles,
     };
   }
@@ -204,14 +204,14 @@ export function interpretarErrorCroma(status: number, body: any): ErrorInterpret
     return {
       status,
       error: codigoUpstream || "CROMA_ERROR",
-      message: mensajeUpstream || `Croma respondió con estado ${status}.`,
+      message: mensajeUpstream || `El servicio respondió con estado ${status}.`,
       details: detalles,
     };
   }
   return {
     status: 502,
     error: "CROMA_ERROR",
-    message: mensajeUpstream || `Croma respondió con estado ${status}.`,
+    message: mensajeUpstream || `El servicio respondió con estado ${status}.`,
     details: detalles,
   };
 }

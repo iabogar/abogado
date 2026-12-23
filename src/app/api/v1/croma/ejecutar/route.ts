@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     const ruta = typeof payload.endpoint === "string" ? payload.endpoint : "";
     const endpoint = (id ? obtenerEndpoint(id) : null) ?? (ruta ? obtenerEndpointPorRuta(ruta) : null);
     if (!endpoint) {
-      return respuestaError(404, "ENDPOINT_NO_ENCONTRADO", "El servicio solicitado no existe en el catálogo de Croma.");
+      return respuestaError(404, "ENDPOINT_NO_ENCONTRADO", "El servicio solicitado no existe en el catálogo de servicios.");
     }
 
     const validacion = validarCuerpo(endpoint, payload.body ?? {});
@@ -105,6 +105,6 @@ export async function POST(req: NextRequest) {
       return respuestaError(error.status, error.codigo, error.message, error.detalles);
     }
     console.error("Error en consulta Croma:", error instanceof Error ? error.message : error);
-    return respuestaError(500, "INTERNAL_ERROR", "No se pudo completar la consulta con Croma.");
+    return respuestaError(500, "INTERNAL_ERROR", "No se pudo completar la consulta.");
   }
 }

@@ -30,7 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { id: "expedientes", label: "Expedientes", href: "/dashboard", icon: FolderOpen, badge: 3 },
   { id: "investigacion", label: "Investigación", href: "/dashboard/investigacion", icon: Search },
-  { id: "croma", label: "Croma", href: "/dashboard/croma", icon: Globe },
+  { id: "croma", label: "Consulta con IAbogados", href: "/dashboard/croma", icon: Globe },
   { id: "analisis", label: "Análisis", href: "/dashboard/analisis", icon: Brain },
   { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion", icon: PenLine },
   { id: "revision", label: "Revisión", href: "/dashboard/revision", icon: Scale },
@@ -237,7 +237,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                     }}
                   >
                     <Icono className="w-5 h-5 flex-shrink-0" style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }} />
-                    <span className="text-sm font-semibold whitespace-nowrap" style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
+                    <span className={`${item.id === "croma" ? "text-xs" : "text-sm"} font-semibold whitespace-nowrap`} style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
                     {item.badge && (
                       <span className="absolute right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
                         {item.badge}

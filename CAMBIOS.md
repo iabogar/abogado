@@ -1,3 +1,14 @@
+# Cambios de la versión 0.2.3 (diciembre de 2026)
+
+## Consulta con IAbogados: catálogo completo en español
+- **Marca en la interfaz**: «Consulta con Croma» pasa a «Consulta con IAbogados» en dashboard, menú lateral, encabezados, PDF y documentación; los mensajes del monitoreo ahora citan la Rama Judicial.
+- **Catálogo traducido (651 servicios)**: nueva capa de traducción localizada (`catalogo.es.json` y `etiquetas.es.json`) generada con `npm run croma:traducir`; nombres, descripciones, fuentes, campos, opciones y valores se muestran en español sin cambiar ids, rutas, enums ni el JSON original de respuesta.
+- **Revisión editorial**: se corrigieron títulos y etiquetas de claves con acepciones equivocadas (proyectos de ley, adjudicaciones, dictámenes, providencias, montos en COP/USD, etc.) y se eliminaron restos de la marca anterior en los textos visibles.
+- **Pruebas**: comprobaciones nuevas de integridad del catálogo localizado, etiquetas de formulario y capa legible en español.
+- **Versión 0.2.3**: instalador de Windows (`IAbogados-Setup-0.2.3.exe`) y APK Android (`IAbogados-Android-0.2.3.apk`, versionCode 5).
+
+---
+
 # Cambios de la versión 0.2.2 (diciembre de 2026)
 
 ## Prompts para abogados: 15 áreas activas

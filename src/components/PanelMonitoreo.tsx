@@ -63,14 +63,16 @@ export default function PanelMonitoreo() {
   }, []);
 
   useEffect(() => {
-    cargar();
+    void (async () => {
+      await cargar();
+    })();
   }, [cargar]);
 
   const consultarTodos = async () => {
     if (!datos) return;
     const cantidad = datos.expedientes.length;
     const confirmar = window.confirm(
-      `Se van a consultar ${cantidad} expediente(s) en Croma. Cada radicado puede consumir cuota. ¿Continuar?`
+      `Se van a consultar ${cantidad} expediente(s) en la Rama Judicial. Cada radicado puede consumir cuota. ¿Continuar?`
     );
     if (!confirmar) return;
 

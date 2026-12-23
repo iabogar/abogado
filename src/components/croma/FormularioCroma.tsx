@@ -100,7 +100,7 @@ function CampoFormulario({
           <option value="" style={{ background: "#0f2744", color: "#fff" }}>
             {campo.default !== undefined && campo.default !== ""
               ? `Predeterminado: ${etiquetaOpcion(clave, campo.default)}`
-              : "Predeterminado (según Croma)"}
+              : "Predeterminado"}
           </option>
           {campo.enum.map((opcion) => {
             const texto = String(opcion);
@@ -124,7 +124,7 @@ function CampoFormulario({
           <option value="" style={{ background: "#0f2744", color: "#fff" }}>
             {campo.default !== undefined
               ? `Predeterminado: ${textoPredeterminado(campo.default)}`
-              : "Predeterminado (según Croma)"}
+              : "Predeterminado"}
           </option>
           <option value="true" style={{ background: "#0f2744", color: "#fff" }}>
             Sí{clave === "cache" ? " (usar resultado guardado)" : " (true)"}
@@ -249,7 +249,7 @@ export default function FormularioCroma({
           {endpoint.country}
         </span>
         {endpoint.rate_limit && (
-          <span className="text-[10px] text-white/40" title="Límite informado por Croma">
+          <span className="text-[10px] text-white/40" title="Límite de consultas informado por el servicio">
             {endpoint.rate_limit}
           </span>
         )}
@@ -277,7 +277,7 @@ export default function FormularioCroma({
         <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-100 flex gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold">Croma marcó este servicio como obsoleto.</p>
+            <p className="font-semibold">Este servicio está marcado como obsoleto.</p>
             {deprecado?.sunset && <p className="text-amber-100/80 mt-0.5">Fecha de retiro: {deprecado.sunset}</p>}
             {deprecado?.successor_url && (
               <p className="text-amber-100/80 mt-0.5 break-all">Sucesor: {deprecado.successor_url}</p>
@@ -367,7 +367,7 @@ export default function FormularioCroma({
             </>
           ) : (
             <>
-              <Play className="w-4 h-4" /> Consultar en Croma
+              <Play className="w-4 h-4" /> Consultar
             </>
           )}
         </button>
@@ -383,7 +383,7 @@ export default function FormularioCroma({
 
       <p className="text-[11px] text-white/40 leading-relaxed">
         Cada consulta se envía desde el servidor de IAbogados. Las consultas «en vivo» y algunas consultas
-        directas descuentan créditos o cuota de la cuenta de Croma. Revisa el estado y la cuota en la respuesta.
+        directas descuentan créditos o cuota de la cuenta contratada. Revisa el estado y la cuota en la respuesta.
       </p>
     </form>
   );

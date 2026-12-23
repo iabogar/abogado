@@ -111,7 +111,7 @@ function nombreArchivoPdf(titulo: string, fecha: Date): string {
   const marca = `${fecha.getFullYear()}${dosDigitos(fecha.getMonth() + 1)}${dosDigitos(fecha.getDate())}-${dosDigitos(
     fecha.getHours()
   )}${dosDigitos(fecha.getMinutes())}`;
-  return `IAbogados-Croma-${slug}-${marca}.pdf`;
+  return `IAbogados-Consulta-${slug}-${marca}.pdf`;
 }
 
 /** Genera y descarga el PDF de la consulta. */
@@ -147,7 +147,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
     doc.text("IAbogados", MARGEN, 7.8);
     doc.setFont("helvetica", "normal");
     colorTexto(ORO_SUAVE);
-    doc.text("·  Consultas con Croma", MARGEN + 19, 7.8);
+    doc.text("·  Consultas con IAbogados", MARGEN + 19, 7.8);
     doc.text("Reporte de consulta", ANCHO_PAGINA - MARGEN, 7.8, { align: "right" });
   };
 
@@ -202,7 +202,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.6);
     colorTexto(BLANCO);
-    doc.text("Consultas con Croma", ANCHO_PAGINA - MARGEN, 21.4, { align: "right" });
+    doc.text("Consultas con IAbogados", ANCHO_PAGINA - MARGEN, 21.4, { align: "right" });
 
     y = 44.5;
   };
@@ -486,7 +486,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
 
     if (!resumen.encontrado) {
       const mensaje =
-        "Croma respondió correctamente, pero no encontró un proceso registrado con ese radicado en la Rama Judicial.";
+        "La consulta respondió correctamente, pero no encontró un proceso registrado con ese radicado en la Rama Judicial.";
       const ls = lineas(mensaje, "normal", 9.3, ANCHO_CONTENIDO - 8);
       const alto = ls.length * 4.7 + 7;
       asegurar(alto + 3);
@@ -599,7 +599,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
   dibujarPortada();
 
   // Título del reporte
-  const titulo = datos.titulo || datos.endpointNombre || "Consulta a Croma";
+  const titulo = datos.titulo || datos.endpointNombre || "Consulta con IAbogados";
   const lineasTitulo = lineas(titulo, "bold", 17, ANCHO_CONTENIDO);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
@@ -700,7 +700,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
 
   // Nota legal y trazabilidad
   const nota =
-    "Documento generado automáticamente por IAbogados con información suministrada por Croma. Verifique los datos en la fuente oficial antes de basar en ellos una decisión jurídica." +
+    "Documento generado automáticamente por IAbogados con información de fuentes públicas. Verifique los datos en la fuente oficial antes de basar en ellos una decisión jurídica." +
     (datos.requestId ? ` Identificador de la solicitud: ${datos.requestId}.` : "");
   const lsNota = lineas(nota, "italic", 7.8, ANCHO_CONTENIDO - 8);
   const altoNota = lsNota.length * 3.9 + 7;
@@ -729,7 +729,7 @@ export async function generarPdfCroma(datos: DatosPdfCroma): Promise<void> {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     colorTexto(GRIS);
-    doc.text("IAbogados  ·  Consultas con Croma", MARGEN, 287);
+    doc.text("IAbogados  ·  Consultas con IAbogados", MARGEN, 287);
     doc.text(`Página ${i} de ${totalPaginas}`, ANCHO_PAGINA - MARGEN, 287, { align: "right" });
   }
 

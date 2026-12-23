@@ -156,7 +156,7 @@ export default function ConsultasCroma() {
           return;
         }
         if (!res.ok || !data?.ok || !Array.isArray(data.endpoints)) {
-          throw new Error(data?.message || "No se pudo cargar el catálogo de Croma.");
+          throw new Error(data?.message || "No se pudo cargar el catálogo de servicios.");
         }
         if (!activo) return;
         setCatalogo(data.endpoints as EndpointCroma[]);
@@ -165,7 +165,7 @@ export default function ConsultasCroma() {
       })
       .catch((error) => {
         if (!activo) return;
-        setErrorCatalogo(error instanceof Error ? error.message : "No se pudo cargar el catálogo de Croma.");
+        setErrorCatalogo(error instanceof Error ? error.message : "No se pudo cargar el catálogo de servicios.");
       })
       .finally(() => {
         if (activo) setCargandoCatalogo(false);
@@ -498,7 +498,7 @@ export default function ConsultasCroma() {
               durationMs: data.durationMs,
               meta: data.meta,
               error: data.error || "ERROR",
-              message: data.message || "No se pudo consultar el estado del trabajo en Croma.",
+              message: data.message || "No se pudo consultar el estado del trabajo.",
               details: data.details,
             };
             setResultado(fallo);
@@ -532,7 +532,7 @@ export default function ConsultasCroma() {
                     error: `TRABAJO_${estadoJob.toUpperCase()}`,
                     message:
                       estadoJob === "failed"
-                        ? data.response?.error?.message || "Croma no pudo completar la consulta."
+                        ? data.response?.error?.message || "No se pudo completar la consulta."
                         : `El trabajo terminó con estado ${estadoJob}.`,
                   }),
             };
@@ -651,7 +651,7 @@ export default function ConsultasCroma() {
               </button>
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-serif font-bold text-white drop-shadow-md truncate">
-                  Consultas con Croma
+                  Consultas con IAbogados
                 </h1>
                 <p className="text-[11px] sm:text-xs text-[#E4D2A4] truncate">
                   Datos públicos de Colombia y el mundo, dentro de IAbogados
@@ -692,12 +692,12 @@ export default function ConsultasCroma() {
           {cargandoCatalogo && !catalogo ? (
             <div className="rounded-2xl p-12 flex flex-col items-center justify-center text-center" style={ESTILO_PANEL}>
               <Loader2 className="w-8 h-8 text-[#E4D2A4] animate-spin mb-4" />
-              <p className="text-sm text-white/80">Cargando el catálogo de servicios de Croma…</p>
+              <p className="text-sm text-white/80">Cargando el catálogo de servicios…</p>
             </div>
           ) : errorCatalogo && !catalogo ? (
             <div className="rounded-2xl p-8 text-center" style={ESTILO_PANEL}>
               <AlertCircle className="w-9 h-9 text-rose-300 mx-auto mb-3" />
-              <p className="text-sm font-semibold text-white">No se pudo cargar el catálogo de Croma</p>
+              <p className="text-sm font-semibold text-white">No se pudo cargar el catálogo de servicios</p>
               <p className="text-xs text-white/60 mt-1 mb-5">{errorCatalogo}</p>
               <button
                 type="button"
@@ -719,7 +719,7 @@ export default function ConsultasCroma() {
                 <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-[#DAA520]/15 blur-3xl pointer-events-none" />
                 <div className="relative">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-[#E4D2A4] border border-[#DAA520]/40 bg-[#DAA520]/10 mb-4">
-                    <Globe className="w-3.5 h-3.5" /> Servicios Croma
+                    <Globe className="w-3.5 h-3.5" /> Servicios disponibles
                   </span>
                   <h2 className="text-2xl md:text-3xl font-serif font-bold text-white mb-2">
                     Consulta información pública sin salir de IAbogados
@@ -898,7 +898,7 @@ export default function ConsultasCroma() {
                 <div className="flex-1">
                   <h3 className="text-sm font-bold text-white">¿No encuentras lo que buscas?</h3>
                   <p className="text-xs text-white/55 mt-0.5">
-                    El catálogo completo tiene {estadisticas.total} servicios de Croma: búscalos por nombre, fuente o
+                    El catálogo completo tiene {estadisticas.total} servicios disponibles: búscalos por nombre, fuente o
                     palabra clave.
                   </p>
                 </div>
@@ -908,7 +908,7 @@ export default function ConsultasCroma() {
               </section>
 
               <p className="text-[11px] text-white/35 text-center">
-                Catálogo de Croma {versionCatalogo ? `v${versionCatalogo}` : ""}
+                Catálogo de servicios {versionCatalogo ? `v${versionCatalogo}` : ""}
                 {fechaCatalogo ? ` · actualizado ${fechaCatalogo}` : ""} · Las consultas se ejecutan desde el servidor
                 de IAbogados.
               </p>
@@ -929,7 +929,7 @@ export default function ConsultasCroma() {
                     placeholder="Buscar por nombre, descripción, fuente o ruta… (ej.: NIT, vehículo, jurisprudencia)"
                     className="w-full pl-10 pr-10 py-3 rounded-xl text-sm text-white placeholder-white/35 outline-none focus:ring-2 focus:ring-[#DAA520]/60"
                     style={{ background: "rgba(7,24,43,0.5)", border: "1px solid rgba(255,255,255,0.22)" }}
-                    aria-label="Buscar servicios de Croma"
+                    aria-label="Buscar servicios"
                   />
                   {busqueda && (
                     <button

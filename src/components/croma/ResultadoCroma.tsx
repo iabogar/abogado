@@ -40,6 +40,19 @@ interface Props {
 
 const MAX_VISIBLE = 350_000;
 
+const ESTADOS_TRABAJO: Record<string, string> = {
+  queued: "en cola",
+  pending: "pendiente",
+  running: "en proceso",
+  completed: "completado",
+  failed: "fallido",
+  canceled: "cancelado",
+  cancelled: "cancelado",
+  expired: "expirado",
+  error: "error",
+  expirado: "expirado",
+};
+
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: unknown }) {
   return (
     <div>
@@ -56,7 +69,7 @@ function ResumenRadicado({ resumen }: { resumen: ResumenRadicadoLegible }) {
   if (!resumen.encontrado) {
     return (
       <div className="rounded-xl border border-white/15 bg-white/5 p-4 text-xs text-white/70">
-        Croma respondió correctamente, pero no encontró un proceso registrado con ese radicado en la Rama Judicial.
+        La consulta respondió correctamente, pero no encontró un proceso registrado con ese radicado en la Rama Judicial.
       </div>
     );
   }
@@ -199,7 +212,7 @@ export default function ResultadoCroma({
     const enlace = document.createElement("a");
     const nombre = resultado?.endpoint?.id ?? "respuesta";
     enlace.href = url;
-    enlace.download = `croma-${nombre}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    enlace.download = `consulta-${nombre}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
     document.body.appendChild(enlace);
     enlace.click();
     document.body.removeChild(enlace);
@@ -213,7 +226,7 @@ export default function ResultadoCroma({
     try {
       const { generarPdfCroma } = await import("@/lib/croma/pdf");
       await generarPdfCroma({
-        titulo: tituloServicio || resultado.endpoint?.name || "Consulta a Croma",
+        titulo: tituloServicio || resultado.endpoint?.name || "Consulta con IAbogados",
         endpointNombre: resultado.endpoint?.name,
         endpointId: resultado.endpoint?.id,
         endpointPath: resultado.endpoint?.path,
@@ -225,7 +238,7 @@ export default function ResultadoCroma({
         requestId: resultado.meta?.requestId,
       });
     } catch (error) {
-      console.error("No se pudo generar el PDF de Croma:", error instanceof Error ? error.message : error);
+      console.error("No se pudo generar el PDF de la consulta:", error instanceof Error ? error.message : error);
       setErrorPdf("No se pudo generar el PDF. Intenta de nuevo o descarga el JSON.");
     } finally {
       setGenerandoPdf(false);
@@ -236,7 +249,7 @@ export default function ResultadoCroma({
     return (
       <div className="rounded-2xl p-6 flex flex-col items-center justify-center text-center min-h-[260px]" style={ESTILO_PANEL}>
         <Loader2 className="w-9 h-9 text-[#E4D2A4] animate-spin mb-4" />
-        <p className="text-sm font-semibold text-white">Consultando a Croma…</p>
+        <p className="text-sm font-semibold text-white">Consultando…</p>
         <p className="text-xs text-white/50 mt-1 max-w-sm">
           Las consultas en vivo pueden tardar unos segundos. No cierres esta página mientras esperas.
         </p>
@@ -252,7 +265,7 @@ export default function ResultadoCroma({
         </div>
         <p className="text-sm font-semibold text-white">El resultado aparecerá aquí</p>
         <p className="text-xs text-white/50 mt-1 max-w-sm">
-          Completa los campos obligatorios y pulsa «Consultar en Croma». Verás el resultado en español y podrás
+          Completa los campos obligatorios y pulsa «Consultar». Verás el resultado en español y podrás
           descargarlo en un PDF profesional o en JSON.
         </p>
       </div>
@@ -270,10 +283,10 @@ export default function ResultadoCroma({
     const estadoMostrado = esperandoActivo ? trabajoEstado || jobEstado : jobEstado || trabajoEstado;
     const mensajeEspera =
       trabajoEstado === "expirado"
-        ? "La espera automática terminó después de varios minutos y el trabajo sigue en proceso en Croma. Puedes volver a lanzar la consulta más tarde."
+        ? "La espera automática terminó después de varios minutos y el trabajo sigue en proceso. Puedes volver a lanzar la consulta más tarde."
         : trabajoEstado === "error"
-        ? "No pudimos actualizar el estado del trabajo por un problema de conexión. La consulta sigue registrada en Croma."
-        : "Dejamos de actualizar automáticamente. El trabajo sigue en proceso en Croma; puedes volver a lanzar la consulta más tarde.";
+        ? "No pudimos actualizar el estado del trabajo por un problema de conexión. La consulta sigue registrada en el servidor."
+        : "Dejamos de actualizar automáticamente. El trabajo sigue en proceso; puedes volver a lanzar la consulta más tarde.";
     return (
       <div className="rounded-2xl p-6" style={ESTILO_PANEL}>
         <div className="flex items-center gap-3 mb-4">
@@ -284,10 +297,10 @@ export default function ResultadoCroma({
           )}
           <div>
             <p className="text-sm font-semibold text-white">
-              {esperandoActivo ? "Croma está procesando la consulta" : "La consulta sigue en proceso en Croma"}
+              {esperandoActivo ? "La consulta se está procesando" : "La consulta sigue en proceso"}
             </p>
             <p className="text-xs text-white/50">
-              Estado: {estadoMostrado || "en proceso"}.
+              Estado: {ESTADOS_TRABAJO[estadoMostrado] || estadoMostrado || "en proceso"}.
               {esperandoActivo ? " Actualizamos el resultado automáticamente." : ""}
             </p>
           </div>
@@ -300,7 +313,7 @@ export default function ResultadoCroma({
           )}
           <p>
             {esperandoActivo
-              ? "Algunos servicios de Croma (por ejemplo, antecedentes judiciales o SIRNA) son asíncronos y pueden tardar hasta un par de minutos."
+              ? "Algunos servicios (por ejemplo, antecedentes judiciales o SIRNA) son asíncronos y pueden tardar hasta un par de minutos."
               : mensajeEspera}
           </p>
         </div>
@@ -347,7 +360,7 @@ export default function ResultadoCroma({
         )}
         {typeof resultado.meta?.rateLimit?.remaining === "number" && (
           <Chip tono="oro">
-            Cuota Croma: {resultado.meta.rateLimit.remaining}
+            Cuota disponible: {resultado.meta.rateLimit.remaining}
             {typeof resultado.meta.rateLimit.limit === "number" ? ` / ${resultado.meta.rateLimit.limit}` : ""}
           </Chip>
         )}
@@ -357,7 +370,7 @@ export default function ResultadoCroma({
           </span>
         )}
         {resultado.meta?.requestId && (
-          <span className="text-[10px] text-white/30 font-mono ml-auto" title="Identificador de la solicitud en Croma">
+          <span className="text-[10px] text-white/30 font-mono ml-auto" title="Identificador de la solicitud">
             {resultado.meta.requestId}
           </span>
         )}
@@ -398,7 +411,8 @@ export default function ResultadoCroma({
                 <FileText className="w-4 h-4" /> Resultado de la consulta
                 {resultado.response?.job?.status && (
                   <span className="normal-case font-normal text-white/40">
-                    · trabajo {resultado.response.job.status}
+                    · trabajo{" "}
+                    {ESTADOS_TRABAJO[String(resultado.response.job.status).toLowerCase()] ?? resultado.response.job.status}
                   </span>
                 )}
               </h3>
@@ -491,7 +505,7 @@ export default function ResultadoCroma({
       )}
 
       {erroresLista && erroresLista.length > 0 && resultado.ok && (
-        <p className="text-[11px] text-amber-200/80">Croma reportó observaciones en la respuesta; revisa el detalle.</p>
+        <p className="text-[11px] text-amber-200/80">La respuesta incluye observaciones; revisa el detalle.</p>
       )}
     </div>
   );

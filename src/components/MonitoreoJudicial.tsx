@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface Props {
   expedienteId: string;
@@ -39,7 +39,7 @@ export default function MonitoreoJudicial({ expedienteId, radicado, consentimien
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     try {
       const token = localStorage.getItem("iabogar_token");
       const res = await fetch(`/api/v1/expedientes/${expedienteId}/monitoreo`, {
@@ -55,11 +55,13 @@ export default function MonitoreoJudicial({ expedienteId, radicado, consentimien
     } finally {
       setCargando(false);
     }
-  };
+  }, [expedienteId]);
 
   useEffect(() => {
-    cargar();
-  }, [expedienteId]);
+    void (async () => {
+      await cargar();
+    })();
+  }, [cargar]);
 
   const consultar = async () => {
     setError("");
@@ -76,7 +78,7 @@ export default function MonitoreoJudicial({ expedienteId, radicado, consentimien
         setError(data.message || "No se pudo consultar.");
         return;
       }
-      setMensaje(data.encontrado ? "Consulta guardada." : "Croma no encontró procesos públicos con ese radicado.");
+      setMensaje(data.encontrado ? "Consulta guardada." : "No se encontraron procesos públicos con ese radicado.");
       await cargar();
     } catch {
       setError("Error de conexión con el servidor.");
