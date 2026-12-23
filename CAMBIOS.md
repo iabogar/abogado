@@ -1,3 +1,13 @@
+# Cambios de la versión 0.2.2 (diciembre de 2026)
+
+## Prompts para abogados: 15 áreas activas
+- **Catálogo completo**: se importaron a Turso los 1.503 prompts de https://promptsramasdelderecho.netlify.app/ (1.489 nuevos; los 14 de Calculadoras que coinciden se omitieron porque ya estaban cargados a mano, junto con 10 calculadoras adicionales). Quedan **1.513 prompts activos** en las 15 áreas.
+- **Script reutilizable**: `npm run prompts:importar` descarga la página, genera los campos del formulario y la plantilla de cada prompt y los guarda sin duplicar. Acepta `--dry-run` y `--archivo`.
+- **Dashboard → Prompts**: todas las áreas muestran su conteo real y quedan habilitadas; cada categoría tiene buscador por palabra clave (sin importar tildes) y el detalle muestra el área del prompt y reemplaza los campos opcionales vacíos con la nota original.
+- **Versión 0.2.2**: instalador de Windows (`IAbogados-Setup-0.2.2.exe`) y APK Android (`IAbogados-Android-0.2.2.apk`, versionCode 4).
+
+---
+
 # Cambios de la versión 0.2.1 (diciembre de 2026)
 
 ## Consultas con Croma: resultados legibles y PDF

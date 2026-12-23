@@ -242,6 +242,32 @@ async function main() {
     "croma legible: parámetros de entrada traducidos para el PDF"
   );
 
+  // Prompts: plantilla con campos obligatorios/opcionales y áreas del dashboard
+  const { generarPromptConValores, TEXTO_CAMPO_OPCIONAL_VACIO } = await import("../src/lib/prompts/plantilla");
+  const { CATEGORIAS_PROMPT, obtenerCategoriaPrompt, normalizarBusqueda } = await import("../src/lib/prompts/categorias");
+  const camposPrueba = [
+    { key: "c1", label: "Capital", obligatorio: true },
+    { key: "c2", label: "Plazo (opcional)", obligatorio: false },
+  ];
+  const plantillaPrueba = "Capital: {{c1}}\nPlazo: {{c2}}";
+  ok(
+    generarPromptConValores(plantillaPrueba, camposPrueba, { c1: "1000" }) ===
+      `Capital: 1000\nPlazo: ${TEXTO_CAMPO_OPCIONAL_VACIO}`,
+    "prompts: campo opcional vacío usa la nota del sitio"
+  );
+  ok(
+    generarPromptConValores(plantillaPrueba, camposPrueba, { c1: " ", c2: "30 días" }) ===
+      "Capital: ___\nPlazo: 30 días",
+    "prompts: obligatorio vacío queda como ___ y opcional diligenciado se respeta"
+  );
+  ok(
+    CATEGORIAS_PROMPT.length === 15 &&
+      CATEGORIAS_PROMPT.every((c) => c.id && c.nombre && c.icono) &&
+      obtenerCategoriaPrompt("calculadoras")?.nombre === "Calculadoras" &&
+      normalizarBusqueda("Prescripción Penal") === "prescripcion penal",
+    "prompts: 15 áreas válidas y búsqueda sin tildes"
+  );
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });

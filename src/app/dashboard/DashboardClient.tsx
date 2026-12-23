@@ -43,7 +43,7 @@ const ACCESOS_RAPIDOS = [
   { nombre: "Consultas con Croma", descripcion: "651 servicios públicos", href: "/dashboard/croma", icono: Globe, color: "#22D3EE" },
   { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
   { nombre: "Plantillas", descripcion: "61 plantillas", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
-  { nombre: "Prompts", descripcion: "1.503 prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
+  { nombre: "Prompts", descripcion: "1.500+ prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
   { nombre: "Estadísticas", descripcion: "Tu actividad", href: "/dashboard/estadisticas", icono: BarChart3, color: "#10B981" },
 ];
 

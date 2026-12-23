@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import CampoDictable from "@/components/CampoDictable";
+import { obtenerCategoriaPrompt } from "@/lib/prompts/categorias";
+import { generarPromptConValores } from "@/lib/prompts/plantilla";
 
 interface Campo { key: string; label: string; placeholder?: string; obligatorio?: boolean }
 interface Prompt {
@@ -13,6 +15,7 @@ interface Prompt {
   campos: Campo[];
   prompt_base: string;
   advertencia: string;
+  area?: string;
 }
 
 function PromptDetalleContent() {
@@ -27,24 +30,31 @@ function PromptDetalleContent() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    cargarPrompt();
+    let activo = true;
+    const cargar = async () => {
+      try {
+        const res = await fetch(`/api/v1/prompts?id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+        if (activo && res.ok) setPrompt(data.prompt);
+      } catch (err) {
+        console.error("Error cargando prompt:", err);
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+    cargar();
+    return () => {
+      activo = false;
+    };
   }, [id]);
 
-  const cargarPrompt = async () => {
-    try {
-      const res = await fetch(`/api/v1/prompts?id=${id}`);
-      const data = await res.json();
-      if (res.ok) setPrompt(data.prompt);
-    } catch (err) {
-      console.error("Error cargando prompt:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const promptGenerado = prompt
-    ? prompt.prompt_base.replace(/{{(\w+)}}/g, (_, key) => valores[key]?.trim() || "___")
+    ? generarPromptConValores(prompt.prompt_base, prompt.campos, valores)
     : "";
+
+  const categoriaInfo = obtenerCategoriaPrompt(categoria);
+  const nombreCategoria = categoriaInfo?.nombre || prompt?.area || categoria;
+  const etiquetaSuperior = prompt?.area && prompt.area !== categoria ? prompt.area : nombreCategoria;
 
   const camposCompletos = prompt
     ? prompt.campos.filter((c) => c.obligatorio).every((c) => valores[c.key]?.trim())
@@ -106,13 +116,13 @@ function PromptDetalleContent() {
                   border: "1px solid rgba(255,255,255,0.2)",
                 }}
               >
-                ← Volver a {categoria}
+                ← Volver a {nombreCategoria}
               </Link>
             </div>
 
             <div className="text-right">
               <span className="px-2 py-0.5 rounded-full text-xs bg-[#DAA520]/20 text-[#FFE066] border border-[#DAA520]/40">
-                Calculadora
+                {etiquetaSuperior}
               </span>
               <h1 className="text-xl font-serif font-bold text-white mt-1">{prompt.titulo}</h1>
             </div>

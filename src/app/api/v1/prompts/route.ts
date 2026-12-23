@@ -7,6 +7,25 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const categoria = searchParams.get("categoria") || "";
     const id = searchParams.get("id") || "";
+    const soloConteo = searchParams.get("conteo") === "1";
+
+    if (soloConteo) {
+      const result = await db.execute({
+        sql: "SELECT categoria, COUNT(*) AS total FROM prompts WHERE activo = 1 GROUP BY categoria",
+        args: [],
+      });
+      const conteos: Record<string, number> = {};
+      let total = 0;
+      for (const row of result.rows) {
+        const n = Number(row.total) || 0;
+        conteos[String(row.categoria)] = n;
+        total += n;
+      }
+      return NextResponse.json(
+        { success: true, total, conteos },
+        { headers: { "Content-Type": "application/json; charset=utf-8" } }
+      );
+    }
 
     if (id) {
       const result = await db.execute({

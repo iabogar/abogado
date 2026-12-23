@@ -3,64 +3,41 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
-interface Categoria {
-  id: string;
-  nombre: string;
-  icono: string;
-  descripcion: string;
-  cantidad: number;
-  disponible: boolean;
-}
-
-const CATEGORIAS: Categoria[] = [
-  { id: "documento_medida", nombre: "✍️ Documento a la medida", icono: "✍️", descripcion: "¿No encuentras tu documento? Pídelo con tus palabras y la IA lo redacta para cualquier rama del derecho", cantidad: 7, disponible: false },
-  { id: "contratos", nombre: "Contratos y negocios", icono: "📝", descripcion: "Arriendo, compraventa, prestación de servicios, títulos valores, seguros y estatales", cantidad: 161, disponible: false },
-  { id: "demandas", nombre: "Demandas y procesos judiciales", icono: "⚖️", descripcion: "Ejecutivos, memoriales, recursos, prueba digital, conciliación e insolvencia", cantidad: 223, disponible: false },
-  { id: "laboral", nombre: "Laboral y pensiones", icono: "👷", descripcion: "Despidos, contratos de trabajo, demandas, pensiones, salud ocupacional y régimen docente", cantidad: 112, disponible: false },
-  { id: "penal", nombre: "Penal y víctimas", icono: "🔒", descripcion: "Denuncias, audiencias, defensa pública, ejecución de penas y justicia penal militar", cantidad: 107, disponible: false },
-  { id: "policia", nombre: "Policía y convivencia", icono: "👮", descripcion: "Comparendos, querellas, inspección de policía, convivencia entre vecinos, espacio público y medidas correctivas", cantidad: 29, disponible: false },
-  { id: "familia", nombre: "Familia y sucesiones", icono: "👨‍👩‍👧", descripcion: "Divorcio, alimentos, custodia, herencias, testamentos y menores en internet", cantidad: 75, disponible: false },
-  { id: "tutela", nombre: "Tutela y derechos", icono: "🛡️", descripcion: "Tutela, derechos de petición, salud, consumidor, datos personales y redes sociales", cantidad: 105, disponible: false },
-  { id: "disciplinario", nombre: "Derecho disciplinario", icono: "⚖️", descripcion: "Ley 1952 de 2019: queja, indagación, investigación, pliego de cargos, juzgamiento, recursos y control judicial", cantidad: 42, disponible: false },
-  { id: "estado", nombre: "Estado, impuestos y sanciones", icono: "💰", descripcion: "Contencioso administrativo, DIAN, multas, disciplinarios, empleo público y municipios", cantidad: 138, disponible: false },
-  { id: "empresas", nombre: "Empresas, inmuebles y marcas", icono: "🏢", descripcion: "Sociedades, compliance, cooperativas, registros, propiedad horizontal, propiedad intelectual", cantidad: 168, disponible: false },
-  { id: "analizar", nombre: "Analizar y decidir", icono: "🧠", descripcion: "Revisar contratos, resumir sentencias, estrategia y riesgos del caso", cantidad: 40, disponible: false },
-  { id: "calculadoras", nombre: "Calculadoras", icono: "🧮", descripcion: "Liquidaciones, intereses, cuotas, indemnizaciones", cantidad: 14, disponible: true },
-  { id: "despacho", nombre: "Mi despacho", icono: "🏛️", descripcion: "Honorarios, poderes, ética del abogado, correos, redacción, gestión y tecnología", cantidad: 176, disponible: false },
-  { id: "otras", nombre: "Otras áreas", icono: "🌐", descripcion: "Migración, ambiental, sanitario, turismo, transporte, electoral, pueblos indígenas y más", cantidad: 106, disponible: false },
-];
+import { CATEGORIAS_PROMPT, type CategoriaPrompt } from "@/lib/prompts/categorias";
 
 export default function PromptsIndexPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [conteoReal, setConteoReal] = useState<Record<string, number>>({});
+  const [conteos, setConteos] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
-    cargarConteos();
+    let activo = true;
+    const cargar = async () => {
+      try {
+        const res = await fetch("/api/v1/prompts?conteo=1");
+        const data = await res.json();
+        if (activo && res.ok) {
+          setConteos(data.conteos || {});
+          setTotal(Number(data.total) || 0);
+        }
+      } catch (err) {
+        console.error("Error cargando conteos:", err);
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+    cargar();
+    return () => {
+      activo = false;
+    };
   }, []);
 
-  const cargarConteos = async () => {
-    try {
-      const res = await fetch("/api/v1/prompts");
-      const data = await res.json();
-      if (res.ok) {
-        const conteo: Record<string, number> = {};
-        (data.prompts || []).forEach((p: any) => {
-          conteo[p.categoria] = (conteo[p.categoria] || 0) + 1;
-        });
-        setConteoReal(conteo);
-      }
-    } catch (err) {
-      console.error("Error cargando conteos:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClic = (cat: Categoria) => {
-    if (!cat.disponible) {
-      alert(`🚧 "${cat.nombre}" estará disponible próximamente.\n\nPor ahora solo la categoría "Calculadoras" tiene contenido cargado.`);
+  const handleClic = (cat: CategoriaPrompt, disponible: boolean) => {
+    if (!disponible) {
+      alert(
+        `🚧 "${cat.nombre}" todavía no tiene prompts cargados.\n\nEjecuta "npm run prompts:importar" para actualizar el catálogo.`
+      );
       return;
     }
     router.push(`/dashboard/prompts/${cat.id}`);
@@ -88,7 +65,11 @@ export default function PromptsIndexPage() {
               </Link>
               <div>
                 <h1 className="text-2xl font-serif font-bold text-white">🧾 Prompts para Abogados</h1>
-                <p className="text-sm text-[#E4D2A4]">1.503 prompts listos para abogados en Colombia</p>
+                <p className="text-sm text-[#E4D2A4]">
+                  {loading
+                    ? "Cargando prompts…"
+                    : `${total.toLocaleString("es-CO")} prompts listos para abogados en Colombia`}
+                </p>
               </div>
             </div>
           </div>
@@ -97,7 +78,7 @@ export default function PromptsIndexPage() {
         <div className="max-w-7xl mx-auto px-6 py-8 w-full flex-1">
           <div className="text-center mb-8">
             <h2 className="text-3xl font-serif font-bold text-white mb-3">¿Qué documento necesitas hacer hoy?</h2>
-            <p className="text-white/60 mb-6">Escribe tu caso o elige un área.</p>
+            <p className="text-white/60 mb-6">Elige un área y luego busca tu caso.</p>
 
             <div className="flex flex-wrap justify-center gap-3 mb-6">
               <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-white/80 text-sm" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)" }}>
@@ -121,19 +102,20 @@ export default function PromptsIndexPage() {
             <div className="text-center py-12 text-white">⏳ Cargando categorías...</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {CATEGORIAS.map((cat) => {
-                const real = conteoReal[cat.id] || 0;
+              {CATEGORIAS_PROMPT.map((cat) => {
+                const real = conteos[cat.id] || 0;
+                const disponible = real > 0;
                 return (
                   <button
                     key={cat.id}
-                    onClick={() => handleClic(cat)}
+                    onClick={() => handleClic(cat, disponible)}
                     className={`text-left rounded-2xl backdrop-blur-xl p-5 transition-all ${
-                      cat.disponible ? "hover:scale-[1.02] cursor-pointer" : "opacity-60 cursor-not-allowed"
+                      disponible ? "hover:scale-[1.02] cursor-pointer" : "opacity-60 cursor-not-allowed"
                     }`}
                     style={{
-                      background: cat.disponible ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
-                      border: `1px solid ${cat.disponible ? "rgba(218,165,32,0.4)" : "rgba(255,255,255,0.1)"}`,
-                      boxShadow: cat.disponible ? "0 8px 24px rgba(0,0,0,0.2)" : "none",
+                      background: disponible ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
+                      border: `1px solid ${disponible ? "rgba(218,165,32,0.4)" : "rgba(255,255,255,0.1)"}`,
+                      boxShadow: disponible ? "0 8px 24px rgba(0,0,0,0.2)" : "none",
                     }}
                   >
                     <div className="flex items-start justify-between mb-2">
@@ -141,15 +123,19 @@ export default function PromptsIndexPage() {
                         <span className="text-2xl">{cat.icono}</span>
                         <h3 className="text-base font-bold text-white">{cat.nombre}</h3>
                       </div>
-                      {cat.disponible && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#10B981]/20 text-[#A7F3D0] border border-[#10B981]/40">
+                      {disponible ? (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#10B981]/20 text-[#A7F3D0] border border-[#10B981]/40 whitespace-nowrap">
                           ● Activo
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-white/5 text-white/50 border border-white/10 whitespace-nowrap">
+                          Próximamente
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-white/60 mb-3 line-clamp-2">{cat.descripcion}</p>
                     <p className="text-xs text-[#E4D2A4]">
-                      {cat.disponible ? `${real} prompts` : `${cat.cantidad} prompts · Próximamente`}
+                      {disponible ? `${real} ${real === 1 ? "prompt" : "prompts"}` : "Sin prompts cargados"}
                     </p>
                   </button>
                 );

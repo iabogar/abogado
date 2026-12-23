@@ -120,6 +120,13 @@ El **Dashboard → Croma** (`/dashboard/croma`) expone los servicios de Croma de
 - El catálogo local está en `src/lib/croma/catalogo.json`. Para actualizarlo desde Croma ejecuta `npm run croma:catalogo` (no consume créditos).
 - Las consultas en vivo y algunas consultas directas descuentan créditos de la cuenta de Croma. Los errores de créditos (402), límite (429) y credenciales se muestran con mensajes claros en la interfaz.
 
+### 11. Prompts para abogados
+El **Dashboard → Prompts** (`/dashboard/prompts`) agrupa los prompts en 15 áreas (documento a la medida, contratos, demandas, laboral, penal, policía, familia, tutela, disciplinario, estado, empresas, analizar, calculadoras, mi despacho y otras). Cada área permite buscar por palabra clave y cada prompt abre un formulario con los datos del caso, dictado por voz y copia del prompt final.
+
+- Para cargar o actualizar los prompts desde https://promptsramasdelderecho.netlify.app/ ejecuta `npm run prompts:importar` (necesita `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` en `.env.local`). Es idempotente: no duplica y conserva los prompts de Calculadoras ya cargados.
+- `npm run prompts:importar -- --dry-run` muestra el resumen por área sin escribir en la base.
+- La UI usa `/api/v1/prompts?conteo=1` para los totales por área y la lógica de plantillas está en `src/lib/prompts/plantilla.ts`.
+
 ---
 
 ## 💻 App de escritorio para Windows (todo en uno)
@@ -132,7 +139,7 @@ npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-bu
 npm run desktop:start        # abre la ventana de IAbogados
 
 # 2. Generar el instalador para Windows
-npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.1.exe
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.2.exe
 ```
 
 - El instalador **incluye tu `.env.local`** (carpeta `resources/env`). No compartas el `.exe` con nadie: quien lo tenga usa tus claves y tu base de datos.
@@ -148,10 +155,10 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.1.exe
 IAbogados también se instala en celulares Android como un **APK nativo** que abre la versión publicada de la plataforma (`https://abogado-eight.vercel.app`) en una WebView, con **splash propio y el logo de IAbogados**, guardado de PDF/Word en Descargas, subida de documentos, portapapeles nativo y pantalla de «sin conexión».
 
 ```bash
-npm run android:build        # genera dist-android/IAbogados-Android-0.2.1.apk (~1 MB)
+npm run android:build        # genera dist-android/IAbogados-Android-0.2.2.apk (~1 MB)
 ```
 
-- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.1.apk`.
+- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.2.apk`.
 - **Requiere internet** y usa la versión web desplegada en Vercel: los cambios locales aparecen en el celular cuando se despliegan a producción.
 - El APK está firmado con un keystore propio (`android/keystore/`, ignorado por git). Consérvalo para poder publicar actualizaciones sin desinstalar la app.
 - Requisitos para recompilar (JDK 17 y Android SDK 34) y detalles completos en [`android/LEEME.md`](android/LEEME.md).
