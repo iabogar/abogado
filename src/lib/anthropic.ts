@@ -46,9 +46,29 @@ export function sistemaConCache(texto: string) {
   return [{ type: "text", text: texto, cache_control: { type: "ephemeral" } }];
 }
 
+/** True cuando Anthropic rechaza la llamada porque la cuenta no tiene saldo/créditos. */
+export function esErrorSaldoIA(error: any): boolean {
+  const detalle = [
+    error?.message,
+    error?.error?.message,
+    error?.error?.error?.message,
+    error?.error?.error?.type,
+    error?.error?.type,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return /credit balance is too low|insufficient credits|purchase credits|saldo de cr[eé]dito/i.test(detalle);
+}
+
+export const MENSAJE_SALDO_IA_AGOTADO =
+  "El saldo de la IA se agotó. Avisa al administrador y recarga saldo para continuar.";
+
 /** Traduce errores de la API a mensajes útiles para el usuario. */
-export function errorIA(error: any): { status: number; message: string } {
+export function errorIA(error: any): { status: number; message: string; codigo?: string } {
   const status = error?.status;
+  if (esErrorSaldoIA(error)) {
+    return { status: 402, message: MENSAJE_SALDO_IA_AGOTADO, codigo: "SALDO_IA_AGOTADO" };
+  }
   if (status === 401) return { status: 500, message: "La clave de Anthropic no es válida. Revisa ANTHROPIC_API_KEY." };
   if (status === 404) return { status: 500, message: `El modelo configurado (${MODELO_PRINCIPAL}) no está disponible. Revisa ANTHROPIC_MODEL.` };
   if (status === 429) return { status: 429, message: "Hay demasiadas solicitudes en este momento. Intenta de nuevo en unos segundos." };

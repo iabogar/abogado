@@ -1,3 +1,13 @@
+# Cambios de la versión 0.3.1 (diciembre de 2026)
+
+## Ajustes del Asistente IA de prompts
+- **Saldo de IA agotado**: cuando Anthropic rechaza la llamada por falta de créditos (`credit balance is too low`), el asistente muestra «El saldo de la IA se agotó. Avisa al administrador y recarga saldo para continuar.» en lugar del error genérico. No descuenta consultas del plan ni muestra el botón de reintentar mientras falte saldo. El mismo mensaje se usa en las demás rutas de IA.
+- **Botón compacto**: el acceso al Asistente IA ahora es un botón pequeño con el logo de IAbogados y efecto 3D de hendidura, junto al texto de ayuda; ya no ocupa todo el ancho.
+- **Pruebas**: detección del error de saldo de Anthropic y respuesta `SALDO_IA_AGOTADO` (HTTP 402) de la ruta de prompts sin consumir cuota.
+- **Versión 0.3.1**: instalador de Windows (`IAbogados-Setup-0.3.1.exe`) y APK Android (`IAbogados-Android-0.3.1.apk`, versionCode 7).
+
+---
+
 # Cambios de la versión 0.3.0 (diciembre de 2026)
 
 ## Asistente Jurídico IA en los prompts

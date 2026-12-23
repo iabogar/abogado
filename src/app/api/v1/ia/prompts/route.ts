@@ -133,6 +133,6 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error("Error ejecutando prompt con IA:", error);
     const e = errorIA(error);
-    return NextResponse.json({ error: "IA_ERROR", message: e.message }, { status: e.status });
+    return NextResponse.json({ error: e.codigo || "IA_ERROR", message: e.message }, { status: e.status });
   }
 }

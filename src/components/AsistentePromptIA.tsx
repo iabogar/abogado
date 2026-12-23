@@ -49,6 +49,7 @@ export default function AsistentePromptIA({
   const [error, setError] = useState("");
   const [errorLimite, setErrorLimite] = useState(false);
   const [errorAuth, setErrorAuth] = useState(false);
+  const [errorSaldo, setErrorSaldo] = useState(false);
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
   const finMensajesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -77,10 +78,11 @@ export default function AsistentePromptIA({
     [promptId, valores]
   );
 
-  const aplicarError = (status: number, mensaje: string) => {
+  const aplicarError = (status: number, mensaje: string, codigo?: string) => {
     setError(mensaje);
     setErrorLimite(status === 429);
     setErrorAuth(status === 401 || status === 403);
+    setErrorSaldo(codigo === "SALDO_IA_AGOTADO");
   };
 
   // Ejecuta el prompt apenas se abre el modal (una sola vez, también en StrictMode).
@@ -100,7 +102,7 @@ export default function AsistentePromptIA({
             },
           ]);
         } else {
-          aplicarError(r.status, r.data.message || "No se pudo ejecutar el prompt con IA.");
+          aplicarError(r.status, r.data.message || "No se pudo ejecutar el prompt con IA.", r.data.error);
         }
       } catch (err: any) {
         setError(err?.message || "Error de conexión. Intenta de nuevo.");
@@ -136,6 +138,7 @@ export default function AsistentePromptIA({
     setError("");
     setErrorLimite(false);
     setErrorAuth(false);
+    setErrorSaldo(false);
     setEnviando(true);
     try {
       const r = await pedirAlAsistente({});
@@ -149,7 +152,7 @@ export default function AsistentePromptIA({
           },
         ]);
       } else {
-        aplicarError(r.status, r.data.message || "No se pudo ejecutar el prompt con IA.");
+        aplicarError(r.status, r.data.message || "No se pudo ejecutar el prompt con IA.", r.data.error);
       }
     } catch (err: any) {
       setError(err?.message || "Error de conexión. Intenta de nuevo.");
@@ -169,6 +172,7 @@ export default function AsistentePromptIA({
     setError("");
     setErrorLimite(false);
     setErrorAuth(false);
+    setErrorSaldo(false);
     setEnviando(true);
 
     try {
@@ -186,7 +190,7 @@ export default function AsistentePromptIA({
         // Si falla, se retira la pregunta del historial y se devuelve al campo para reintentar.
         setMensajes((prev) => prev.filter((m) => m.id !== idUsuario));
         setInput(pregunta);
-        aplicarError(r.status, r.data.message || "No se pudo procesar la pregunta.");
+        aplicarError(r.status, r.data.message || "No se pudo procesar la pregunta.", r.data.error);
       }
     } catch (err: any) {
       setMensajes((prev) => prev.filter((m) => m.id !== idUsuario));
@@ -301,7 +305,9 @@ export default function AsistentePromptIA({
               <p className="text-sm text-white/75">
                 {enviando
                   ? `Hola, soy tu asistente jurídico. Estoy ejecutando el prompt «${promptTitulo}»...`
-                  : "Hola, soy tu asistente jurídico. No pude ejecutar el prompt; puedes reintentarlo o escribirme una pregunta."}
+                  : error
+                    ? "Hola, soy tu asistente jurídico."
+                    : "Hola, soy tu asistente jurídico. ¿En qué puedo ayudarte?"}
               </p>
               {enviando && (
                 <div className="mt-4">
@@ -401,7 +407,7 @@ export default function AsistentePromptIA({
                     Iniciar sesión
                   </Link>
                 )}
-                {!hayConversacion && !errorAuth && !errorLimite && (
+                {!hayConversacion && !errorAuth && !errorLimite && !errorSaldo && (
                   <button
                     type="button"
                     onClick={() => void reintentarInicial()}

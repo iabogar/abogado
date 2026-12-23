@@ -156,7 +156,12 @@ function PromptDetalleContent() {
           </div>
 
           {/* Asistente IA: ejecuta el prompt diligenciado con Claude */}
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-white/50">
+              {camposCompletos
+                ? "¿Quieres ejecutarlo ahora con Claude? Cada mensaje consume 1 consulta IA."
+                : "Completa los campos obligatorios (*) para generar el prompt y ejecutarlo con IA"}
+            </p>
             <button
               type="button"
               onClick={abrirAsistente}
@@ -166,34 +171,19 @@ function PromptDetalleContent() {
                   ? "Abrir el Asistente Jurídico IA"
                   : "Completa los campos obligatorios para ejecutar el prompt con IA"
               }
-              className="btn-asistente-ia group flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left sm:px-5"
+              className="btn-asistente-ia inline-flex flex-shrink-0 items-center gap-2 rounded-xl px-3 py-2"
             >
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#07182B]/30 bg-[#07182B] p-1 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6),0_1px_0_rgba(255,255,255,0.35)]">
+              <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#07182B]/30 bg-[#07182B] p-0.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
                 <Image
                   src="/logo-iabogados.png"
-                  alt="Logo de IAbogados"
-                  width={38}
-                  height={38}
+                  alt=""
+                  width={22}
+                  height={22}
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-[#07182B] sm:text-base">
-                  Ejecutar con el Asistente Jurídico IA
-                </span>
-                <span className="block text-[11px] font-medium leading-snug text-[#07182B]/80 sm:text-xs">
-                  Claude ejecuta este prompt y resuelve tus dudas sin salir de la página
-                </span>
-              </span>
-              <span aria-hidden="true" className="flex-shrink-0 text-lg font-bold text-[#07182B]">
-                →
-              </span>
+              <span className="text-xs font-bold text-[#07182B]">Asistente IA</span>
             </button>
-            <p className="mt-2 text-center text-xs text-white/50">
-              {camposCompletos
-                ? "Conectado a Claude · cada mensaje consume 1 consulta IA de tu plan"
-                : "Completa los campos obligatorios (*) para generar el prompt y ejecutarlo con IA"}
-            </p>
           </div>
 
           {/* Botón ver/ocultar prompt */}

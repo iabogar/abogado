@@ -547,6 +547,67 @@ async function main() {
     "api prompts IA: respeta el límite de consultas IA del plan"
   );
 
+  // Saldo de Anthropic agotado: mensaje claro para el abogado, sin consumir su cuota
+  const { errorIA, esErrorSaldoIA, MENSAJE_SALDO_IA_AGOTADO } = await import("../src/lib/anthropic");
+  const errorSaldo = Object.assign(
+    new Error(
+      '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."}}'
+    ),
+    { status: 400 }
+  );
+  const traducidoSaldo = errorIA(errorSaldo);
+  ok(
+    esErrorSaldoIA(errorSaldo) &&
+      traducidoSaldo.status === 402 &&
+      traducidoSaldo.codigo === "SALDO_IA_AGOTADO" &&
+      traducidoSaldo.message === MENSAJE_SALDO_IA_AGOTADO &&
+      traducidoSaldo.message.startsWith("El saldo de la IA se agotó. Avisa al administrador"),
+    "ia: detecta el saldo agotado de Anthropic y devuelve el mensaje para el abogado"
+  );
+  ok(
+    errorIA({ status: 400, message: "invalid request" }).codigo === undefined,
+    "ia: un 400 distinto del saldo sigue usando el mensaje genérico"
+  );
+
+  await db.execute({
+    sql: "UPDATE abogados SET consultas_ia_usadas = 0 WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  __usarClienteDePrueba({
+    messages: {
+      create: async () => {
+        throw errorSaldo;
+      },
+    },
+  });
+  const rSaldo = await (async () => {
+    const consoleErrorOriginal = console.error;
+    console.error = () => {};
+    try {
+      return await llamarAsistente({
+        promptId: "prompt-test-asistente",
+        valores: { hecho: "despido injusto" },
+      });
+    } finally {
+      console.error = consoleErrorOriginal;
+    }
+  })();
+  const dSaldo = await rSaldo.json();
+  ok(
+    rSaldo.status === 402 &&
+      dSaldo.error === "SALDO_IA_AGOTADO" &&
+      dSaldo.message === MENSAJE_SALDO_IA_AGOTADO,
+    "api prompts IA: informa el saldo agotado con el mensaje acordado"
+  );
+  const usoSaldo = await db.execute({
+    sql: "SELECT consultas_ia_usadas FROM abogados WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  ok(
+    Number(usoSaldo.rows[0].consultas_ia_usadas) === 0,
+    "api prompts IA: no descuenta consultas del plan cuando falla el saldo de Anthropic"
+  );
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });
