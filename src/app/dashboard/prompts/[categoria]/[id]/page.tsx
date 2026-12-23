@@ -3,7 +3,9 @@
 import { useState, useEffect, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import CampoDictable from "@/components/CampoDictable";
+import AsistentePromptIA from "@/components/AsistentePromptIA";
 import { obtenerCategoriaPrompt } from "@/lib/prompts/categorias";
 import { generarPromptConValores } from "@/lib/prompts/plantilla";
 
@@ -28,6 +30,8 @@ function PromptDetalleContent() {
   const [mostrarPrompt, setMostrarPrompt] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const [valoresAsistente, setValoresAsistente] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let activo = true;
@@ -59,6 +63,12 @@ function PromptDetalleContent() {
   const camposCompletos = prompt
     ? prompt.campos.filter((c) => c.obligatorio).every((c) => valores[c.key]?.trim())
     : false;
+
+  const abrirAsistente = () => {
+    if (!camposCompletos) return;
+    setValoresAsistente({ ...valores });
+    setAsistenteAbierto(true);
+  };
 
   const handleCopiar = async () => {
     try {
@@ -145,11 +155,52 @@ function PromptDetalleContent() {
             ))}
           </div>
 
+          {/* Asistente IA: ejecuta el prompt diligenciado con Claude */}
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={abrirAsistente}
+              disabled={!camposCompletos}
+              title={
+                camposCompletos
+                  ? "Abrir el Asistente Jurídico IA"
+                  : "Completa los campos obligatorios para ejecutar el prompt con IA"
+              }
+              className="btn-asistente-ia group flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left sm:px-5"
+            >
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#07182B]/30 bg-[#07182B] p-1 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6),0_1px_0_rgba(255,255,255,0.35)]">
+                <Image
+                  src="/logo-iabogados.png"
+                  alt="Logo de IAbogados"
+                  width={38}
+                  height={38}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#07182B] sm:text-base">
+                  Ejecutar con el Asistente Jurídico IA
+                </span>
+                <span className="block text-[11px] font-medium leading-snug text-[#07182B]/80 sm:text-xs">
+                  Claude ejecuta este prompt y resuelve tus dudas sin salir de la página
+                </span>
+              </span>
+              <span aria-hidden="true" className="flex-shrink-0 text-lg font-bold text-[#07182B]">
+                →
+              </span>
+            </button>
+            <p className="mt-2 text-center text-xs text-white/50">
+              {camposCompletos
+                ? "Conectado a Claude · cada mensaje consume 1 consulta IA de tu plan"
+                : "Completa los campos obligatorios (*) para generar el prompt y ejecutarlo con IA"}
+            </p>
+          </div>
+
           {/* Botón ver/ocultar prompt */}
           <button
             onClick={() => setMostrarPrompt(!mostrarPrompt)}
             disabled={!camposCompletos}
-            className="w-full mt-8 px-5 py-3 rounded-xl font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:scale-[1.01]"
+            className="w-full mt-4 px-5 py-3 rounded-xl font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:scale-[1.01]"
             style={{
               background: "rgba(255,255,255,0.04)",
               border: "1px solid rgba(218,165,32,0.4)",
@@ -158,12 +209,6 @@ function PromptDetalleContent() {
           >
             {mostrarPrompt ? "🙈 Ocultar prompt completo" : "👁️ Ver el prompt completo antes de copiar"}
           </button>
-
-          {!camposCompletos && (
-            <p className="text-center text-xs text-white/50 mt-2">
-              Completa los campos obligatorios (*) para generar el prompt
-            </p>
-          )}
 
           {mostrarPrompt && (
             <div className="mt-4 rounded-2xl backdrop-blur-xl overflow-hidden" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.15)" }}>
@@ -192,10 +237,20 @@ function PromptDetalleContent() {
           )}
 
           <p className="text-center text-xs text-white/40 mt-8">
-            Después pégalo en ChatGPT, Claude, Gemini o tu IA de preferencia.
+            También puedes copiarlo y usarlo en ChatGPT, Gemini o tu IA de preferencia.
           </p>
         </div>
       </div>
+
+      {asistenteAbierto && (
+        <AsistentePromptIA
+          abierto={asistenteAbierto}
+          onClose={() => setAsistenteAbierto(false)}
+          promptId={prompt.id}
+          promptTitulo={prompt.titulo}
+          valores={valoresAsistente}
+        />
+      )}
     </main>
   );
 }

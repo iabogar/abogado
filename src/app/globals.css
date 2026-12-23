@@ -34,3 +34,47 @@
     font-family: var(--font-serif);
   }
 }
+
+/* Botón del Asistente IA: relieve 3D y efecto de hendidura al presionar */
+.btn-asistente-ia {
+  background: linear-gradient(180deg, #ffe066 0%, #daa520 48%, #b8860b 100%);
+  box-shadow:
+    0 6px 0 #7a5c10,
+    0 10px 22px rgba(218, 165, 32, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+  transform: translateY(0);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 160ms ease;
+  will-change: transform;
+}
+
+.btn-asistente-ia:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    0 7px 0 #7a5c10,
+    0 12px 26px rgba(218, 165, 32, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.btn-asistente-ia:active:not(:disabled) {
+  transform: translateY(6px);
+  filter: brightness(0.93);
+  box-shadow:
+    inset 0 6px 12px rgba(0, 0, 0, 0.55),
+    inset 0 2px 3px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.22),
+    0 0 0 rgba(0, 0, 0, 0);
+}
+
+.btn-asistente-ia:focus-visible {
+  outline: 2px solid #ffe066;
+  outline-offset: 3px;
+}
+
+.btn-asistente-ia:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.25) brightness(0.85);
+  cursor: not-allowed;
+}

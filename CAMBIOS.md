@@ -1,3 +1,15 @@
+# Cambios de la versión 0.3.0 (diciembre de 2026)
+
+## Asistente Jurídico IA en los prompts
+- **Botón con logo y efecto 3D**: en el detalle de cada prompt aparece el botón «Ejecutar con el Asistente Jurídico IA», con el logo de IAbogados y relieve 3D que se hunde (efecto de hendidura) al presionarlo.
+- **Modal Asistente Jurídico IA**: cabecera con logo, nombre, subtítulo y botón de cierre; explicación de para qué sirve; saludo con la mascota de IAbogados; preguntas sugeridas; campo de texto con envío por `Enter` y nueva línea con `Shift+Enter`.
+- **Ejecución real del prompt con Claude**: al abrir el modal se ejecuta el prompt diligenciado (el servidor lo reconstruye desde la base con los valores del formulario) mediante el agente jurídico existente, que consulta normas y jurisprudencia y verifica las citas. Las preguntas posteriores son de seguimiento, sin salir de la página.
+- **Seguridad, planes y auditoría**: nueva ruta `POST /api/v1/ia/prompts` con sesión obligatoria, validación de campos obligatorios y tamaños, límite de consultas IA del plan, registro en `consultas_ia` (tipo `prompt`) y claves de Anthropic solo en el servidor.
+- **Pruebas**: helpers del asistente y pruebas de la ruta con Claude simulado (ejecución, seguimiento, validaciones, límite y auditoría).
+- **Versión 0.3.0**: instalador de Windows (`IAbogados-Setup-0.3.0.exe`) y APK Android (`IAbogados-Android-0.3.0.apk`, versionCode 6).
+
+---
+
 # Cambios de la versión 0.2.3 (diciembre de 2026)
 
 ## Consulta con IAbogados: catálogo completo en español

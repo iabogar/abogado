@@ -364,6 +364,189 @@ async function main() {
     "prompts: 15 áreas válidas y búsqueda sin tildes"
   );
 
+  // Asistente IA de Prompts: helpers, ejecución con Claude simulado, límites y auditoría
+  const { construirPromptFinal, construirMensajesPrompt, normalizarHistorial } = await import(
+    "../src/lib/prompts/asistente"
+  );
+  const promptAsistente = {
+    titulo: "Escrito de prueba",
+    prompt_base: "Redacta un escrito sobre {{hecho}}. Plazo: {{plazo}}.",
+    campos: [
+      { key: "hecho", label: "Hecho", obligatorio: true },
+      { key: "plazo", label: "Plazo", obligatorio: false },
+    ],
+  };
+  const sinHecho = construirPromptFinal(promptAsistente, { hecho: "  " });
+  ok(
+    !sinHecho.ok && sinHecho.message.includes("Hecho"),
+    "asistente prompts: exige campos obligatorios en el servidor"
+  );
+  const armado = construirPromptFinal(promptAsistente, { hecho: "despido injusto" });
+  ok(
+    armado.ok && armado.promptFinal === `Redacta un escrito sobre despido injusto. Plazo: ${TEXTO_CAMPO_OPCIONAL_VACIO}.`,
+    "asistente prompts: arma el prompt final con los valores diligenciados"
+  );
+  const promptFinalPrueba = armado.ok ? armado.promptFinal : "";
+  const mensajesIniciales = construirMensajesPrompt(promptFinalPrueba);
+  ok(
+    mensajesIniciales.length === 1 &&
+      mensajesIniciales[0].role === "user" &&
+      mensajesIniciales[0].content.includes("<prompt>") &&
+      mensajesIniciales[0].content.includes("Redacta un escrito sobre despido injusto"),
+    "asistente prompts: el primer turno ordena ejecutar el prompt final"
+  );
+  const mensajesSeguimiento = construirMensajesPrompt(
+    promptFinalPrueba,
+    [
+      { rol: "assistant", contenido: "Respuesta inicial" },
+      { rol: "user", contenido: "Pregunta anterior" },
+      { rol: "assistant", contenido: "Respuesta anterior" },
+    ],
+    "¿Qué pruebas faltan?"
+  );
+  ok(
+    mensajesSeguimiento.length === 5 &&
+      mensajesSeguimiento[1].role === "assistant" &&
+      mensajesSeguimiento[mensajesSeguimiento.length - 1].content === "¿Qué pruebas faltan?",
+    "asistente prompts: conserva historial alternado y agrega la pregunta de seguimiento"
+  );
+  const fusion = construirMensajesPrompt("Prompt X", [{ rol: "user", contenido: "Seguido" }], "Otra");
+  ok(
+    fusion.length === 1 && fusion[0].content.includes("Seguido") && fusion[0].content.includes("Otra"),
+    "asistente prompts: fusiona turnos consecutivos del mismo rol"
+  );
+  ok(
+    normalizarHistorial([
+      { rol: "system", contenido: "x" },
+      { rol: "assistant", contenido: "ok" },
+    ]).length === 1,
+    "asistente prompts: descarta roles inválidos del historial"
+  );
+
+  process.env.JWT_SECRET =
+    process.env.JWT_SECRET || "secreto-de-pruebas-con-mas-de-32-caracteres-123";
+  await db.execute({
+    sql: `INSERT INTO abogados (id, email, password, nombre, plan_id, consultas_ia_usadas, periodo_inicio)
+          VALUES (?, ?, ?, ?, 'free', 0, datetime('now'))`,
+    args: ["ab-test-asistente", "asistente@example.com", "hash", "Abogado Prueba"],
+  });
+  await db.execute({
+    sql: `INSERT INTO prompts (id, categoria, titulo, descripcion, campos, prompt_base, activo)
+          VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    args: [
+      "prompt-test-asistente",
+      "laboral",
+      "Escrito de prueba",
+      "Prueba",
+      JSON.stringify(promptAsistente.campos),
+      promptAsistente.prompt_base,
+    ],
+  });
+
+  let ultimaLlamada: any = null;
+  __usarClienteDePrueba({
+    messages: {
+      create: async (params: any) => {
+        ultimaLlamada = params;
+        return {
+          stop_reason: "end_turn",
+          usage: { input_tokens: 10, output_tokens: 5 },
+          content: [{ type: "text", text: "Resultado del asistente de prueba." }],
+        };
+      },
+    },
+  });
+  const { generateToken } = await import("../src/lib/auth");
+  const { POST: ejecutarPromptIA } = await import("../src/app/api/v1/ia/prompts/route");
+  const tokenPrueba = generateToken("ab-test-asistente", "asistente@example.com");
+  const llamarAsistente = async (body: any, token: string | null = tokenPrueba) =>
+    ejecutarPromptIA(
+      new Request("http://localhost/api/v1/ia/prompts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      }) as any
+    );
+
+  const r1 = await llamarAsistente({
+    promptId: "prompt-test-asistente",
+    valores: { hecho: "despido injusto" },
+  });
+  const d1 = await r1.json();
+  ok(
+    r1.status === 200 &&
+      d1.success === true &&
+      String(d1.respuesta || "").startsWith("Resultado del asistente de prueba.") &&
+      String(d1.respuesta || "").includes("Verificación automática de citas"),
+    "api prompts IA: ejecuta el prompt y devuelve la respuesta de Claude"
+  );
+  ok(
+    Boolean(ultimaLlamada?.messages?.[0]?.content?.includes("Redacta un escrito sobre despido injusto")),
+    "api prompts IA: envía el prompt final reconstruido desde la base"
+  );
+
+  const r2 = await llamarAsistente({
+    promptId: "prompt-test-asistente",
+    valores: { hecho: "despido injusto" },
+    pregunta: "¿Qué pruebas faltan?",
+    historial: [{ rol: "assistant", contenido: "Resultado del asistente de prueba." }],
+  });
+  const d2 = await r2.json();
+  ok(r2.status === 200 && d2.success === true, "api prompts IA: responde preguntas de seguimiento");
+  const msgs2 = ultimaLlamada?.messages || [];
+  ok(
+    msgs2.length === 3 &&
+      msgs2[1].role === "assistant" &&
+      msgs2[2].role === "user" &&
+      msgs2[2].content === "¿Qué pruebas faltan?",
+    "api prompts IA: mantiene el prompt ejecutado y el historial en el seguimiento"
+  );
+
+  const rSinCampos = await llamarAsistente({ promptId: "prompt-test-asistente", valores: {} });
+  ok(rSinCampos.status === 400, "api prompts IA: rechaza el prompt si faltan campos obligatorios");
+  const rSinAuth = await llamarAsistente(
+    { promptId: "prompt-test-asistente", valores: { hecho: "x" } },
+    null
+  );
+  ok(rSinAuth.status === 401, "api prompts IA: exige sesión");
+  const rNoExiste = await llamarAsistente({ promptId: "no-existe", valores: { hecho: "x" } });
+  ok(rNoExiste.status === 404, "api prompts IA: rechaza prompts inexistentes");
+
+  const uso = await db.execute({
+    sql: "SELECT consultas_ia_usadas FROM abogados WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  ok(
+    Number(uso.rows[0].consultas_ia_usadas) === 2,
+    "api prompts IA: cada ejecución consume 1 consulta IA"
+  );
+  const auditoria = await db.execute({
+    sql: "SELECT tipo, expediente_id FROM consultas_ia WHERE abogado_id = ? ORDER BY id",
+    args: ["ab-test-asistente"],
+  });
+  ok(
+    auditoria.rows.length === 2 &&
+      auditoria.rows.every((f: any) => f.tipo === "prompt" && f.expediente_id === null),
+    "api prompts IA: registra auditoría con tipo prompt y sin expediente"
+  );
+
+  await db.execute({
+    sql: "UPDATE abogados SET consultas_ia_usadas = 5 WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  const rLimite = await llamarAsistente({
+    promptId: "prompt-test-asistente",
+    valores: { hecho: "despido injusto" },
+  });
+  const dLimite = await rLimite.json();
+  ok(
+    rLimite.status === 429 && dLimite.error === "LIMIT_EXCEEDED",
+    "api prompts IA: respeta el límite de consultas IA del plan"
+  );
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });
