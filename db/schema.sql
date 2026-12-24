@@ -114,7 +114,9 @@ CREATE TABLE IF NOT EXISTS expedientes (
   area        TEXT DEFAULT '',          -- laboral | administrativo | civil | constitucional ...
   estado      TEXT NOT NULL DEFAULT 'activo',
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  cedula_cliente TEXT DEFAULT '',       -- cédula del cliente (opcional)
+  consentimiento_fecha TEXT DEFAULT ''  -- fecha en que el cliente autorizó consultar sus procesos
 );
 CREATE INDEX IF NOT EXISTS idx_expedientes_abogado ON expedientes(abogado_id);
 
@@ -321,3 +323,38 @@ CREATE TABLE IF NOT EXISTS glosario_expediente (
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_glosario_expediente ON glosario_expediente(expediente_id);
+
+-- Gestión de Casos: atención inicial (consulta y aceptación) y cierre de expedientes.
+CREATE TABLE IF NOT EXISTS atenciones_iniciales (
+  id                TEXT PRIMARY KEY,
+  abogado_id        TEXT NOT NULL REFERENCES abogados(id) ON DELETE CASCADE,
+  cliente           TEXT NOT NULL,
+  cedula            TEXT DEFAULT '',
+  telefono          TEXT DEFAULT '',
+  email             TEXT DEFAULT '',
+  materia           TEXT DEFAULT '',
+  asunto            TEXT NOT NULL,
+  hechos            TEXT DEFAULT '',
+  conflicto_interes INTEGER NOT NULL DEFAULT 0,
+  detalle_conflicto TEXT DEFAULT '',
+  revision_terminos TEXT DEFAULT '',
+  honorarios        TEXT DEFAULT '',
+  decision          TEXT NOT NULL DEFAULT 'pendiente',
+  motivo_decision   TEXT DEFAULT '',
+  expediente_id     TEXT DEFAULT '',
+  numero_expediente TEXT DEFAULT '',
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_atenciones_iniciales_abogado ON atenciones_iniciales(abogado_id, created_at);
+
+CREATE TABLE IF NOT EXISTS expedientes_cierres (
+  expediente_id TEXT PRIMARY KEY REFERENCES expedientes(id) ON DELETE CASCADE,
+  abogado_id    TEXT NOT NULL REFERENCES abogados(id) ON DELETE CASCADE,
+  fecha_cierre  TEXT NOT NULL,
+  resultado     TEXT NOT NULL,
+  observaciones TEXT DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_expedientes_cierres_abogado ON expedientes_cierres(abogado_id);

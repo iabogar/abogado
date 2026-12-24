@@ -27,32 +27,62 @@ interface NavItem {
   color?: string;
 }
 
-// Ciclo de atención inmediata: atención completa de una consulta (sin expediente
-// creado). En el código estas páginas se identifican como las 5 fases
-// (Fase 1: Investigación … Fase 5: Presentación). El ciclo equivalente dentro
-// de un expediente ya creado vive en /dashboard/expediente/[id] y no se toca aquí.
-interface FaseCiclo {
+// Ciclo de atención: recorrido completo de un caso, desde la consulta hasta el
+// cierre. Las cinco fases originales (Fase 1: Investigación … Fase 5:
+// Presentación) conservan sus páginas y su numeración; Atención inicial abre el
+// ciclo y Seguimiento y cierre lo cierra. Dentro de Investigación se anida
+// «Consulta con IAbogados» (Croma), tal como se definió en la estructura.
+// El ciclo equivalente dentro de un expediente ya creado vive en
+// /dashboard/expediente/[id] y no se toca aquí.
+interface PasoCiclo {
   id: string;
   label: string;
   href: string;
+  title: string;
+  hijos?: { id: string; label: string; href: string; title: string }[];
 }
 
-const FASES_CICLO: FaseCiclo[] = [
-  { id: "investigacion", label: "Investigación", href: "/dashboard/investigacion" },
-  { id: "analisis", label: "Análisis", href: "/dashboard/analisis" },
-  { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion" },
-  { id: "revision", label: "Revisión", href: "/dashboard/revision" },
-  { id: "presentacion", label: "Presentación", href: "/dashboard/presentacion" },
+const PASOS_CICLO: PasoCiclo[] = [
+  {
+    id: "atencion-inicial",
+    label: "Atención inicial",
+    href: "/dashboard/atencion-inicial",
+    title: "Atención inicial: consulta y aceptación del caso",
+  },
+  {
+    id: "investigacion",
+    label: "Investigación",
+    href: "/dashboard/investigacion",
+    title: "Fase 1: Investigación",
+    hijos: [
+      {
+        id: "consulta-iabogados",
+        label: "Consulta con IAbogados",
+        href: "/dashboard/croma",
+        title: "Consulta con IAbogados: normas, jurisprudencia y doctrina",
+      },
+    ],
+  },
+  { id: "analisis", label: "Análisis", href: "/dashboard/analisis", title: "Fase 2: Análisis" },
+  { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion", title: "Fase 3: Redacción" },
+  { id: "revision", label: "Revisión", href: "/dashboard/revision", title: "Fase 4: Revisión" },
+  { id: "presentacion", label: "Presentación", href: "/dashboard/presentacion", title: "Fase 5: Presentación" },
+  {
+    id: "seguimiento-cierre",
+    label: "Seguimiento y cierre",
+    href: "/dashboard/seguimiento-cierre",
+    title: "Seguimiento y cierre: monitoreo judicial y cierre del caso",
+  },
 ];
 
 const GRUPO_CASOS_ID = "gestion-casos";
 
 // Elementos principales del índice. "Gestión de Casos" es un grupo desplegable
-// que contiene Expedientes y el Ciclo de atención con sus 5 fases.
+// que contiene Expedientes y el Ciclo de atención (7 pasos, con «Consulta con
+// IAbogados» anidada en Investigación).
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { id: GRUPO_CASOS_ID, label: "Gestión de Casos", href: "/dashboard", icon: Briefcase },
-  { id: "croma", label: "Consulta con IAbogados", href: "/dashboard/croma", icon: Globe },
   { id: "marketing", label: "Marketing", href: "/dashboard/marketing", icon: Megaphone },
   { id: "plantillas", label: "Plantillas", href: "/dashboard/plantillas", icon: FileText },
   { id: "prompts", label: "Prompts", href: "/dashboard/prompts", icon: Sparkles },
@@ -171,15 +201,20 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
     href === "/dashboard"
       ? pathname === "/dashboard"
       : pathname === href || pathname.startsWith(`${href}/`);
-  const faseActiva = FASES_CICLO.find((fase) => esActivo(fase.href));
+  const pasoActivo = PASOS_CICLO.find((paso) => esActivo(paso.href));
+  const hijoActivo = PASOS_CICLO.flatMap((paso) => paso.hijos || []).find((hijo) => esActivo(hijo.href));
+  const cicloActivo = Boolean(pasoActivo || hijoActivo);
   const expedientesActivo = pathname.startsWith("/dashboard/expediente");
-  const grupoCasosActivo = expedientesActivo || Boolean(faseActiva);
+  const grupoCasosActivo = expedientesActivo || cicloActivo;
   const itemPrincipalActivo = NAV_ITEMS.find((item) =>
     esGrupoCasos(item) ? grupoCasosActivo : esActivo(item.href)
   );
+  const etiquetaCicloActiva = hijoActivo?.label || pasoActivo?.label;
   const etiquetaActiva =
-    faseActiva?.label || (expedientesActivo ? "Expedientes" : itemPrincipalActivo?.label || "IAbogados");
-  const etiquetaTooltipCasos = faseActiva ? `Gestión de Casos · ${faseActiva.label}` : "Gestión de Casos";
+    etiquetaCicloActiva || (expedientesActivo ? "Expedientes" : itemPrincipalActivo?.label || "IAbogados");
+  const etiquetaTooltipCasos = etiquetaCicloActiva
+    ? `Gestión de Casos · ${etiquetaCicloActiva}`
+    : "Gestión de Casos";
   const grupoCasosAbierto = grupoCerradoEn !== pathname;
   const cicloAbierto = cicloCerradoEn !== pathname;
 
@@ -411,8 +446,8 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                               onClick={alternarCiclo}
                               aria-expanded={cicloAbierto}
                               aria-controls="indice-ciclo-atencion"
-                              title="Ciclo de atención: 5 fases para atender una consulta"
-                              className={`${styles.subToggle} ${faseActiva ? styles.subToggleActive : ""}`}
+                              title="Ciclo de atención: 7 pasos, de la atención inicial al seguimiento y cierre"
+                              className={`${styles.subToggle} ${cicloActivo ? styles.subToggleActive : ""}`}
                             >
                               <span className={styles.subToggleTitle}>
                                 <Workflow className={styles.subToggleIcon} strokeWidth={2.2} aria-hidden="true" />
@@ -426,20 +461,37 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
                             {cicloAbierto && (
                               <div id="indice-ciclo-atencion" className={styles.cicloPanel}>
-                                {FASES_CICLO.map((fase, paso) => {
-                                  const activo = esActivo(fase.href);
+                                {PASOS_CICLO.map((paso, numero) => {
+                                  const activo = esActivo(paso.href);
                                   return (
-                                    <Link
-                                      key={fase.id}
-                                      href={fase.href}
-                                      onClick={() => setIndiceActivo(idx)}
-                                      aria-current={activo ? "page" : undefined}
-                                      title={`Fase ${paso + 1}: ${fase.label}`}
-                                      className={`${styles.stepItem} ${activo ? styles.stepItemActive : ""}`}
-                                    >
-                                      <span className={styles.stepNum}>{paso + 1}</span>
-                                      <span className={styles.stepLabel}>{fase.label}</span>
-                                    </Link>
+                                    <div key={paso.id} className={styles.stepBlock} data-paso={paso.id}>
+                                      <Link
+                                        href={paso.href}
+                                        onClick={() => setIndiceActivo(idx)}
+                                        aria-current={activo ? "page" : undefined}
+                                        title={paso.title}
+                                        className={`${styles.stepItem} ${activo ? styles.stepItemActive : ""}`}
+                                      >
+                                        <span className={styles.stepNum}>{numero + 1}</span>
+                                        <span className={styles.stepLabel}>{paso.label}</span>
+                                      </Link>
+                                      {paso.hijos?.map((hijo) => {
+                                        const hijoEstaActivo = esActivo(hijo.href);
+                                        return (
+                                          <Link
+                                            key={hijo.id}
+                                            href={hijo.href}
+                                            onClick={() => setIndiceActivo(idx)}
+                                            aria-current={hijoEstaActivo ? "page" : undefined}
+                                            title={hijo.title}
+                                            className={`${styles.stepChild} ${hijoEstaActivo ? styles.stepChildActive : ""}`}
+                                          >
+                                            <Globe className={styles.stepChildIcon} strokeWidth={2.2} aria-hidden="true" />
+                                            <span className={styles.stepChildLabel}>{hijo.label}</span>
+                                          </Link>
+                                        );
+                                      })}
+                                    </div>
                                   );
                                 })}
                               </div>
@@ -464,9 +516,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                     <span className={styles.navIcon}>
                       <Icono className="w-[16px] h-[16px]" strokeWidth={2.1} />
                     </span>
-                    <span className={`${styles.navLabel} ${item.id === "croma" ? styles.navLabelCompact : ""}`}>
-                      {item.label}
-                    </span>
+                    <span className={styles.navLabel}>{item.label}</span>
                     {item.badge ? <span className={styles.navBadge}>{item.badge}</span> : null}
                   </Link>
                 );

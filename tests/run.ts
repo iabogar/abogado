@@ -608,6 +608,199 @@ async function main() {
     "api prompts IA: no descuenta consultas del plan cuando falla el saldo de Anthropic"
   );
 
+  // Gestión de Casos: atención inicial (consulta y aceptación) y cierre de expedientes
+  const { GET: listarAtenciones, POST: crearAtencion } = await import(
+    "../src/app/api/v1/atenciones-iniciales/route"
+  );
+  const { PATCH: actualizarAtencion } = await import("../src/app/api/v1/atenciones-iniciales/[id]/route");
+  const { GET: listarCierres, POST: crearCierre, DELETE: reabrirCaso } = await import(
+    "../src/app/api/v1/cierres/route"
+  );
+  const { POST: crearExpediente } = await import("../src/app/api/v1/expedientes/route");
+
+  const authHeaders = (token = tokenPrueba) => ({
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  });
+  const crearAtencionApi = (body: any, token = tokenPrueba) =>
+    crearAtencion(
+      new Request("http://localhost/api/v1/atenciones-iniciales", {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify(body),
+      }) as any
+    );
+  const actualizarAtencionApi = (id: string, body: any, token = tokenPrueba) =>
+    actualizarAtencion(
+      new Request(`http://localhost/api/v1/atenciones-iniciales/${id}`, {
+        method: "PATCH",
+        headers: authHeaders(token),
+        body: JSON.stringify(body),
+      }) as any,
+      { params: Promise.resolve({ id }) }
+    );
+
+  const rAtencion = await crearAtencionApi({
+    cliente: "  Ana Pérez  ",
+    cedula: "12345678",
+    materia: "laboral",
+    asunto: "Despido sin justa causa",
+    hechos: "Relato de prueba",
+  });
+  const dAtencion = await rAtencion.json();
+  const atencionId = String(dAtencion.atencion?.id || "");
+  ok(
+    rAtencion.status === 201 &&
+      dAtencion.atencion?.decision === "pendiente" &&
+      dAtencion.atencion?.cliente === "Ana Pérez" &&
+      !!atencionId,
+    "api atención inicial: registra la consulta como pendiente"
+  );
+
+  const rAtencionMala = await crearAtencionApi({
+    cliente: "Ana Pérez",
+    cedula: "12",
+    asunto: "Despido sin justa causa",
+  });
+  ok(rAtencionMala.status === 400, "api atención inicial: valida la cédula");
+
+  const rSinExpediente = await actualizarAtencionApi(atencionId, { decision: "aceptada" });
+  ok(
+    rSinExpediente.status === 400 && (await rSinExpediente.json()).error === "SIN_EXPEDIENTE",
+    "api atención inicial: no acepta el caso sin expediente"
+  );
+
+  const rExpediente = await crearExpediente(
+    new Request("http://localhost/api/v1/expedientes", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        numero: "EXP-TEST-001",
+        cliente: "Ana Pérez",
+        asunto: "Despido sin justa causa",
+      }),
+    }) as any
+  );
+  const dExpediente = await rExpediente.json();
+  const expedienteId = String(dExpediente.expediente?.id || "");
+  ok(rExpediente.ok && !!expedienteId, "api expedientes: crea el expediente de prueba");
+
+  const rAceptar = await actualizarAtencionApi(atencionId, {
+    decision: "aceptada",
+    expediente_id: expedienteId,
+  });
+  const dAceptar = await rAceptar.json();
+  ok(
+    rAceptar.status === 200 &&
+      dAceptar.atencion?.decision === "aceptada" &&
+      dAceptar.atencion?.expediente_id === expedienteId &&
+      dAceptar.atencion?.numero_expediente === "EXP-TEST-001",
+    "api atención inicial: acepta el caso y lo vincula al expediente"
+  );
+
+  const rConflicto = await crearAtencionApi({
+    cliente: "Carlos Ruiz",
+    asunto: "Reclamación laboral",
+    conflicto_interes: true,
+    detalle_conflicto: "Cliente anterior con el mismo empleador",
+  });
+  const dConflicto = await rConflicto.json();
+  const rConflictoAceptar = await actualizarAtencionApi(String(dConflicto.atencion?.id || ""), {
+    decision: "aceptada",
+    expediente_id: expedienteId,
+  });
+  const dConflictoAceptar = await rConflictoAceptar.json();
+  ok(
+    rConflictoAceptar.status === 409 && dConflictoAceptar.error === "CONFLICTO_INTERES",
+    "api atención inicial: no acepta un caso con conflicto de interés"
+  );
+
+  const rAtencionOtro = await actualizarAtencionApi(
+    atencionId,
+    { decision: "rechazada", motivo_decision: "No corresponde" },
+    generateToken("ab-otro", "otro@example.com")
+  );
+  ok(rAtencionOtro.status === 404, "api atención inicial: cada abogado solo ve sus propias consultas");
+
+  const rListaAtenciones = await listarAtenciones(
+    new Request("http://localhost/api/v1/atenciones-iniciales", { headers: authHeaders() }) as any
+  );
+  const dListaAtenciones = await rListaAtenciones.json();
+  ok(
+    rListaAtenciones.ok && dListaAtenciones.atenciones?.length === 2,
+    "api atención inicial: lista las consultas del abogado"
+  );
+
+  const rCierre = await crearCierre(
+    new Request("http://localhost/api/v1/cierres", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        expediente_id: expedienteId,
+        fecha_cierre: "2026-12-20",
+        resultado: "conciliacion",
+        observaciones: "Acuerdo firmado",
+      }),
+    }) as any
+  );
+  const dCierre = await rCierre.json();
+  const expCerrado = await db.execute({
+    sql: "SELECT estado FROM expedientes WHERE id = ?",
+    args: [expedienteId],
+  });
+  ok(
+    rCierre.status === 200 &&
+      dCierre.cierre?.resultado === "conciliacion" &&
+      String(expCerrado.rows[0]?.estado) === "cerrado",
+    "api cierres: registra el cierre y marca el expediente como cerrado"
+  );
+
+  const rCierreMalo = await crearCierre(
+    new Request("http://localhost/api/v1/cierres", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        expediente_id: expedienteId,
+        fecha_cierre: "2026-02-31",
+        resultado: "conciliacion",
+      }),
+    }) as any
+  );
+  ok(rCierreMalo.status === 400, "api cierres: valida la fecha de cierre");
+
+  const rListaCierres = await listarCierres(
+    new Request("http://localhost/api/v1/cierres", { headers: authHeaders() }) as any
+  );
+  const dListaCierres = await rListaCierres.json();
+  ok(
+    rListaCierres.ok &&
+      dListaCierres.cierres?.some(
+        (c: any) => c.expediente_id === expedienteId && c.numero === "EXP-TEST-001"
+      ),
+    "api cierres: lista el cierre con los datos del expediente"
+  );
+
+  const rReabrir = await reabrirCaso(
+    new Request(`http://localhost/api/v1/cierres?expediente_id=${expedienteId}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    }) as any
+  );
+  const expReabierto = await db.execute({
+    sql: "SELECT estado FROM expedientes WHERE id = ?",
+    args: [expedienteId],
+  });
+  const cierreBorrado = await db.execute({
+    sql: "SELECT COUNT(*) AS c FROM expedientes_cierres WHERE expediente_id = ?",
+    args: [expedienteId],
+  });
+  ok(
+    rReabrir.status === 200 &&
+      String(expReabierto.rows[0]?.estado) === "activo" &&
+      Number(cierreBorrado.rows[0]?.c) === 0,
+    "api cierres: reabre el expediente y borra el registro de cierre"
+  );
+
   // En Windows el archivo puede seguir bloqueado: se ignora si no se puede borrar
   try {
     fs.rmSync(dbFile, { force: true });

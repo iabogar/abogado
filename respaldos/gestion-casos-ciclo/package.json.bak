@@ -1,0 +1,128 @@
+{
+  "name": "iabogados",
+  "version": "0.4.1",
+  "private": true,
+  "description": "IAbogados: plataforma jurídica todo en uno para abogados en Colombia",
+  "author": "IAbogados",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "desktop:prepare": "node scripts/preparar-escritorio.mjs",
+    "desktop:start": "node scripts/preparar-escritorio.mjs --sin-build && electron .",
+    "desktop:build": "node scripts/preparar-escritorio.mjs && electron-builder --win",
+    "desktop:build:rapido": "node scripts/preparar-escritorio.mjs --sin-build && electron-builder --win",
+    "android:build": "node scripts/compilar-android.mjs",
+    "db:init": "tsx scripts/db-init.ts",
+    "cargar:normas": "tsx scripts/cargar-normas.ts",
+    "cargar:sentencias": "tsx scripts/cargar-sentencias-cc.ts",
+    "importar:sentencias": "tsx scripts/importar-sentencias-csv.ts",
+    "codigos:beta": "tsx scripts/generar-codigos-beta.ts",
+    "croma:catalogo": "node scripts/actualizar-catalogo-croma.mjs",
+    "croma:traducir": "node scripts/traducir-catalogo-croma.mjs",
+    "prompts:importar": "node scripts/importar-prompts.mjs",
+    "estado:base": "tsx scripts/estado-base.ts",
+    "test": "tsx tests/run.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@libsql/client": "^0.18.0",
+    "@sentry/nextjs": "^11.25.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "bcryptjs": "^3.0.3",
+    "chart.js": "^4.6.2",
+    "docx": "^9.16.2",
+    "dotenv": "^18.0.10",
+    "file-saver": "^2.0.5",
+    "jsonwebtoken": "^9.0.3",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.88.0",
+    "mammoth": "^1.13.1",
+    "next": "16.4.6",
+    "nodemailer": "^10.6.8",
+    "react": "19.3.0",
+    "react-chartjs-2": "^6.0.0",
+    "react-dom": "19.3.0",
+    "unpdf": "^3.1.0",
+    "uuid": "^14.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/file-saver": "^2.0.7",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/uuid": "^10.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  },
+  "build": {
+    "appId": "co.iabogados.escritorio",
+    "productName": "IAbogados",
+    "copyright": "Copyright © 2026 IAbogados",
+    "directories": {
+      "output": "dist-escritorio",
+      "buildResources": "electron"
+    },
+    "files": [
+      "electron/main.cjs",
+      "electron/icon.png",
+      "electron/splash-logo.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop-build/app",
+        "to": "app"
+      },
+      {
+        "from": "desktop-build/node_modules",
+        "to": "app/node_modules"
+      },
+      {
+        "from": "desktop-build/env",
+        "to": "env"
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/icon.ico",
+      "artifactName": "IAbogados-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "IAbogados",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082"
+    }
+  }
+}

@@ -1,3 +1,16 @@
+# Cambios de la versión 0.4.2 (diciembre de 2026)
+
+## Gestión de Casos: Atención inicial y Seguimiento y cierre
+- **Atención inicial** (`/dashboard/atencion-inicial`): nueva página para la consulta y aceptación del caso. Registra cliente, cédula, contacto, materia, asunto, relato de los hechos, conflicto de interés, revisión de términos/prescripción y honorarios. Cada consulta queda pendiente y desde la misma tarjeta se puede **aceptar** (creando un expediente nuevo o vinculándola a uno existente) o **rechazar** con su motivo; también se puede volver a pendiente o eliminar solo el registro de la consulta. Si hay conflicto de interés, la aceptación se bloquea.
+- **Seguimiento y cierre** (`/dashboard/seguimiento-cierre`): nueva página con el monitoreo judicial del dashboard (resumen y «Consultar todos»), la lista de expedientes con filtros Todos/Activos/Cerrados, monitoreo judicial por expediente y las acciones de **cerrar el caso** (fecha, resultado y observaciones) y **reabrir caso**. El cierre marca el expediente como `cerrado` y deja de incluirlo en el monitoreo automático; al reabrirlo vuelve a `activo`.
+- **Ciclo de atención en el índice**: el subgrupo ahora muestra los 7 pasos de la estructura acordada: 1 Atención inicial, 2 Investigación (con «Consulta con IAbogados» anidada como hijo), 3 Análisis, 4 Redacción, 5 Revisión, 6 Presentación y 7 Seguimiento y cierre. «Consulta con IAbogados» dejó de ser un principal suelto y vive dentro de Investigación, tal como en la estructura; el resto de principales queda: Dashboard, Gestión de Casos, Marketing, Plantillas y Prompts. Las cinco páginas de fase originales no se modificaron.
+- **Datos y API**: nuevas tablas `atenciones_iniciales` y `expedientes_cierres` (migración idempotente `db/migracion/gestion-casos-atencion-cierre.sql`, aplicada a Turso con `scripts/migrar-gestion-casos.mjs`), rutas `/api/v1/atenciones-iniciales` (GET/POST), `/api/v1/atenciones-iniciales/[id]` (PATCH/DELETE) y `/api/v1/cierres` (GET/POST/DELETE). El esquema base (`db/schema.sql`) incluye también las columnas `cedula_cliente` y `consentimiento_fecha` de `expedientes` para coincidir con Turso.
+- **Pruebas**: 12 pruebas nuevas en `npm test` (atención inicial, aceptación con expediente, conflicto de interés, aislamiento por abogado, cierre, validación de fecha, listado y reapertura).
+- **Reversión**: respaldos en `respaldos/gestion-casos-ciclo/` y `scripts/revertir-gestion-casos-ciclo.mjs` (`--comprobar`, `--forzar`, `--tablas`); `git revert` como alternativa. Los instaladores Windows/Android no se regeneraron en esta versión.
+- **Verificación**: `tsc`, ESLint de los archivos tocados, `npm test`, `npm run build` y pruebas Playwright en localhost y en producción.
+
+---
+
 # Cambios de la versión 0.4.1 (diciembre de 2026)
 
 ## Índice: «Gestión de Casos» agrupa el ciclo de atención de consultas
