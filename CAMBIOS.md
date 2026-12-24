@@ -5,7 +5,7 @@
 - **Riel blanco**: botón para colapsar/expandir, accesos rápidos (Calculadoras, Glosario, Términos procesales), etiqueta vertical de la sección activa, ítems en píldoras que se funden con el riel al pasar el cursor o estar activos, tarjeta de plan con anillo de consumo de IA y botón «Upgrade», aviso de prueba y menú de cuenta flotante (Perfil, Configuración, Cerrar sesión).
 - **Modo colapsado**: orbes de vidrio con tooltips, indicador de sección activa, lupa que expande y enfoca el buscador y atajo `Ctrl+B` / `⌘B` para expandir o colapsar. El ancho inicial del índice pasa de 260 px a 290 px (78 px colapsado).
 - **Accesibilidad**: foco visible, etiquetas ARIA y respeto por `prefers-reduced-motion`.
-- **Versión 0.4.0**: cambio para la web (`https://abogado-eight.vercel.app`). Los instaladores de Windows y Android continúan en 0.3.1.
+- **Versión 0.4.0**: desplegada en la web (`https://abogado-eight.vercel.app`), con instalador de Windows (`IAbogados-Setup-0.4.0.exe`) y APK Android (`IAbogados-Android-0.4.0.apk`, versionCode 8).
 
 ---
 
