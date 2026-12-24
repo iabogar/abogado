@@ -1,0 +1,151 @@
+# Cambios de la versión 0.4.2 (diciembre de 2026)
+
+## Gestión de Casos: Atención inicial y Seguimiento y cierre
+- **Atención inicial** (`/dashboard/atencion-inicial`): nueva página para la consulta y aceptación del caso. Registra cliente, cédula, contacto, materia, asunto, relato de los hechos, conflicto de interés, revisión de términos/prescripción y honorarios. Cada consulta queda pendiente y desde la misma tarjeta se puede **aceptar** (creando un expediente nuevo o vinculándola a uno existente) o **rechazar** con su motivo; también se puede volver a pendiente o eliminar solo el registro de la consulta. Si hay conflicto de interés, la aceptación se bloquea.
+- **Seguimiento y cierre** (`/dashboard/seguimiento-cierre`): nueva página con el monitoreo judicial del dashboard (resumen y «Consultar todos»), la lista de expedientes con filtros Todos/Activos/Cerrados, monitoreo judicial por expediente y las acciones de **cerrar el caso** (fecha, resultado y observaciones) y **reabrir caso**. El cierre marca el expediente como `cerrado` y deja de incluirlo en el monitoreo automático; al reabrirlo vuelve a `activo`.
+- **Ciclo de atención en el índice**: el subgrupo ahora muestra los 7 pasos de la estructura acordada: 1 Atención inicial, 2 Investigación (con «Consulta con IAbogados» anidada como hijo), 3 Análisis, 4 Redacción, 5 Revisión, 6 Presentación y 7 Seguimiento y cierre. «Consulta con IAbogados» dejó de ser un principal suelto y vive dentro de Investigación, tal como en la estructura; el resto de principales queda: Dashboard, Gestión de Casos, Marketing, Plantillas y Prompts. Las cinco páginas de fase originales no se modificaron.
+- **Datos y API**: nuevas tablas `atenciones_iniciales` y `expedientes_cierres` (migración idempotente `db/migracion/gestion-casos-atencion-cierre.sql`, aplicada a Turso con `scripts/migrar-gestion-casos.mjs`), rutas `/api/v1/atenciones-iniciales` (GET/POST), `/api/v1/atenciones-iniciales/[id]` (PATCH/DELETE) y `/api/v1/cierres` (GET/POST/DELETE). El esquema base (`db/schema.sql`) incluye también las columnas `cedula_cliente` y `consentimiento_fecha` de `expedientes` para coincidir con Turso.
+- **Pruebas**: 12 pruebas nuevas en `npm test` (atención inicial, aceptación con expediente, conflicto de interés, aislamiento por abogado, cierre, validación de fecha, listado y reapertura).
+- **Reversión**: respaldos en `respaldos/gestion-casos-ciclo/` y `scripts/revertir-gestion-casos-ciclo.mjs` (`--comprobar`, `--forzar`, `--tablas`); `git revert` como alternativa.
+- **Instaladores 0.4.2**: Windows `dist-escritorio/IAbogados-Setup-0.4.2.exe` (NSIS x64, 136,8 MB) y Android `dist-android/IAbogados-Android-0.4.2.apk` (1,06 MB, versionCode 9, firma v2+v3 verificada); `scripts/compilar-android.mjs` usa por defecto el versionCode 9 y `android/LEEME.md` quedó actualizado. Ambos incluyen las páginas nuevas; los archivos generados no se versionan en Git (`dist-escritorio/` y `dist-android/` están ignorados).
+- **Verificación**: `tsc`, ESLint de los archivos tocados, `npm test`, `npm run build` y pruebas Playwright en localhost y en producción.
+
+---
+
+# Cambios de la versión 0.4.1 (diciembre de 2026)
+
+## Índice: «Gestión de Casos» agrupa el ciclo de atención de consultas
+- **Grupo «Gestión de Casos»**: en el índice glass, las cinco fases que estaban sueltas (Investigación, Análisis, Redacción, Revisión y Presentación) ahora cuelgan de un principal desplegable llamado «Gestión de Casos», junto con «Expedientes».
+- **Ciclo de atención**: dentro del grupo, el subgrupo «Ciclo de atención» reúne las 5 fases numeradas (1 Investigación → 2 Análisis → 3 Redacción → 4 Revisión → 5 Presentación) y se pliega o despliega con su chevron. En el código esas páginas se titulan «Fase 1»… «Fase 5»; aquí se llama «Ciclo de atención» porque es la atención completa de una consulta sin expediente. El ciclo interno del expediente ya creado (`/dashboard/expediente/[id]`) no se tocó.
+- **Páginas de fase intactas**: los enlaces llevan a las mismas rutas (`/dashboard/investigacion`, `/dashboard/analisis`, `/dashboard/redaccion`, `/dashboard/revision`, `/dashboard/presentacion`) y sus páginas no se modificaron.
+- **Modo colapsado**: el orbe de «Gestión de Casos» (maletín) expande el índice y abre el grupo y el ciclo; conserva tooltip, indicador de activo y el resto de orbes. El grupo y el ciclo recuerdan estar cerrados solo mientras sigues en la misma ruta.
+- **Estética**: mismos vidrios, hover blanco hacia el riel, chevrons animados, foco visible y `prefers-reduced-motion`; el borde inferior del índice se difumina cuando quedan secciones por desplazar.
+- **Reversión**: respaldo en `respaldos/indice-gestion-casos/` y `scripts/revertir-indice-gestion-casos.mjs` (restaura la v0.4.0; `git revert` como alternativa).
+- **Verificación**: 60 pruebas de interacción en Chromium, `tsc`, `npm test` y `npm run build`; desplegado en `https://abogado-eight.vercel.app`. Los instaladores 0.4.0 no se regeneraron; se actualizarán cuando se pidan.
+
+---
+
+# Cambios de la versión 0.4.0 (diciembre de 2026)
+
+## Índice del dashboard con estilo glassmorphism
+- **Nuevo diseño del índice**: se reemplaza únicamente la apariencia del menú lateral por un panel flotante de vidrio azul con riel blanco deslizante, inspirado en el reel «Glassmorphism Slider Menu» de Sithub. Se conservan todas las secciones, accesos rápidos, búsqueda, plan, consumo de IA, modales y demás funciones del panel.
+- **Riel blanco**: botón para colapsar/expandir, accesos rápidos (Calculadoras, Glosario, Términos procesales), etiqueta vertical de la sección activa, ítems en píldoras que se funden con el riel al pasar el cursor o estar activos, tarjeta de plan con anillo de consumo de IA y botón «Upgrade», aviso de prueba y menú de cuenta flotante (Perfil, Configuración, Cerrar sesión).
+- **Modo colapsado**: orbes de vidrio con tooltips, indicador de sección activa, lupa que expande y enfoca el buscador y atajo `Ctrl+B` / `⌘B` para expandir o colapsar. El ancho inicial del índice pasa de 260 px a 290 px (78 px colapsado).
+- **Accesibilidad**: foco visible, etiquetas ARIA y respeto por `prefers-reduced-motion`.
+- **Versión 0.4.0**: desplegada en la web (`https://abogado-eight.vercel.app`), con instalador de Windows (`IAbogados-Setup-0.4.0.exe`) y APK Android (`IAbogados-Android-0.4.0.apk`, versionCode 8).
+
+---
+
+# Cambios de la versión 0.3.1 (diciembre de 2026)
+
+## Ajustes del Asistente IA de prompts
+- **Saldo de IA agotado**: cuando Anthropic rechaza la llamada por falta de créditos (`credit balance is too low`), el asistente muestra «El saldo de la IA se agotó. Avisa al administrador y recarga saldo para continuar.» en lugar del error genérico. No descuenta consultas del plan ni muestra el botón de reintentar mientras falte saldo. El mismo mensaje se usa en las demás rutas de IA.
+- **Botón compacto**: el acceso al Asistente IA ahora es un botón pequeño con el logo de IAbogados y efecto 3D de hendidura, junto al texto de ayuda; ya no ocupa todo el ancho.
+- **Pruebas**: detección del error de saldo de Anthropic y respuesta `SALDO_IA_AGOTADO` (HTTP 402) de la ruta de prompts sin consumir cuota.
+- **Versión 0.3.1**: instalador de Windows (`IAbogados-Setup-0.3.1.exe`) y APK Android (`IAbogados-Android-0.3.1.apk`, versionCode 7).
+
+---
+
+# Cambios de la versión 0.3.0 (diciembre de 2026)
+
+## Asistente Jurídico IA en los prompts
+- **Botón con logo y efecto 3D**: en el detalle de cada prompt aparece el botón «Ejecutar con el Asistente Jurídico IA», con el logo de IAbogados y relieve 3D que se hunde (efecto de hendidura) al presionarlo.
+- **Modal Asistente Jurídico IA**: cabecera con logo, nombre, subtítulo y botón de cierre; explicación de para qué sirve; saludo con la mascota de IAbogados; preguntas sugeridas; campo de texto con envío por `Enter` y nueva línea con `Shift+Enter`.
+- **Ejecución real del prompt con Claude**: al abrir el modal se ejecuta el prompt diligenciado (el servidor lo reconstruye desde la base con los valores del formulario) mediante el agente jurídico existente, que consulta normas y jurisprudencia y verifica las citas. Las preguntas posteriores son de seguimiento, sin salir de la página.
+- **Seguridad, planes y auditoría**: nueva ruta `POST /api/v1/ia/prompts` con sesión obligatoria, validación de campos obligatorios y tamaños, límite de consultas IA del plan, registro en `consultas_ia` (tipo `prompt`) y claves de Anthropic solo en el servidor.
+- **Pruebas**: helpers del asistente y pruebas de la ruta con Claude simulado (ejecución, seguimiento, validaciones, límite y auditoría).
+- **Versión 0.3.0**: instalador de Windows (`IAbogados-Setup-0.3.0.exe`) y APK Android (`IAbogados-Android-0.3.0.apk`, versionCode 6).
+
+---
+
+# Cambios de la versión 0.2.3 (diciembre de 2026)
+
+## Consulta con IAbogados: catálogo completo en español
+- **Marca en la interfaz**: «Consulta con Croma» pasa a «Consulta con IAbogados» en dashboard, menú lateral, encabezados, PDF y documentación; los mensajes del monitoreo ahora citan la Rama Judicial.
+- **Catálogo traducido (651 servicios)**: nueva capa de traducción localizada (`catalogo.es.json` y `etiquetas.es.json`) generada con `npm run croma:traducir`; nombres, descripciones, fuentes, campos, opciones y valores se muestran en español sin cambiar ids, rutas, enums ni el JSON original de respuesta.
+- **Revisión editorial**: se corrigieron títulos y etiquetas de claves con acepciones equivocadas (proyectos de ley, adjudicaciones, dictámenes, providencias, montos en COP/USD, etc.) y se eliminaron restos de la marca anterior en los textos visibles.
+- **Pruebas**: comprobaciones nuevas de integridad del catálogo localizado, etiquetas de formulario y capa legible en español.
+- **Versión 0.2.3**: instalador de Windows (`IAbogados-Setup-0.2.3.exe`) y APK Android (`IAbogados-Android-0.2.3.apk`, versionCode 5).
+
+---
+
+# Cambios de la versión 0.2.2 (diciembre de 2026)
+
+## Prompts para abogados: 15 áreas activas
+- **Catálogo completo**: se importaron a Turso los 1.503 prompts de https://promptsramasdelderecho.netlify.app/ (1.489 nuevos; los 14 de Calculadoras que coinciden se omitieron porque ya estaban cargados a mano, junto con 10 calculadoras adicionales). Quedan **1.513 prompts activos** en las 15 áreas.
+- **Script reutilizable**: `npm run prompts:importar` descarga la página, genera los campos del formulario y la plantilla de cada prompt y los guarda sin duplicar. Acepta `--dry-run` y `--archivo`.
+- **Dashboard → Prompts**: todas las áreas muestran su conteo real y quedan habilitadas; cada categoría tiene buscador por palabra clave (sin importar tildes) y el detalle muestra el área del prompt y reemplaza los campos opcionales vacíos con la nota original.
+- **Versión 0.2.2**: instalador de Windows (`IAbogados-Setup-0.2.2.exe`) y APK Android (`IAbogados-Android-0.2.2.apk`, versionCode 4).
+
+---
+
+# Cambios de la versión 0.2.1 (diciembre de 2026)
+
+## Consultas con Croma: resultados legibles y PDF
+- **Filtros del panel**: los indicadores «servicios», «de Colombia», «consultas en vivo» y «países» ahora son botones que llevan al catálogo con el filtro aplicado. Se añadió el filtro por modalidad del servicio (en vivo, base de datos o consulta directa) y un selector de países.
+- **Resultado en español**: nueva vista legible (activa por defecto) con etiquetas traducidas, fechas en formato colombiano, listas paginadas y resumen especial de radicado; el JSON original sigue disponible en su propia pestaña.
+- **PDF profesional**: botón «Descargar PDF» que genera en el navegador un informe con la marca IAbogados, logo, parámetros realmente ejecutados, resultado en español paginado, numeración y descargo de responsabilidad.
+- **Versión 0.2.1**: instalador de Windows (`IAbogados-Setup-0.2.1.exe`) y APK Android (`IAbogados-Android-0.2.1.apk`, versionCode 3).
+
+---
+
+# Cambios de la versión 0.2 (auditoría de diciembre de 2026)
+
+## 🔒 Seguridad
+| Problema encontrado | Corrección |
+|---|---|
+| `GET/POST /expedientes/[id]/fases` sin autenticación: cualquiera podía leer o sobrescribir casos | Exige sesión y que el expediente sea del usuario. Solo se aceptan las 5 fases válidas, con tamaño máximo |
+| `/ia/analisis`, `/ia/redaccion` y `/ia/revision` permitían usar expedientes de otros abogados | Todas las rutas de IA usan `obtenerExpedientePropio()` (filtro por `abogado_id`) |
+| `POST /suscripcion` activaba Premium gratis con un "pago simulado" | Eliminado. Los planes solo se activan cuando Wompi confirma el pago |
+| Canje de código beta sin sesión y con `abogado_id` tomado del cuerpo | El ID sale del token; reserva atómica de usos; un abogado no repite el mismo código |
+| Webhook de Wompi aceptaba eventos sin firma | Firma obligatoria (checksum del evento), validación de monto y moneda, idempotencia |
+| Secretos JWT de respaldo escritos en el código | `JWT_SECRET` obligatorio (mínimo 32 caracteres); si falta, la app falla |
+| Login sin límite de intentos | Bloqueo de la cuenta 15 minutos tras 5 fallos, más un límite por IP |
+| Contraseñas de 6 caracteres | Mínimo 8, con letras y números; bcrypt con costo 12 |
+| Respaldos con usuarios, hashes, chats y 205 códigos beta en el repositorio público | Carpeta `backups/` y guía de códigos eliminadas; `.gitignore` nuevo; códigos generados con script y guardados fuera de git |
+| Historial del chat enviado por el navegador (se podían fabricar mensajes del asistente) | El historial se lee de la base de datos |
+| Sentry con grabación de sesión (Replay) de pantallas con información de clientes | Replay eliminado; DSN por variable de entorno; sin datos personales |
+| Sin cabeceras de seguridad | X-Frame-Options, HSTS, nosniff, Referrer-Policy y Permissions-Policy |
+| Datos de expedientes usados como instrucciones por la IA | Los prompts delimitan el contenido del caso y ordenan ignorar instrucciones incrustadas |
+
+## ⚖️ Calidad jurídica
+| Problema encontrado | Corrección |
+|---|---|
+| Base "verificada" con sentencias de relleno (SL 12345-2019, SC 99999-2020, C-777/20…) y datos equivocados (C-507/04, SU-095/18, T-276/91…) | La tabla `sentencias` empieza **vacía** y solo se llena desde la relatoría oficial (script) o un CSV con URL obligatoria |
+| Normas resumidas o mal asignadas (art. 137 CPACA, art. 2356 C.C., arts. 6/7/11 D. 2591…) | La tabla `normas` empieza vacía y se carga con **texto literal** desde la Secretaría del Senado, con vigencia y URL de fuente |
+| Términos procesales con plazos y artículos errados | Quedan **inactivos** hasta que un abogado los revise |
+| La IA recibía fragmentos de 150-250 caracteres y los completaba de memoria | Agente con herramientas: busca, lee el artículo completo y la sentencia antes de citar |
+| Sin verificación de lo que la IA escribe | Verificador de citas en todas las respuestas: ✅ con fuente oficial o ⚠️ "no verificada" |
+| La etiqueta "(VERIFICADA)" se aplicaba a todo lo que estuviera en la base | Se distingue "en la base" de "revisado por una persona" (`verificado = 1`) |
+| Texto de la portada ("Constitución y sus decretos reglamentarios", "aislamiento total") | Texto preciso y honesto |
+
+## 🐛 Errores de lógica y costos
+| Problema encontrado | Corrección |
+|---|---|
+| Cada consulta hacía una llamada extra a Anthropic ("hi") para elegir el modelo | Modelo por variable de entorno (`ANTHROPIC_MODEL`) |
+| Dos contadores de IA, planes en mayúscula y minúscula: todos quedaban con 10 consultas, incluso los que pagaban | Un solo contador (`consultas_ia_usadas`), planes en minúscula, límite desde la tabla `planes`, reinicio cada 30 días |
+| Precios distintos en dos lugares (PRO $59.900 y $49.900) | El precio sale solo de la tabla `planes` |
+| Glosario nunca llegaba a la IA (error de parámetros SQL) | Corregido (ahora es una herramienta del agente) |
+| `/ia/buscar-normas` consultaba columnas inexistentes | Eliminada; la búsqueda usa FTS5 con ranking BM25 |
+| Creación de pago con la API de transacciones sin tokenizar tarjeta | Wompi Web Checkout con firma de integridad |
+| Sin límite de expedientes por plan | Se aplica `max_expedientes` del plan |
+| Sin aceptación de términos ni política de datos | Casilla obligatoria en el registro, con fecha guardada; páginas `/terminos` y `/privacidad` (borradores) |
+| Posts de marketing generados por un abogado se publicaban en el kit compartido de todos | Se devuelven solo a quien los generó |
+| Sin auditoría de costos | Tabla `consultas_ia`: tokens, caché y citas no verificadas por consulta (`npm run estado:base`) |
+
+## 🧪 Pruebas incluidas
+- `npm test`: parser de normas, búsqueda, verificador y agente (con IA simulada).
+- `tests/seguridad.e2e.mjs`: 31 pruebas de punta a punta (aislamiento entre cuentas, pagos, webhook, bloqueo de login, límites).
+
+---
+
+# 🗺️ Lo que sigue (hoja de ruta sugerida)
+
+1. **Contenido legal:** cargar y revisar las normas de las áreas piloto; sumar sentencias de la Corte Suprema y del Consejo de Estado por CSV; ampliar el catálogo (Ley 100 de 1993, Código de Comercio, Código Penal, CPP…).
+2. **Banco de evaluación:** 50 a 100 preguntas reales por área con respuesta revisada por un abogado; medir aciertos y citas no verificadas antes de cada despliegue.
+3. **Expedientes con documentos:** subida de PDF con extracción de texto (y OCR para escaneados).
+4. **Seguimiento de procesos por radicado** (Consulta de Procesos de la Rama Judicial) y **cálculo de términos** en días hábiles, con festivos y vacancia judicial.
+5. **Cuenta:** recuperación de contraseña y verificación de correo (requiere un proveedor de correo, p. ej. Resend), doble factor y sesión en cookie `httpOnly`.
+6. **Verificación de tarjeta profesional** contra el certificado de vigencia del SIRNA (revisión manual al inicio).
+7. **Exportar a Word** los documentos redactados con formato de demanda/tutela.
+8. **Frontend:** algunas pantallas heredadas usan funciones antes de declararlas dentro de `useEffect` (avisos `react-hooks/immutability` de `npm run lint`). Funcionan, pero conviene ordenarlas al ir rediseñando.

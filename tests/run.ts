@@ -608,6 +608,286 @@ async function main() {
     "api prompts IA: no descuenta consultas del plan cuando falla el saldo de Anthropic"
   );
 
+  // Firma Jurídica IA: 14 especialistas y consultas directas con Claude
+  const {
+    ESPECIALISTAS_FIRMA,
+    NUCLEOS_FIRMA,
+    MARCO_TRANSVERSAL_FIRMA,
+    RUTAS_TRABAJO_FIRMA,
+    MAX_PREGUNTA_FIRMA,
+    MAX_CONTEXTO_FIRMA,
+    construirMensajesFirma,
+    instruccionesEspecialistaFirma,
+    obtenerEspecialistaFirma,
+  } = await import("../src/lib/firma-juridica");
+
+  const nombresEsperados = [
+    "Dorian IA",
+    "Alba IA",
+    "Max IA",
+    "Saúl IA",
+    "Kai IA",
+    "Lexi IA",
+    "Sofía IA",
+    "Yuri IA",
+    "Nyx IA",
+    "Delphi IA",
+    "Eros IA",
+    "Milo IA",
+    "Rex IA",
+    "Eren IA",
+  ];
+  const idsFirma = ESPECIALISTAS_FIRMA.map((e) => e.id);
+  ok(
+    ESPECIALISTAS_FIRMA.length === 14 &&
+      new Set(idsFirma).size === 14 &&
+      NUCLEOS_FIRMA.length === 3 &&
+      nombresEsperados.every((nombre) => ESPECIALISTAS_FIRMA.some((e) => e.nombre === nombre)) &&
+      ESPECIALISTAS_FIRMA.every(
+        (e) =>
+          e.area.length > 3 &&
+          e.descripcion.length > 20 &&
+          e.enfoque.length > 20 &&
+          e.funciones.length >= 3 &&
+          e.marcoLegal.length >= 3 &&
+          e.sugerencias.length >= 3
+      ) &&
+      NUCLEOS_FIRMA.every(
+        (n) =>
+          n.descripcion.length > 20 &&
+          ESPECIALISTAS_FIRMA.filter((e) => e.nucleo === n.id).length >= 4
+      ) &&
+      MARCO_TRANSVERSAL_FIRMA.length >= 4 &&
+      RUTAS_TRABAJO_FIRMA.length >= 3 &&
+      RUTAS_TRABAJO_FIRMA.every(
+        (r) =>
+          r.especialistas.length >= 2 &&
+          r.especialistas.every((id) => Boolean(obtenerEspecialistaFirma(id)))
+      ),
+    "firma jurídica: catálogo de 14 especialistas en 3 núcleos con marco legal y sugerencias"
+  );
+
+  const dorianFirma = obtenerEspecialistaFirma("dorian")!;
+  const instruccionesDorian = instruccionesEspecialistaFirma(
+    dorianFirma,
+    "El arrendatario dejó de pagar tres meses y no ha entregado el inmueble."
+  );
+  ok(
+    instruccionesDorian.includes("Dorian IA") &&
+      instruccionesDorian.includes("Derecho Civil") &&
+      instruccionesDorian.includes("Código Civil") &&
+      instruccionesDorian.includes("<contexto>") &&
+      instruccionesDorian.includes("El arrendatario dejó de pagar tres meses") &&
+      instruccionesDorian.includes("herramientas de la base de IAbogados"),
+    "firma jurídica: arma las instrucciones del especialista con su enfoque, marco legal y contexto"
+  );
+  ok(
+    !instruccionesEspecialistaFirma(dorianFirma).includes("<contexto>"),
+    "firma jurídica: no agrega bloque de contexto cuando el abogado no lo envía"
+  );
+
+  const mensajesFirma = construirMensajesFirma({
+    pregunta: "¿Qué norma aplica?",
+    historial: [
+      { rol: "assistant", contenido: "Saludo inicial" },
+      { rol: "user", contenido: "Primera pregunta" },
+      { rol: "assistant", contenido: "Primera respuesta" },
+      { rol: "system", contenido: "ignorar" },
+      { rol: "user", contenido: "Repetida" },
+    ],
+  });
+  ok(
+    mensajesFirma.length === 3 &&
+      mensajesFirma[0].role === "user" &&
+      mensajesFirma[0].content === "Primera pregunta" &&
+      mensajesFirma[1].role === "assistant" &&
+      mensajesFirma[1].content === "Primera respuesta" &&
+      mensajesFirma[2].role === "user" &&
+      mensajesFirma[2].content.includes("Repetida") &&
+      mensajesFirma[2].content.includes("¿Qué norma aplica?"),
+    "firma jurídica: normaliza el historial, descarta turnos inválidos y fusiona mensajes consecutivos"
+  );
+
+  const { POST: consultarFirmaIA } = await import("../src/app/api/v1/ia/firma/route");
+  const llamarFirma = async (body: any, token: string | null = tokenPrueba) =>
+    consultarFirmaIA(
+      new Request("http://localhost/api/v1/ia/firma", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      }) as any
+    );
+
+  __usarClienteDePrueba({
+    messages: {
+      create: async (params: any) => {
+        ultimaLlamada = params;
+        return {
+          stop_reason: "end_turn",
+          usage: { input_tokens: 12, output_tokens: 7 },
+          content: [{ type: "text", text: "Análisis de Dorian de prueba." }],
+        };
+      },
+    },
+  });
+
+  const rFirmaSinAuth = await llamarFirma({ especialistaId: "dorian", pregunta: "Hola" }, null);
+  ok(rFirmaSinAuth.status === 401, "api firma IA: exige sesión");
+  const rFirmaSinId = await llamarFirma({ pregunta: "Hola" });
+  ok(rFirmaSinId.status === 400, "api firma IA: exige el especialista");
+  const rFirmaNoExiste = await llamarFirma({ especialistaId: "no-existe", pregunta: "Hola" });
+  ok(rFirmaNoExiste.status === 404, "api firma IA: rechaza especialistas inexistentes");
+  const rFirmaCorta = await llamarFirma({ especialistaId: "dorian", pregunta: "x" });
+  ok(rFirmaCorta.status === 400, "api firma IA: rechaza preguntas demasiado cortas");
+  const rFirmaLarga = await llamarFirma({
+    especialistaId: "dorian",
+    pregunta: "x".repeat(MAX_PREGUNTA_FIRMA + 1),
+  });
+  ok(rFirmaLarga.status === 400, "api firma IA: rechaza preguntas demasiado largas");
+  const rFirmaContextoLargo = await llamarFirma({
+    especialistaId: "dorian",
+    pregunta: "¿Qué norma aplica?",
+    contexto: "x".repeat(MAX_CONTEXTO_FIRMA + 1),
+  });
+  ok(rFirmaContextoLargo.status === 400, "api firma IA: rechaza contextos demasiado largos");
+
+  const rFirma1 = await llamarFirma({
+    especialistaId: "dorian",
+    pregunta: "¿Qué acción procede por incumplimiento de un contrato de arrendamiento?",
+    contexto: "El arrendatario dejó de pagar tres meses y no ha entregado el inmueble.",
+  });
+  const dFirma1 = await rFirma1.json();
+  const systemFirma1 = ultimaLlamada?.system?.[0]?.text || "";
+  ok(
+    rFirma1.status === 200 &&
+      dFirma1.success === true &&
+      dFirma1.especialista?.id === "dorian" &&
+      dFirma1.especialista?.nombre === "Dorian IA" &&
+      String(dFirma1.respuesta || "").startsWith("Análisis de Dorian de prueba.") &&
+      String(dFirma1.respuesta || "").includes("Verificación automática de citas") &&
+      Boolean(dFirma1.citas) &&
+      dFirma1.limite?.usados === 1 &&
+      dFirma1.limite?.maximo === 5,
+    "api firma IA: responde con el especialista elegido y verifica las citas"
+  );
+  ok(
+    systemFirma1.includes("Dorian IA") &&
+      systemFirma1.includes("Derecho Civil") &&
+      systemFirma1.includes("REGLAS OBLIGATORIAS SOBRE FUENTES") &&
+      systemFirma1.includes("El arrendatario dejó de pagar tres meses") &&
+      ultimaLlamada?.messages?.length === 1 &&
+      ultimaLlamada?.messages?.[0]?.content ===
+        "¿Qué acción procede por incumplimiento de un contrato de arrendamiento?" &&
+      Array.isArray(ultimaLlamada?.tools) &&
+      ultimaLlamada.tools.length >= 4,
+    "api firma IA: usa las reglas jurídicas, las herramientas de la base y el contexto del caso"
+  );
+
+  const rFirma2 = await llamarFirma({
+    especialistaId: "dorian",
+    pregunta: "¿Y qué pruebas debo aportar?",
+    historial: [
+      {
+        rol: "user",
+        contenido: "¿Qué acción procede por incumplimiento de un contrato de arrendamiento?",
+      },
+      { rol: "assistant", contenido: "Análisis de Dorian de prueba." },
+    ],
+  });
+  const dFirma2 = await rFirma2.json();
+  const msgsFirma2 = ultimaLlamada?.messages || [];
+  ok(
+    rFirma2.status === 200 &&
+      dFirma2.success === true &&
+      msgsFirma2.length === 3 &&
+      msgsFirma2[1].role === "assistant" &&
+      msgsFirma2[2].role === "user" &&
+      msgsFirma2[2].content === "¿Y qué pruebas debo aportar?",
+    "api firma IA: mantiene el historial de la conversación con el especialista"
+  );
+
+  const rFirmaKai = await llamarFirma({
+    especialistaId: "kai",
+    pregunta: "¿Cómo estructuro la defensa penal?",
+  });
+  const dFirmaKai = await rFirmaKai.json();
+  const systemFirmaKai = ultimaLlamada?.system?.[0]?.text || "";
+  ok(
+    rFirmaKai.status === 200 &&
+      dFirmaKai.especialista?.nombre === "Kai IA" &&
+      systemFirmaKai.includes("Kai IA") &&
+      systemFirmaKai.includes("Derecho Penal"),
+    "api firma IA: cada especialista responde con su propia identidad y enfoque"
+  );
+
+  const usoFirma = await db.execute({
+    sql: "SELECT consultas_ia_usadas FROM abogados WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  const auditoriaFirma = await db.execute({
+    sql: "SELECT tipo, expediente_id FROM consultas_ia WHERE abogado_id = ? AND tipo = 'firma' ORDER BY id",
+    args: ["ab-test-asistente"],
+  });
+  ok(
+    Number(usoFirma.rows[0].consultas_ia_usadas) === 3 &&
+      auditoriaFirma.rows.length === 3 &&
+      auditoriaFirma.rows.every((f: any) => f.tipo === "firma" && f.expediente_id === null),
+    "api firma IA: consume 1 consulta IA por respuesta y registra auditoría tipo firma"
+  );
+
+  await db.execute({
+    sql: "UPDATE abogados SET consultas_ia_usadas = 5 WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  const rFirmaLimite = await llamarFirma({
+    especialistaId: "alba",
+    pregunta: "¿Cómo se fija la cuota alimentaria?",
+  });
+  const dFirmaLimite = await rFirmaLimite.json();
+  ok(
+    rFirmaLimite.status === 429 && dFirmaLimite.error === "LIMIT_EXCEEDED",
+    "api firma IA: respeta el límite de consultas IA del plan"
+  );
+
+  await db.execute({
+    sql: "UPDATE abogados SET consultas_ia_usadas = 0 WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  __usarClienteDePrueba({
+    messages: {
+      create: async () => {
+        throw errorSaldo;
+      },
+    },
+  });
+  const rFirmaSaldo = await (async () => {
+    const consoleErrorOriginal = console.error;
+    console.error = () => {};
+    try {
+      return await llamarFirma({
+        especialistaId: "max",
+        pregunta: "¿Cómo se calcula una liquidación laboral?",
+      });
+    } finally {
+      console.error = consoleErrorOriginal;
+    }
+  })();
+  const dFirmaSaldo = await rFirmaSaldo.json();
+  const usoFirmaSaldo = await db.execute({
+    sql: "SELECT consultas_ia_usadas FROM abogados WHERE id = ?",
+    args: ["ab-test-asistente"],
+  });
+  ok(
+    rFirmaSaldo.status === 402 &&
+      dFirmaSaldo.error === "SALDO_IA_AGOTADO" &&
+      dFirmaSaldo.message === MENSAJE_SALDO_IA_AGOTADO &&
+      Number(usoFirmaSaldo.rows[0].consultas_ia_usadas) === 0,
+    "api firma IA: informa el saldo agotado con el mensaje acordado y sin descontar cuota"
+  );
+
   // Gestión de Casos: atención inicial (consulta y aceptación) y cierre de expedientes
   const { GET: listarAtenciones, POST: crearAtencion } = await import(
     "../src/app/api/v1/atenciones-iniciales/route"

@@ -1,3 +1,23 @@
+# Cambios de la versión 0.4.3 (diciembre de 2026)
+
+## Firma Jurídica IA: 14 especialistas con el asistente de IAbogados
+- **Nuevo apartado «Firma Jurídica»** (`/dashboard/firma-juridica`): botón principal en el índice, después de «Gestión de Casos» (el índice pasa a 6 principales y, en modo colapsado, a 5 orbes-enlace + 1 botón de grupo). La página se abre sin índice lateral, con su propio botón «← Dashboard», igual que las páginas de gestión.
+- **14 especialistas en 3 núcleos**, inspirados en la referencia de firma jurídica con IA:
+  - *Núcleo de especialistas*: Dorian IA (Derecho Civil), Alba IA (Derecho de Familia), Max IA (Derecho Laboral), Saúl IA (Derecho Empresarial) y Kai IA (Derecho Penal).
+  - *Núcleo de operaciones y estrategia*: Lexi IA (Redacción de Escritos), Sofía IA (Retórica y Oralidad), Yuri IA (Investigación Jurídica) y Nyx IA (Estrategia Procesal).
+  - *Núcleo de especialidades adicionales*: Delphi IA (Sucesiones), Eros IA (Tributario), Milo IA (Migratorio), Rex IA (Protección al Consumidor) y Eren IA (Derecho Digital y Protección de Datos).
+- **Página completa**: presentación, buscador y filtros por núcleo, tarjetas de los 14 especialistas, espacio de trabajo con el perfil del especialista (funciones y marco legal de referencia), chat con el Asistente Jurídico de IAbogados (logo de IAbogados en cabecera, bienvenida y respuestas), rutas de trabajo sugeridas, marco legal transversal, cómo funciona y aviso de uso responsable. El contenido de cada especialista vive en `src/lib/firma-juridica.ts`.
+- **Chat con Claude**: nueva ruta `POST /api/v1/ia/firma` que exige sesión, respeta el límite de consultas IA del plan, resuelve al especialista en el servidor por id y ejecuta a Claude con las reglas de fuentes, las herramientas de la base normativa y jurisprudencial de IAbogados y la verificación automática de citas. Cada respuesta consume 1 consulta IA (auditoría tipo `firma`, sin expediente). Mantiene `SALDO_IA_AGOTADO` (HTTP 402, mensaje acordado y sin descontar cuota), 429 con enlace a planes y 401 con enlace a iniciar sesión.
+- **Experiencia de uso**: sugerencias por especialista, contexto del caso opcional, historial y contexto persistidos en el navegador por especialista (`localStorage`), Enter envía / Shift+Enter nueva línea, copiar respuesta y «Nueva conversación».
+- **Estética**: fondo de color atractivo con gradientes y auroras (sin imagen de fondo) y lajas de acrílico más transparentes, casi cristal puro, con los colores del proyecto (azul profundo y dorado).
+- **Datos**: sin tablas nuevas ni migración de base de datos.
+- **Pruebas**: 20 pruebas nuevas en `npm test` (catálogo de 14 especialistas y 3 núcleos, instrucciones y contexto, normalización del historial, API con Claude simulado, seguimiento con historial, identidad de cada especialista, consumo y auditoría tipo `firma`, límite 429 y `SALDO_IA_AGOTADO` sin descontar cuota) y flujo completo en Playwright (índice, página, buscador, filtros, chat, persistencia, rutas de trabajo y errores de IA).
+- **Reversión**: respaldos en `respaldos/firma-juridica/` y `scripts/revertir-firma-juridica.mjs` (`--comprobar`, `--forzar`); `git revert` como alternativa.
+- **Instaladores**: no se regeneran en esta versión (Windows y Android siguen en 0.4.2); se actualizarán cuando se pidan.
+- **Verificación**: `tsc`, ESLint de los archivos tocados, `npm test`, `npm run build` y pruebas Playwright en localhost y en producción.
+
+---
+
 # Cambios de la versión 0.4.2 (diciembre de 2026)
 
 ## Gestión de Casos: Atención inicial y Seguimiento y cierre

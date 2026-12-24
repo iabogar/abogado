@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FolderOpen, Search, Megaphone, FileText, Sparkles,
   ChevronLeft, ChevronDown, Crown, LogOut, User, Settings, Calculator,
   BookOpen, ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen,
-  MoreHorizontal, Briefcase, Workflow,
+  MoreHorizontal, Briefcase, Workflow, Scale,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -79,10 +79,12 @@ const GRUPO_CASOS_ID = "gestion-casos";
 
 // Elementos principales del índice. "Gestión de Casos" es un grupo desplegable
 // que contiene Expedientes y el Ciclo de atención (7 pasos, con «Consulta con
-// IAbogados» anidada en Investigación).
+// IAbogados» anidada en Investigación). «Firma Jurídica» abre la página de los
+// 14 especialistas con el asistente de IA de IAbogados.
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { id: GRUPO_CASOS_ID, label: "Gestión de Casos", href: "/dashboard", icon: Briefcase },
+  { id: "firma-juridica", label: "Firma Jurídica", href: "/dashboard/firma-juridica", icon: Scale },
   { id: "marketing", label: "Marketing", href: "/dashboard/marketing", icon: Megaphone },
   { id: "plantillas", label: "Plantillas", href: "/dashboard/plantillas", icon: FileText },
   { id: "prompts", label: "Prompts", href: "/dashboard/prompts", icon: Sparkles },
