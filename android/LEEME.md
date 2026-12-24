@@ -4,10 +4,10 @@ APK nativo (Java + WebView) que instala IAbogados en un celular Android. Abre la
 
 | Dato | Valor |
 |---|---|
-| APK | `dist-android/IAbogados-Android-0.2.2.apk` (~1 MB) |
+| APK | `dist-android/IAbogados-Android-0.4.2.apk` (~1 MB) |
 | Nombre en el celular | IAbogados |
 | Paquete | `co.iabogados.app` |
-| Versión | 0.2.2 (versionCode 4) |
+| Versión | 0.4.2 (versionCode 9) |
 | Android mínimo | 7.0 (API 24); objetivo Android 14 (API 34) |
 | Firma | v2 + v3 (certificado propio, sin Play Store) |
 
