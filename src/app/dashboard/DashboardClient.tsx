@@ -52,7 +52,7 @@ const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
 
 export default function DashboardClient() {
   const router = useRouter();
-  const [sidebarWidth, setSidebarWidth] = useState(260);
+  const [sidebarWidth, setSidebarWidth] = useState(290);
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);

@@ -6,12 +6,13 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, FolderOpen, Search, Brain, PenLine, Scale,
-  BarChart3, Megaphone, FileText, Sparkles, ChevronLeft, ChevronRight,
+  BarChart3, Megaphone, FileText, Sparkles, ChevronLeft,
   Crown, LogOut, User, Settings, Calculator, BookOpen,
-  ScrollText, X, Globe,
+  ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen, MoreHorizontal,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
+import styles from "./IndiceGlass.module.css";
 
 interface SidebarProps {
   onWidthChange?: (width: number) => void;
@@ -46,8 +47,22 @@ const ACCESOS: NavItem[] = [
   { id: "terminos", label: "Términos procesales", href: "#", icon: ScrollText, color: "#EC4899" },
 ];
 
-const AZUL_ACRILICO = "rgba(59, 89, 152, 0.88)";
 const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
+const ATAJO_EXPANDIR = "Ctrl/⌘ B";
+
+// Índice glass: ocupa el mismo espacio que el índice anterior más un margen
+// de 10 px a cada lado para que el panel flote sobre el contenido.
+const MARGEN_LATERAL = 10;
+const ANCHO_EXPANDIDO = 290;
+const ANCHO_COLAPSADO = 78;
+const ANCHO_PANEL_EXPANDIDO = ANCHO_EXPANDIDO - MARGEN_LATERAL * 2;
+const ANCHO_PANEL_COLAPSADO = ANCHO_COLAPSADO - MARGEN_LATERAL * 2;
+
+interface TooltipEstado {
+  label: string;
+  top: number;
+  kbd?: string;
+}
 
 export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const [expandido, setExpandido] = useState(true);
@@ -56,16 +71,15 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const [mostrarGlosario, setMostrarGlosario] = useState(false);
   const [mostrarTerminos, setMostrarTerminos] = useState(false);
   const [indiceActivo, setIndiceActivo] = useState(0);
-  const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<TooltipEstado | null>(null);
+  const [enfocarBuscador, setEnfocarBuscador] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-
-  const ANCHO_COLAPSADO = 72;
-  const ANCHO_EXPANDIDO = 260;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const touchStartY = useRef<number | null>(null);
 
   useEffect(() => {
     onWidthChange?.(expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO);
@@ -73,13 +87,46 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuAvatar(false);
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-avatar-toggle]")) return;
+      if (menuRef.current && !menuRef.current.contains(target)) setMenuAvatar(false);
     };
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
+  const toggleExpandido = useCallback(() => {
+    setMenuAvatar(false);
+    setTooltip(null);
+    setExpandido((prev) => !prev);
+  }, []);
+
+  // Atajo del reel: ⌘B / Ctrl+B para expandir o colapsar el índice.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "b") return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      e.preventDefault();
+      toggleExpandido();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleExpandido]);
+
+  useEffect(() => {
+    if (!expandido || !enfocarBuscador) return;
+    const timer = window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      setEnfocarBuscador(false);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [expandido, enfocarBuscador]);
+
   const handleLogout = () => {
+    setMenuAvatar(false);
     localStorage.removeItem("iabogar_token");
     router.push("/login");
   };
@@ -88,10 +135,18 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const iniciales = usuario?.iniciales || "NA";
   const usados = usuario?.usados ?? 0;
   const maximo = usuario?.maximo ?? 100;
-  const porcentaje = Math.round((usados / maximo) * 100);
+  const planLabel = String(usuario?.plan_id || usuario?.plan || "FREE").toUpperCase();
+  const iaUsadas = usuario?.consultas_ia_usadas ?? usados;
+  const iaLimite = usuario?.consultas_ia_limite ?? 5;
+  const porcentajeIA =
+    iaLimite > 0 ? Math.min(100, Math.max(0, Math.round((iaUsadas / iaLimite) * 100))) : 0;
+  const colorAnillo = iaUsadas >= iaLimite ? "#F87171" : "#FBBF24";
+  const creditos = usuario?.creditos_disponibles ?? 0;
+  const datosCuenta = `${planLabel}${usuario?.email ? ` · ${usuario.email}` : " · Online"}`;
 
   const esActivo = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+  const etiquetaActiva = NAV_ITEMS.find((item) => esActivo(item.href))?.label || "IAbogados";
 
   const handleAccesoClick = (item: NavItem) => {
     if (item.id === "glosario") {
@@ -104,6 +159,13 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   };
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setMenuAvatar(false);
+      return;
+    }
+    // Navegación con flechas solo cuando el foco está en el propio índice;
+    // los enlaces y botones internos conservan su comportamiento nativo.
+    if (e.target !== e.currentTarget) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setIndiceActivo((prev) => (prev + 1) % NAV_ITEMS.length);
@@ -117,7 +179,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
     }
   }, [indiceActivo, router]);
 
-  const touchStartY = useRef<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
   };
@@ -136,16 +197,24 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
     if (el && navRef.current) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [indiceActivo]);
 
+  const mostrarTooltip = (e: React.SyntheticEvent<HTMLElement>, label: string, kbd?: string) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({ label, kbd, top: rect.top + rect.height / 2 });
+  };
+  const ocultarTooltip = () => setTooltip(null);
+
+  const abrirBuscador = () => {
+    setEnfocarBuscador(true);
+    setMenuAvatar(false);
+    setTooltip(null);
+    setExpandido(true);
+  };
+
   return (
     <aside
-      className="fixed left-0 top-0 h-screen z-40 flex flex-col overflow-hidden"
+      className={styles.aside}
       style={{
         width: expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO,
-        background: `linear-gradient(180deg, ${AZUL_ACRILICO} 0%, ${AZUL_ACRILICO_OSCURO} 100%)`,
-        backdropFilter: "blur(20px) saturate(1.4)",
-        WebkitBackdropFilter: "blur(20px) saturate(1.4)",
-        borderRight: "1px solid rgba(147,197,253,0.25)",
-        boxShadow: "8px 0 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1)",
         transition: "width 0.45s cubic-bezier(0.4,0,0.2,1)",
       }}
       onKeyDown={handleKeyDown}
@@ -155,394 +224,426 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
       role="navigation"
       aria-label="Navegación principal"
     >
-      {/* ===== MODO EXPANDIDO ===== */}
-      {expandido && (
-        <div className="flex flex-col h-full">
-          {/* Logo IAbogados */}
-          <div className="flex items-center gap-3 p-4">
-            <Image
-              src="/logo-iabogados.png"
-              alt="IAbogados"
-              width={48}
-              height={48}
-              className="flex-shrink-0 drop-shadow-lg"
-              style={{ objectFit: "contain" }}
-              priority
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-white leading-tight drop-shadow-md">IAbogados</p>
-              <p className="text-[10px] text-[#E4D2A4] leading-tight">Plataforma Jurídica</p>
+      <div
+        className={`${styles.panel} ${!expandido ? styles.panelCollapsed : ""}`}
+        style={{ width: expandido ? ANCHO_PANEL_EXPANDIDO : ANCHO_PANEL_COLAPSADO }}
+      >
+        {expandido ? (
+          <>
+            {/* ===== Riel blanco deslizante ===== */}
+            <div className={styles.rail}>
+              <div className="flex flex-col items-center gap-[9px]">
+                <button
+                  type="button"
+                  onClick={toggleExpandido}
+                  className={styles.railToggle}
+                  title="Colapsar menú"
+                  aria-label="Colapsar menú"
+                >
+                  <PanelLeftClose className="w-[17px] h-[17px]" />
+                </button>
+                <span className={styles.railQuickDivider} />
+                {ACCESOS.map((item) => {
+                  const Icono = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleAccesoClick(item)}
+                      className={styles.railQuick}
+                      title={item.label}
+                      aria-label={item.label}
+                    >
+                      <Icono className="w-[15px] h-[15px]" />
+                    </button>
+                  );
+                })}
+              </div>
+              <span className={styles.railLabel} aria-hidden="true">{etiquetaActiva}</span>
             </div>
-            <button
-              onClick={() => setExpandido(false)}
-              className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:bg-white/10"
-              style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}
-            >
-              <ChevronLeft className="w-4 h-4 text-blue-100" />
-            </button>
-          </div>
 
-          {/* Search */}
-          <div className="px-3 pb-3">
-            <div
-              className="flex items-center gap-2 rounded-xl px-3 py-2"
-              style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", boxShadow: "inset 0 1px 3px rgba(0,0,0,0.2)" }}
-            >
-              <Search className="w-4 h-4 text-blue-200/80" />
-              <input placeholder="Buscar..." className="bg-transparent outline-none text-xs text-white placeholder-white/40 w-full" />
-              <kbd className="text-[9px] px-1.5 py-0.5 rounded-md text-blue-200/70" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>⌘K</kbd>
+            {/* ===== Cabecera ===== */}
+            <div className={styles.header}>
+              <div className={styles.headerIcon}>
+                <Image
+                  src="/logo-iabogados.png"
+                  alt="IAbogados"
+                  width={32}
+                  height={32}
+                  className="object-contain drop-shadow"
+                  priority
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className={styles.brandTitle}>IAbogados</p>
+                <p className={styles.brandSub}>Plataforma Jurídica</p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleExpandido}
+                className={styles.collapseBtn}
+                title="Colapsar menú"
+                aria-label="Colapsar menú"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
             </div>
-          </div>
 
-          {/* Nav */}
-          <nav
-            ref={navRef}
-            className="flex-1 overflow-y-auto px-3 space-y-1.5 pb-2"
-            style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.4) transparent" }}
-          >
-            {NAV_ITEMS.map((item, idx) => {
-              const Icono = item.icon;
-              const activo = esActivo(item.href);
-              const enfocado = idx === indiceActivo;
-              const hovered = hoveredItem === item.id;
-              return (
-                <div key={item.id} className="flex items-center gap-2">
+            {/* ===== Buscador ===== */}
+            <div className={styles.searchWrap}>
+              <div className={styles.searchBox}>
+                <Search className="w-4 h-4 flex-shrink-0 text-blue-50/85" />
+                <input
+                  ref={inputRef}
+                  placeholder="Buscar..."
+                  aria-label="Buscar..."
+                  autoComplete="off"
+                  className={styles.searchInput}
+                />
+                <kbd className={styles.kbd}>⌘K</kbd>
+              </div>
+            </div>
+
+            {/* ===== Navegación ===== */}
+            <nav ref={navRef} className={styles.navScroll} aria-label="Secciones del dashboard">
+              {NAV_ITEMS.map((item, idx) => {
+                const Icono = item.icon;
+                const activo = esActivo(item.href);
+                return (
                   <Link
+                    key={item.id}
                     ref={(el) => { itemRefs.current[idx] = el; }}
                     href={item.href}
                     onClick={() => setIndiceActivo(idx)}
-                    onMouseEnter={() => setHoveredItem(item.id)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    className={`group relative flex-1 flex items-center gap-3 rounded-xl transition-all duration-300 ${activo ? "pr-0" : "px-3 py-2.5"} ${enfocado && !activo ? "ring-2 ring-white/40" : ""}`}
-                    style={{
-                      background: activo
-                        ? "linear-gradient(135deg, rgba(248,250,252,0.95) 0%, rgba(226,232,240,0.92) 100%)"
-                        : hovered
-                        ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
-                        : enfocado
-                        ? "rgba(255,255,255,0.12)"
-                        : "rgba(255,255,255,0.06)",
-                      border: activo
-                        ? "1px solid rgba(255,255,255,0.7)"
-                        : hovered
-                        ? "1px solid rgba(255,255,255,0.3)"
-                        : "1px solid rgba(255,255,255,0.15)",
-                      boxShadow: activo
-                        ? "0 6px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.9)"
-                        : hovered
-                        ? "0 6px 18px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.15)"
-                        : "none",
-                      transform: hovered && !activo ? "scale(1.04)" : "scale(1)",
-                      ...(activo ? { marginRight: "-8px", paddingRight: "8px", borderRadius: "12px 0 0 12px" } : {}),
-                    }}
+                    aria-current={activo ? "page" : undefined}
+                    className={`${styles.navItem} ${activo ? styles.navItemActive : ""}`}
                   >
-                    <Icono className="w-5 h-5 flex-shrink-0" style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }} />
-                    <span className={`${item.id === "croma" ? "text-xs" : "text-sm"} font-semibold whitespace-nowrap`} style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
-                    {item.badge && (
-                      <span className="absolute right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
-                        {item.badge}
-                      </span>
-                    )}
+                    <span className={styles.navIcon}>
+                      <Icono className="w-[16px] h-[16px]" strokeWidth={2.1} />
+                    </span>
+                    <span className={`${styles.navLabel} ${item.id === "croma" ? styles.navLabelCompact : ""}`}>
+                      {item.label}
+                    </span>
+                    {item.badge ? <span className={styles.navBadge}>{item.badge}</span> : null}
                   </Link>
-                  <Link
-                    href={item.href}
-                    onClick={() => setIndiceActivo(idx)}
-                    onMouseEnter={() => setHoveredItem(item.id)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300"
-                    style={{
-                      background: activo || hovered ? "linear-gradient(135deg,#0d1b2a,#1d4ed8)" : "rgba(255,255,255,0.1)",
-                      boxShadow: activo || hovered ? "0 4px 10px rgba(13,27,42,0.4)" : "none",
-                      transform: hovered ? "scale(1.15)" : "scale(1)",
-                    }}
-                  >
-                    <Icono className="w-4 h-4" style={{ color: activo || hovered ? "#ffffff" : "#dbeafe" }} />
-                  </Link>
-                </div>
-              );
-            })}
+                );
+              })}
 
-            {/* ===== ACCESOS ===== */}
-            <div className="pt-4 px-1">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200/70 mb-2">Accesos</p>
+              <div className={styles.accessHeader}>
+                <span>Accesos</span>
+              </div>
+              {ACCESOS.map((item) => {
+                const Icono = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAccesoClick(item)}
+                    className={styles.accessItem}
+                  >
+                    <span
+                      className={styles.accessDot}
+                      style={{ background: item.color, boxShadow: `0 0 10px ${item.color}` }}
+                    />
+                    <span className={styles.accessLabel}>{item.label}</span>
+                    <span className={styles.accessIcon}>
+                      <Icono className="w-[14px] h-[14px]" style={{ color: item.color }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* ===== Plan, consumo IA y cuenta ===== */}
+            <div className={styles.bottom}>
+              {usuario?.plan_trial && (usuario?.dias_trial_restantes ?? 0) > 0 && (
+                <div className={styles.trialCard}>
+                  <span className="text-[14px] leading-none">🎁</span>
+                  <div className={styles.trialText}>
+                    <p className={styles.trialTitle}>Trial PRO Activo</p>
+                    <p className={styles.trialSub}>
+                      Te quedan <span className="font-bold text-emerald-200">{usuario?.dias_trial_restantes} días</span> de acceso completo
+                    </p>
+                  </div>
+                  <Link href="/planes" className={styles.trialLink}>Mantener PRO →</Link>
+                </div>
+              )}
+
+              <div className={styles.usageCard}>
+                <div className={styles.ringWrap} title={`${iaUsadas}/${iaLimite} consultas IA usadas`}>
+                  <svg className={styles.ringSvg} viewBox="0 0 36 36" aria-hidden="true">
+                    <circle className={styles.ringTrack} cx="18" cy="18" r="15" />
+                    <circle
+                      className={styles.ringValue}
+                      cx="18"
+                      cy="18"
+                      r="15"
+                      pathLength={100}
+                      strokeDasharray={100}
+                      strokeDashoffset={100 - porcentajeIA}
+                      stroke={colorAnillo}
+                    />
+                  </svg>
+                  <span className={styles.ringIcon}>
+                    <Crown className="w-[13px] h-[13px]" style={{ color: colorAnillo }} />
+                  </span>
+                </div>
+                <div className={styles.usageInfo}>
+                  <p className={styles.usageTitle}>Plan {planLabel}</p>
+                  <p className={styles.usageSub}>{iaUsadas}/{iaLimite} consultas IA</p>
+                  {creditos > 0 && <p className={styles.usageExtra}>+ {creditos} créditos extra</p>}
+                </div>
+                {!usuario?.plan_trial && (
+                  <Link href="/planes" className={styles.upgradeBtn}>Upgrade</Link>
+                )}
+              </div>
+
+              <div className={styles.divider} />
+
+              <div className={styles.avatarRow}>
+                <button
+                  type="button"
+                  data-avatar-toggle
+                  onClick={() => setMenuAvatar((prev) => !prev)}
+                  className={styles.avatarBtn}
+                  title="Mi cuenta"
+                  aria-haspopup="menu"
+                  aria-expanded={menuAvatar}
+                >
+                  <span className={styles.avatarCircle}>
+                    {iniciales}
+                    <span className={styles.onlineDot} />
+                  </span>
+                  <span className={styles.avatarInfo}>
+                    <span className={styles.avatarName} title={nombre}>{nombre}</span>
+                    <span className={styles.avatarSub} title={usuario?.email || `${planLabel} · Online`}>
+                      {usuario?.email || `${planLabel} · Online`}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-avatar-toggle
+                  onClick={() => setMenuAvatar((prev) => !prev)}
+                  className={styles.moreBtn}
+                  aria-label="Opciones de cuenta"
+                  aria-haspopup="menu"
+                  aria-expanded={menuAvatar}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            {ACCESOS.map((item) => {
-              const Icono = item.icon;
-              const hovered = hoveredItem === item.id;
-              return (
-                <div key={item.id} className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleAccesoClick(item)}
-                    onMouseEnter={() => setHoveredItem(item.id)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-left"
-                    style={{
-                      background: hovered ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)" : "rgba(255,255,255,0.06)",
-                      border: hovered ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.15)",
-                      boxShadow: hovered ? "0 6px 18px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.15)" : "none",
-                      transform: hovered ? "scale(1.04)" : "scale(1)",
+          </>
+        ) : (
+          /* ===== MODO COLAPSADO ===== */
+          <div className={styles.collapsed}>
+            <div className={styles.collapsedTop}>
+              <button
+                type="button"
+                onClick={toggleExpandido}
+                onMouseEnter={(e) => mostrarTooltip(e, "Expandir", ATAJO_EXPANDIR)}
+                onMouseLeave={ocultarTooltip}
+                onFocus={(e) => mostrarTooltip(e, "Expandir", ATAJO_EXPANDIR)}
+                onBlur={ocultarTooltip}
+                className={`${styles.orb} ${styles.orbTop}`}
+                aria-label="Expandir menú"
+                aria-expanded={false}
+              >
+                <PanelLeftOpen className="w-[17px] h-[17px]" />
+              </button>
+              <button
+                type="button"
+                onClick={abrirBuscador}
+                onMouseEnter={(e) => mostrarTooltip(e, "Buscar")}
+                onMouseLeave={ocultarTooltip}
+                onFocus={(e) => mostrarTooltip(e, "Buscar")}
+                onBlur={ocultarTooltip}
+                className={`${styles.orb} ${styles.orbTop}`}
+                aria-label="Buscar"
+              >
+                <Search className="w-[17px] h-[17px]" />
+              </button>
+            </div>
+
+            <div className={styles.dividerSmall} />
+
+            <div className={styles.collapsedScroll}>
+              {NAV_ITEMS.map((item, idx) => {
+                const Icono = item.icon;
+                const activo = esActivo(item.href);
+                return (
+                  <Link
+                    key={item.id}
+                    ref={(el) => { itemRefs.current[idx] = el; }}
+                    href={item.href}
+                    onClick={() => {
+                      setIndiceActivo(idx);
+                      ocultarTooltip();
                     }}
+                    onMouseEnter={(e) => mostrarTooltip(e, item.label)}
+                    onMouseLeave={ocultarTooltip}
+                    onFocus={(e) => mostrarTooltip(e, item.label)}
+                    onBlur={ocultarTooltip}
+                    aria-label={item.label}
+                    aria-current={activo ? "page" : undefined}
+                    className={`${styles.orb} ${activo ? styles.orbActive : ""}`}
                   >
-                    <Icono className="w-5 h-5 flex-shrink-0" style={{ color: hovered ? "#ffffff" : item.color }} />
-                    <span className="text-sm font-semibold whitespace-nowrap" style={{ color: hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
-                    <span className="ml-auto w-2 h-2 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
-                  </button>
+                    {activo && <span className={styles.orbActiveDot} />}
+                    <Icono className="w-[17px] h-[17px]" strokeWidth={2.1} />
+                    {item.badge ? <span className={styles.orbBadge}>{item.badge}</span> : null}
+                  </Link>
+                );
+              })}
+
+              <div className={styles.dividerSmall} />
+
+              {ACCESOS.map((item) => {
+                const Icono = item.icon;
+                return (
                   <button
-                    onClick={() => handleAccesoClick(item)}
-                    onMouseEnter={() => setHoveredItem(item.id)}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300"
-                    style={{
-                      background: hovered ? "linear-gradient(135deg,#0d1b2a,#1d4ed8)" : "rgba(255,255,255,0.1)",
-                      boxShadow: hovered ? "0 4px 10px rgba(13,27,42,0.4)" : "none",
-                      transform: hovered ? "scale(1.15)" : "scale(1)",
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      handleAccesoClick(item);
+                      ocultarTooltip();
                     }}
+                    onMouseEnter={(e) => mostrarTooltip(e, item.label)}
+                    onMouseLeave={ocultarTooltip}
+                    onFocus={(e) => mostrarTooltip(e, item.label)}
+                    onBlur={ocultarTooltip}
+                    className={styles.orb}
+                    aria-label={item.label}
                   >
-                    <Icono className="w-4 h-4" style={{ color: hovered ? "#ffffff" : item.color }} />
+                    <Icono className="w-[17px] h-[17px]" style={{ color: item.color }} />
+                    <span
+                      className={styles.orbDot}
+                      style={{ background: item.color, boxShadow: `0 0 8px ${item.color}` }}
+                    />
                   </button>
-                </div>
-              );
-            })}
-          </nav>
+                );
+              })}
+            </div>
 
-          {/* Go Pro */}
-          {/* Plan + Trial + IA Usage */}
-<div className="p-3 space-y-2">
-  {/* Banner de Trial (solo si está en trial) */}
-  {usuario?.plan_trial && usuario?.dias_trial_restantes > 0 && (
-    <div className="rounded-xl p-3 border" style={{ 
-      background: "linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(5,150,105,0.15) 100%)",
-      border: "1px solid rgba(16,185,129,0.4)",
-      boxShadow: "0 0 20px rgba(16,185,129,0.2)"
-    }}>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-lg">🎁</span>
-        <p className="text-xs font-bold text-emerald-300">Trial PRO Activo</p>
-      </div>
-      <p className="text-[10px] text-white/90 mb-2">
-        Te quedan <span className="font-bold text-emerald-300">{usuario?.dias_trial_restantes} días</span> de acceso completo
-      </p>
-      <Link 
-        href="/planes"
-        className="block text-center text-[10px] font-bold py-1.5 rounded-lg transition-all hover:scale-[1.02]"
-        style={{ 
-          background: "linear-gradient(180deg,#10B981,#059669)",
-          color: "#ffffff",
-          boxShadow: "0 2px 0 #047857"
-        }}
-      >
-        Mantener PRO →
-      </Link>
-    </div>
-  )}
+            <div className={styles.dividerSmall} />
 
-  {/* Chip de IA Usage */}
-  <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>
-    <div className="flex items-center justify-between mb-2">
-      <p className="text-[10px] font-bold text-white/90">🧠 Consultas IA</p>
-      <p className="text-[9px] text-blue-200/80">
-        {usuario?.consultas_ia_usadas ?? 0}/{usuario?.consultas_ia_limite ?? 5}
-      </p>
-    </div>
-    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.15)" }}>
-      <div 
-        className="h-full rounded-full transition-all"
-        style={{ 
-          width: `${Math.min(((usuario?.consultas_ia_usadas ?? 0) / (usuario?.consultas_ia_limite ?? 5)) * 100, 100)}%`,
-          background: (usuario?.consultas_ia_usadas ?? 0) >= (usuario?.consultas_ia_limite ?? 5) 
-            ? "linear-gradient(90deg,#EF4444,#DC2626)" 
-            : "linear-gradient(90deg,#E4D2A4,#DAA520)"
-        }}
-      />
-    </div>
-    {(usuario?.creditos_disponibles ?? 0) > 0 && (
-      <p className="text-[9px] text-[#FFE066] mt-1">+ {usuario?.creditos_disponibles} créditos extra</p>
-    )}
-  </div>
+            <div className={styles.collapsedBottom}>
+              <Link
+                href="/planes"
+                onClick={ocultarTooltip}
+                onMouseEnter={(e) => mostrarTooltip(e, `Consultas IA: ${iaUsadas}/${iaLimite} · Plan ${planLabel}`)}
+                onMouseLeave={ocultarTooltip}
+                onFocus={(e) => mostrarTooltip(e, `Consultas IA: ${iaUsadas}/${iaLimite} · Plan ${planLabel}`)}
+                onBlur={ocultarTooltip}
+                className={`${styles.orb} ${styles.orbUsage}`}
+                aria-label={`Consultas IA ${iaUsadas} de ${iaLimite}. Ver planes`}
+              >
+                <svg className={styles.ringSvg} viewBox="0 0 38 38" aria-hidden="true">
+                  <circle className={styles.ringTrack} cx="19" cy="19" r="16.6" />
+                  <circle
+                    className={styles.ringValue}
+                    cx="19"
+                    cy="19"
+                    r="16.6"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100 - porcentajeIA}
+                    stroke={colorAnillo}
+                  />
+                </svg>
+                <Crown className="w-[14px] h-[14px]" style={{ color: colorAnillo }} />
+              </Link>
 
-  {/* Botón Upgrade (solo si NO está en trial) */}
-  {!usuario?.plan_trial && (
-    <Link
-      href="/planes"
-      className="rounded-xl p-3 flex items-center gap-3 transition-all hover:scale-[1.02]"
-      style={{ background: "rgba(218,165,32,0.15)", border: "1px solid rgba(218,165,32,0.35)", boxShadow: "inset 0 1px 0 rgba(255,224,102,0.15)" }}
-    >
-      <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "rgba(218,165,32,0.2)", border: "2px solid #DAA520", boxShadow: "0 0 12px rgba(218,165,32,0.4)" }}>
-        <Crown className="w-4 h-4 text-[#FFE066]" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-white leading-tight">Plan {usuario?.plan_id || usuario?.plan || "FREE"}</p>
-        <p className="text-[9px] text-blue-200/80 mt-0.5">{usados}/{maximo} IA usadas</p>
-      </div>
-      <span className="px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-[#0d1b2a] flex-shrink-0" style={{ background: "linear-gradient(180deg,#FFE066,#DAA520)", boxShadow: "0 3px 0 #8B6914" }}>
-        Upgrade
-      </span>
-    </Link>
-  )}
-</div>
-          {/* Avatar */}
-          <div className="relative p-3 pt-2 border-t" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-            <button onClick={() => setMenuAvatar(!menuAvatar)} className="flex items-center gap-3 w-full rounded-xl p-1 hover:bg-white/10 transition-colors">
-              <div className="relative flex-shrink-0">
-                <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-[#0d1b2a]" style={{ background: "linear-gradient(135deg,#F59E0B,#EA580C)", boxShadow: "0 3px 10px rgba(234,88,12,0.4)", border: "2px solid rgba(255,255,255,0.3)" }}>
+              <button
+                type="button"
+                data-avatar-toggle
+                onClick={() => {
+                  ocultarTooltip();
+                  setMenuAvatar((prev) => !prev);
+                }}
+                onMouseEnter={(e) => mostrarTooltip(e, "Mi cuenta")}
+                onMouseLeave={ocultarTooltip}
+                onFocus={(e) => mostrarTooltip(e, "Mi cuenta")}
+                onBlur={ocultarTooltip}
+                className={`${styles.orb} ${styles.orbAvatar}`}
+                aria-label="Mi cuenta"
+                aria-haspopup="menu"
+                aria-expanded={menuAvatar}
+              >
+                <span className={styles.avatarCircleSmall}>
                   {iniciales}
-                </div>
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2" style={{ background: "#10B981", borderColor: AZUL_ACRILICO_OSCURO }} />
-              </div>
-              <div className="text-left min-w-0">
-                <p className="text-xs font-semibold text-white truncate">{nombre}</p>
-                <p className="text-[10px] text-blue-200/80">{usuario?.plan?.toUpperCase() || "FREE"} · Online</p>
-              </div>
-            </button>
-            {menuAvatar && (
-              <div ref={menuRef} className="absolute left-3 bottom-16 w-44 rounded-xl overflow-hidden z-50" style={{ background: AZUL_ACRILICO_OSCURO, border: "1px solid rgba(255,255,255,0.25)", boxShadow: "0 12px 32px rgba(0,0,0,0.5)", backdropFilter: "blur(20px)", animation: "fadeInUp 0.25s ease" }}>
-                <div className="px-3 py-2.5 border-b" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-                  <p className="text-xs font-bold text-white">{nombre}</p>
-                  <p className="text-[10px] text-blue-200/80">{usuario?.plan?.toUpperCase() || "FREE"} · {usados}/{maximo} IA</p>
-                </div>
-                <button
-                  onClick={() => { setMenuAvatar(false); setMostrarPerfil(true); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#dbeafe]"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  Perfil
-                </button>
-                <button
-                  onClick={() => { setMenuAvatar(false); router.push("/dashboard/marketing"); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#dbeafe]"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  Configuración
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#FCA5A5]"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Cerrar sesión
-                </button>
-              </div>
-            )}
+                  <span className={styles.onlineDot} />
+                </span>
+              </button>
+            </div>
           </div>
+        )}
+      </div>
+
+      {/* ===== MENÚ DE CUENTA ===== */}
+      {menuAvatar && (
+        <div
+          ref={menuRef}
+          className={styles.avatarMenu}
+          style={{ left: (expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO) + 6, bottom: 16 }}
+          role="menu"
+          aria-label="Opciones de cuenta"
+        >
+          <div className={styles.menuHeader}>
+            <span className={`${styles.avatarCircle} ${styles.menuAvatar}`}>
+              {iniciales}
+              <span className={styles.onlineDot} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={styles.menuName}>{nombre}</p>
+              <p className={styles.menuSub}>{datosCuenta}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            onClick={() => {
+              setMenuAvatar(false);
+              setMostrarPerfil(true);
+            }}
+          >
+            <User className="w-4 h-4" />
+            Perfil
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            onClick={() => {
+              setMenuAvatar(false);
+              router.push("/dashboard/marketing");
+            }}
+          >
+            <Settings className="w-4 h-4" />
+            Configuración
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={`${styles.menuItem} ${styles.menuItemDanger}`}
+            onClick={handleLogout}
+          >
+            <LogOut className="w-4 h-4" />
+            Cerrar sesión
+          </button>
         </div>
       )}
 
-      {/* ===== MODO COLAPSADO ===== */}
-      {!expandido && (
-        <div className="flex flex-col h-full items-center py-3 gap-1.5 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
-          <button
-            onClick={() => setExpandido(true)}
-            className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:bg-white/10"
-            style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}
-            title="Expandir"
-          >
-            <ChevronRight className="w-5 h-5 text-blue-100" />
-          </button>
-
-          <div className="w-8 h-px my-1" style={{ background: "rgba(255,255,255,0.2)" }} />
-
-          {NAV_ITEMS.map((item, idx) => {
-            const Icono = item.icon;
-            const activo = esActivo(item.href);
-            const hovered = hoveredIcon === item.id;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={() => setIndiceActivo(idx)}
-                onMouseEnter={() => setHoveredIcon(item.id)}
-                onMouseLeave={() => setHoveredIcon(null)}
-                title={item.label}
-                className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300"
-                style={{
-                  background: activo
-                    ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
-                    : hovered
-                    ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
-                    : "rgba(255,255,255,0.06)",
-                  boxShadow: activo || hovered ? "0 4px 12px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.1)" : "none",
-                  border: activo ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.1)",
-                  transform: hovered && !activo ? "scale(1.15)" : "scale(1)",
-                }}
-              >
-                <Icono className="w-5 h-5" style={{ color: activo || hovered ? "#ffffff" : "#dbeafe" }} />
-                {item.badge && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 rounded-full text-[8px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-
-          <div className="w-8 h-px my-1" style={{ background: "rgba(255,255,255,0.2)" }} />
-
-          {/* ACCESOS en modo colapsado */}
-          {ACCESOS.map((item) => {
-            const Icono = item.icon;
-            const hovered = hoveredIcon === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleAccesoClick(item)}
-                onMouseEnter={() => setHoveredIcon(item.id)}
-                onMouseLeave={() => setHoveredIcon(null)}
-                title={item.label}
-                className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300"
-                style={{
-                  background: hovered ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)" : "rgba(255,255,255,0.06)",
-                  boxShadow: hovered ? "0 4px 12px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.1)" : "none",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  transform: hovered ? "scale(1.15)" : "scale(1)",
-                }}
-              >
-                <Icono className="w-5 h-5" style={{ color: hovered ? "#ffffff" : item.color }} />
-                <span className="absolute bottom-0.5 w-1.5 h-1.5 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
-              </button>
-            );
-          })}
-
-          <div className="flex-1" />
-
-          <div className="relative">
-            <button
-              onClick={() => setMenuAvatar(!menuAvatar)}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-[#0d1b2a] flex-shrink-0 hover:scale-110 transition-all"
-              style={{ background: "linear-gradient(135deg,#F59E0B,#EA580C)", boxShadow: "0 3px 10px rgba(234,88,12,0.5)", border: "2px solid rgba(255,255,255,0.3)" }}
-            >
-              {iniciales}
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2" style={{ background: "#10B981", borderColor: AZUL_ACRILICO_OSCURO }} />
-            </button>
-            {menuAvatar && (
-              <div ref={menuRef} className="absolute left-12 bottom-0 w-44 rounded-xl overflow-hidden z-50" style={{ background: AZUL_ACRILICO_OSCURO, border: "1px solid rgba(255,255,255,0.25)", boxShadow: "0 12px 32px rgba(0,0,0,0.5)", backdropFilter: "blur(20px)", animation: "fadeInUp 0.25s ease" }}>
-                <div className="px-3 py-2.5 border-b" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-                  <p className="text-xs font-bold text-white">{nombre}</p>
-                  <p className="text-[10px] text-blue-200/80">{usuario?.plan?.toUpperCase() || "FREE"} · {usados}/{maximo} IA</p>
-                </div>
-                <button
-                  onClick={() => { setMenuAvatar(false); setMostrarPerfil(true); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#dbeafe]"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  Perfil
-                </button>
-                <button
-                  onClick={() => { setMenuAvatar(false); router.push("/dashboard/marketing"); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#dbeafe]"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  Configuración
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10 text-[#FCA5A5]"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Cerrar sesión
-                </button>
-              </div>
-            )}
-          </div>
+      {/* ===== TOOLTIP DEL MODO COLAPSADO ===== */}
+      {tooltip && !expandido && (
+        <div
+          className={styles.tooltip}
+          role="tooltip"
+          style={{ left: ANCHO_COLAPSADO + 2, top: tooltip.top }}
+        >
+          <span>{tooltip.label}</span>
+          {tooltip.kbd && <span className={styles.tooltipKbd}>{tooltip.kbd}</span>}
         </div>
       )}
 
@@ -627,16 +728,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
         abierto={mostrarTerminos}
         onClose={() => setMostrarTerminos(false)}
       />
-
-      <style>{`
-        @keyframes fadeInUp { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:translateY(0);} }
-        nav::-webkit-scrollbar { width: 14px; }
-        nav::-webkit-scrollbar-track { background: transparent; border-radius: 7px; margin: 4px 0; }
-        nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.35); border-radius: 7px; border: 3px solid transparent; background-clip: content-box; }
-        nav::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); background-clip: content-box; }
-        nav { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.35) transparent; }
-        aside:focus-visible { outline: 2px solid rgba(218,165,32,0.6); outline-offset: -2px; }
-      `}</style>
     </aside>
   );
 }

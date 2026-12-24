@@ -1,3 +1,14 @@
+# Cambios de la versión 0.4.0 (diciembre de 2026)
+
+## Índice del dashboard con estilo glassmorphism
+- **Nuevo diseño del índice**: se reemplaza únicamente la apariencia del menú lateral por un panel flotante de vidrio azul con riel blanco deslizante, inspirado en el reel «Glassmorphism Slider Menu» de Sithub. Se conservan todas las secciones, accesos rápidos, búsqueda, plan, consumo de IA, modales y demás funciones del panel.
+- **Riel blanco**: botón para colapsar/expandir, accesos rápidos (Calculadoras, Glosario, Términos procesales), etiqueta vertical de la sección activa, ítems en píldoras que se funden con el riel al pasar el cursor o estar activos, tarjeta de plan con anillo de consumo de IA y botón «Upgrade», aviso de prueba y menú de cuenta flotante (Perfil, Configuración, Cerrar sesión).
+- **Modo colapsado**: orbes de vidrio con tooltips, indicador de sección activa, lupa que expande y enfoca el buscador y atajo `Ctrl+B` / `⌘B` para expandir o colapsar. El ancho inicial del índice pasa de 260 px a 290 px (78 px colapsado).
+- **Accesibilidad**: foco visible, etiquetas ARIA y respeto por `prefers-reduced-motion`.
+- **Versión 0.4.0**: cambio para la web (`https://abogado-eight.vercel.app`). Los instaladores de Windows y Android continúan en 0.3.1.
+
+---
+
 # Cambios de la versión 0.3.1 (diciembre de 2026)
 
 ## Ajustes del Asistente IA de prompts
