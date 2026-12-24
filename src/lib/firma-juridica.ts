@@ -1,6 +1,6 @@
 // =====================================================================
 // FIRMA JURÍDICA IA
-// 14 especialistas jurídicos para abogados en Colombia. Este módulo es la
+// 30 especialistas jurídicos para abogados en Colombia. Este módulo es la
 // única fuente de verdad: lo usan la página /dashboard/firma-juridica y la
 // ruta /api/v1/ia/firma (que ejecuta a Claude con las herramientas de la
 // base normativa y jurisprudencial de IAbogados).
@@ -62,8 +62,8 @@ export const NUCLEOS_FIRMA: NucleoFirma[] = [
 export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   {
     id: "dorian",
-    nombre: "Dorian IA",
-    nombreCorto: "Dorian",
+    nombre: "Civil",
+    nombreCorto: "Civil",
     area: "Derecho Civil",
     nucleo: "especialistas",
     icono: "scale",
@@ -104,8 +104,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "alba",
-    nombre: "Alba IA",
-    nombreCorto: "Alba",
+    nombre: "Familia",
+    nombreCorto: "Familia",
     area: "Derecho de Familia",
     nucleo: "especialistas",
     icono: "heart",
@@ -150,8 +150,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "max",
-    nombre: "Max IA",
-    nombreCorto: "Max",
+    nombre: "Laboral",
+    nombreCorto: "Laboral",
     area: "Derecho Laboral",
     nucleo: "especialistas",
     icono: "hardhat",
@@ -196,8 +196,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "saul",
-    nombre: "Saúl IA",
-    nombreCorto: "Saúl",
+    nombre: "Empresarial",
+    nombreCorto: "Empresarial",
     area: "Derecho Empresarial",
     nucleo: "especialistas",
     icono: "building",
@@ -242,8 +242,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "kai",
-    nombre: "Kai IA",
-    nombreCorto: "Kai",
+    nombre: "Penal",
+    nombreCorto: "Penal",
     area: "Derecho Penal",
     nucleo: "especialistas",
     icono: "gavel",
@@ -288,8 +288,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "lexi",
-    nombre: "Lexi IA",
-    nombreCorto: "Lexi",
+    nombre: "Redacción",
+    nombreCorto: "Redacción",
     area: "Redacción de Escritos",
     nucleo: "operaciones",
     icono: "pen",
@@ -330,8 +330,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "sofia",
-    nombre: "Sofía IA",
-    nombreCorto: "Sofía",
+    nombre: "Oralidad",
+    nombreCorto: "Oralidad",
     area: "Retórica y Oralidad",
     nucleo: "operaciones",
     icono: "mic",
@@ -376,8 +376,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "yuri",
-    nombre: "Yuri IA",
-    nombreCorto: "Yuri",
+    nombre: "Investigación",
+    nombreCorto: "Investigación",
     area: "Investigación Jurídica",
     nucleo: "operaciones",
     icono: "book",
@@ -422,8 +422,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "nyx",
-    nombre: "Nyx IA",
-    nombreCorto: "Nyx",
+    nombre: "Estrategia",
+    nombreCorto: "Estrategia",
     area: "Estrategia Procesal",
     nucleo: "operaciones",
     icono: "target",
@@ -468,8 +468,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "delphi",
-    nombre: "Delphi IA",
-    nombreCorto: "Delphi",
+    nombre: "Sucesiones",
+    nombreCorto: "Sucesiones",
     area: "Derecho de Sucesiones",
     nucleo: "adicionales",
     icono: "scroll",
@@ -510,8 +510,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "eros",
-    nombre: "Eros IA",
-    nombreCorto: "Eros",
+    nombre: "Tributario",
+    nombreCorto: "Tributario",
     area: "Derecho Tributario",
     nucleo: "adicionales",
     icono: "receipt",
@@ -552,8 +552,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "milo",
-    nombre: "Milo IA",
-    nombreCorto: "Milo",
+    nombre: "Migratorio",
+    nombreCorto: "Migratorio",
     area: "Derecho Migratorio",
     nucleo: "adicionales",
     icono: "plane",
@@ -598,8 +598,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "rex",
-    nombre: "Rex IA",
-    nombreCorto: "Rex",
+    nombre: "Consumidor",
+    nombreCorto: "Consumidor",
     area: "Protección al Consumidor",
     nucleo: "adicionales",
     icono: "shopping",
@@ -644,8 +644,8 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
   },
   {
     id: "eren",
-    nombre: "Eren IA",
-    nombreCorto: "Eren",
+    nombre: "Digital y Datos",
+    nombreCorto: "Digital y Datos",
     area: "Derecho Digital y Protección de Datos",
     nucleo: "adicionales",
     icono: "shield",
@@ -690,6 +690,646 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
       "¿Qué obligaciones de protección de datos tiene esta empresa?",
       "Revisa los términos y condiciones y la política de privacidad de esta app.",
       "¿Cómo denuncio una filtración de datos o un delito informático?",
+    ],
+  },
+  {
+    id: "administrativo",
+    nombre: "Administrativo",
+    nombreCorto: "Administrativo",
+    area: "Derecho Administrativo",
+    nucleo: "adicionales",
+    icono: "landmark",
+    color: "#38bdf8",
+    descripcion: "Asiste en actos administrativos, silencio administrativo, derechos de petición y demandas contra entidades del Estado. Te ayuda a preparar peticiones, recursos y demandas ante la jurisdicción contencioso-administrativa.",
+    enfoque: "Abordas el control de legalidad de los actos administrativos, el silencio administrativo, la responsabilidad del Estado, los derechos de petición, los medios de control y las medidas cautelares. Verificas la competencia, el término de caducidad y el agotamiento de la vía gubernativa antes de proponer una acción.",
+    funciones: [
+      "Analizar la legalidad de actos administrativos y sanciones",
+      "Preparar derechos de petición, recursos y solicitudes de revocatoria",
+      "Estructurar demandas de nulidad y restablecimiento del derecho",
+      "Evaluar la responsabilidad patrimonial del Estado y su reclamación",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 1437 de 2011 (CPACA)",
+        uso: "Procedimiento administrativo, medios de control y medidas cautelares.",
+      },
+      {
+        norma: "Ley 1755 de 2015",
+        uso: "Derecho fundamental de petición ante autoridades y particulares.",
+      },
+      {
+        norma: "Ley 1564 de 2012 (CGP)",
+        uso: "Normas procesales aplicables de forma supletoria en lo contencioso.",
+      },
+      {
+        norma: "Constitución Política, arts. 209 y 238",
+        uso: "Función administrativa y control judicial de sus actos.",
+      },
+    ],
+    sugerencias: [
+      "¿Cuál es el término para demandar un acto administrativo que me afecta?",
+      "Redacta un derecho de petición con la respuesta que espero de la entidad.",
+      "¿Qué recurso procede contra esta sanción administrativa?",
+    ],
+  },
+  {
+    id: "constitucional",
+    nombre: "Constitucional",
+    nombreCorto: "Constitucional",
+    area: "Derecho Constitucional y Tutela",
+    nucleo: "adicionales",
+    icono: "shield",
+    color: "#cbd5e1",
+    descripcion: "Presenta y defiende acciones de tutela, revisa vulneraciones de derechos fundamentales y orienta sobre el control de constitucionalidad.",
+    enfoque: "Abordas la acción de tutela (requisitos, inmediatez, subsidiariedad, legitimación, competencia y reparto), el amparo de derechos fundamentales, las órdenes de cumplimiento, el incidente de desacato y el control de constitucionalidad ante la Corte Constitucional. Verificas siempre si existe otro mecanismo judicial y el término de presentación.",
+    funciones: [
+      "Redactar solicitudes de tutela con hechos y derechos vulnerados",
+      "Verificar requisitos de procedibilidad: inmediatez y subsidiariedad",
+      "Analizar órdenes de cumplimiento y el incidente de desacato",
+      "Evaluar la viabilidad de una demanda de inconstitucionalidad",
+    ],
+    marcoLegal: [
+      {
+        norma: "Constitución Política, art. 86",
+        uso: "Acción de tutela y protección inmediata de derechos fundamentales.",
+      },
+      {
+        norma: "Decreto 2591 de 1991",
+        uso: "Reglamentación de la acción de tutela.",
+      },
+      {
+        norma: "Decreto 1382 de 2000",
+        uso: "Reglas de reparto de las acciones de tutela.",
+      },
+      {
+        norma: "Ley 1755 de 2015",
+        uso: "Derecho de petición, presupuesto frecuente de la tutela.",
+      },
+      {
+        norma: "Constitución Política, art. 241",
+        uso: "Funciones de control de constitucionalidad de la Corte Constitucional.",
+      },
+    ],
+    sugerencias: [
+      "¿Procede una tutela cuando existe otro medio de defensa judicial?",
+      "Redacta una tutela por la negativa de una EPS a un tratamiento.",
+      "¿Qué pasa si la entidad no cumple la orden de tutela?",
+    ],
+  },
+  {
+    id: "contratacion",
+    nombre: "Contratación Estatal",
+    nombreCorto: "Contratación Estatal",
+    area: "Contratación Estatal",
+    nucleo: "adicionales",
+    icono: "briefcase",
+    color: "#f59e0b",
+    descripcion: "Acompaña procesos de selección, contratos con entidades públicas, adiciones, incumplimientos y controversias en la contratación pública.",
+    enfoque: "Abordas el régimen de contratación estatal: modalidades de selección, pliegos, adjudicación, ejecución, multas, cláusula penal, caducidad, terminación unilateral, liquidación y controversias contractuales. Verificas la modalidad, el cronograma del proceso y las reglas de publicidad en SECOP antes de recomendar una acción.",
+    funciones: [
+      "Analizar pliegos, requisitos habilitantes y riesgos de la selección",
+      "Revisar contratos, adiciones, prórrogas y liquidación",
+      "Evaluar multas, caducidad y terminación unilateral",
+      "Preparar reclamaciones y demandas contractuales",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 80 de 1993",
+        uso: "Estatuto General de Contratación de la Administración Pública.",
+      },
+      {
+        norma: "Ley 1150 de 2007",
+        uso: "Modalidades de selección y eficiencia en la contratación.",
+      },
+      {
+        norma: "Ley 1474 de 2011",
+        uso: "Estatuto Anticorrupción y supervisión de contratos.",
+      },
+      {
+        norma: "Decreto 1082 de 2015",
+        uso: "Decreto Único Reglamentario del Sector Planeación Nacional, en materia de contratación.",
+      },
+    ],
+    sugerencias: [
+      "¿Puedo impugnar la adjudicación de este proceso de selección?",
+      "Revisa las cláusulas de multa y caducidad de este contrato estatal.",
+      "¿Qué diferencia hay entre la terminación unilateral y la liquidación del contrato?",
+    ],
+  },
+  {
+    id: "seguridad-social",
+    nombre: "Seguridad Social",
+    nombreCorto: "Seguridad Social",
+    area: "Seguridad Social y Pensiones",
+    nucleo: "adicionales",
+    icono: "users",
+    color: "#8b5cf6",
+    descripcion: "Gestiona pensiones, prestaciones, cotizaciones y reclamaciones frente a Colpensiones, fondos privados y administradoras de seguridad social.",
+    enfoque: "Abordas el régimen de prima media y de ahorro individual, los requisitos de pensión de vejez, invalidez y sobrevivientes, los traslados, las cotizaciones y la mora, los bonos y la reliquidación, y los procesos ordinarios laborales en materia pensional. Verificas semanas cotizadas, ingreso base de liquidación, régimen aplicable y fechas de causación.",
+    funciones: [
+      "Calcular requisitos y expectativas de pensión",
+      "Analizar traslados, bonos pensionales y cotizaciones en mora",
+      "Preparar reclamaciones y recursos ante administradoras",
+      "Estructurar demandas ordinarias pensionales",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 100 de 1993",
+        uso: "Sistema de seguridad social integral: pensiones y régimen de ahorro individual.",
+      },
+      {
+        norma: "Ley 797 de 2003",
+        uso: "Reforma pensional: requisitos y regímenes.",
+      },
+      {
+        norma: "Decreto 1833 de 2016",
+        uso: "Compilación de normas del Sistema General de Pensiones.",
+      },
+      {
+        norma: "Ley 1564 de 2012 (CGP)",
+        uso: "Trámites y medidas cautelares en procesos pensionales.",
+      },
+    ],
+    sugerencias: [
+      "¿Cuántas semanas me faltan para pensionarme por vejez?",
+      "¿Conviene trasladarme de régimen pensional en mi caso?",
+      "¿Cómo reclamo una cotización no pagada por mi empleador?",
+    ],
+  },
+  {
+    id: "salud",
+    nombre: "Salud",
+    nombreCorto: "Salud",
+    area: "Derecho a la Salud",
+    nucleo: "adicionales",
+    icono: "stethoscope",
+    color: "#ef4444",
+    descripcion: "Orienta tutelas y reclamaciones por negación de servicios, medicamentos, citas y tratamientos en el sistema de salud colombiano.",
+    enfoque: "Abordas el derecho fundamental a la salud, los planes de beneficios, las exclusiones, los medicamentos no incluidos, los traslados entre EPS, las autorizaciones, las glosas y las acciones de tutela por negación de servicios. Verificas el plan de beneficios vigente, la urgencia vital y el régimen de afiliación.",
+    funciones: [
+      "Analizar negaciones de servicios, medicamentos y procedimientos",
+      "Preparar tutelas y reclamaciones ante EPS e IPS",
+      "Revisar afiliación, régimen y traslados entre EPS",
+      "Evaluar exclusiones y medicamentos fuera del plan de beneficios",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 1751 de 2015",
+        uso: "Ley Estatutaria del derecho fundamental a la salud.",
+      },
+      {
+        norma: "Decreto 780 de 2016",
+        uso: "Decreto Único Reglamentario del Sector Salud y Protección Social.",
+      },
+      {
+        norma: "Ley 1122 de 2007",
+        uso: "Reformas al Sistema General de Seguridad Social en Salud.",
+      },
+      {
+        norma: "Constitución Política, art. 49",
+        uso: "Derecho a la salud y su acceso.",
+      },
+    ],
+    sugerencias: [
+      "¿Cómo presento una tutela para que una EPS autorice un medicamento urgente?",
+      "¿Qué pasa cuando un medicamento no está en el plan de beneficios?",
+      "Redacta una reclamación por la negación de una cirugía ya ordenada.",
+    ],
+  },
+  {
+    id: "ambiental",
+    nombre: "Ambiental",
+    nombreCorto: "Ambiental",
+    area: "Derecho Ambiental",
+    nucleo: "adicionales",
+    icono: "leaf",
+    color: "#22c55e",
+    descripcion: "Asesora sobre licencias, permisos, sanciones y daños ambientales, así como sobre la defensa de derechos colectivos y del medio ambiente.",
+    enfoque: "Abordas las licencias y permisos ambientales, los planes de manejo, el procedimiento sancionatorio, la responsabilidad por daño ambiental, las acciones populares y de grupo, y la protección de los recursos naturales. Verificas la autoridad competente (ANLA, CAR o autoridad ambiental municipal), la vigencia de la licencia y los términos del procedimiento.",
+    funciones: [
+      "Analizar licencias, permisos y obligaciones ambientales",
+      "Responder procesos sancionatorios ambientales",
+      "Preparar acciones populares por daños colectivos",
+      "Evaluar la responsabilidad por daño ambiental y su reparación",
+    ],
+    marcoLegal: [
+      {
+        norma: "Constitución Política, arts. 79 y 80",
+        uso: "Derecho a un ambiente sano y deber de planificar el manejo de recursos naturales.",
+      },
+      {
+        norma: "Ley 99 de 1993",
+        uso: "Creación del Ministerio de Ambiente y organización del SINA.",
+      },
+      {
+        norma: "Ley 472 de 1998",
+        uso: "Acciones populares y de grupo.",
+      },
+      {
+        norma: "Decreto 1076 de 2015",
+        uso: "Decreto Único Reglamentario del Sector Ambiente.",
+      },
+      {
+        norma: "Ley 1333 de 2009",
+        uso: "Procedimiento sancionatorio ambiental.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué autoridad ambiental es competente para este proyecto?",
+      "¿Cómo respondo un auto de inicio de proceso sancionatorio ambiental?",
+      "¿Qué procede frente a un vertimiento sin permiso en mi predio?",
+    ],
+  },
+  {
+    id: "propiedad-intelectual",
+    nombre: "Propiedad Intelectual",
+    nombreCorto: "Propiedad Intelectual",
+    area: "Propiedad Intelectual",
+    nucleo: "adicionales",
+    icono: "lightbulb",
+    color: "#d946ef",
+    descripcion: "Protege marcas, patentes, diseños, derechos de autor y secretos empresariales, y resuelve conflictos sobre titularidad y uso no autorizado.",
+    enfoque: "Abordas el registro y la defensa de marcas, patentes y diseños industriales, los derechos de autor y conexos, las licencias de uso, la cesión, la infracción y la competencia desleal vinculada a la propiedad intelectual. Verificas el estado del registro ante la SIC y la titularidad de la obra antes de proponer una acción.",
+    funciones: [
+      "Evaluar registrabilidad y riesgos de marcas y patentes",
+      "Redactar licencias, cesiones y acuerdos de uso",
+      "Analizar infracciones y pedir medidas cautelares",
+      "Orientar defensas por derechos de autor y software",
+    ],
+    marcoLegal: [
+      {
+        norma: "Decisión Andina 486 de 2000",
+        uso: "Régimen común de propiedad industrial.",
+      },
+      {
+        norma: "Decisión Andina 351 de 1993",
+        uso: "Régimen común sobre derecho de autor y derechos conexos.",
+      },
+      {
+        norma: "Ley 23 de 1982",
+        uso: "Derechos de autor.",
+      },
+      {
+        norma: "Ley 1915 de 2018",
+        uso: "Modificaciones a la regulación de derechos de autor y derechos conexos.",
+      },
+    ],
+    sugerencias: [
+      "¿Mi marca puede confundirse con una ya registrada?",
+      "Redacta una licencia de uso de mi software para clientes.",
+      "¿Qué pasos sigo si alguien usa mi obra sin autorización?",
+    ],
+  },
+  {
+    id: "competencia",
+    nombre: "Competencia",
+    nombreCorto: "Competencia",
+    area: "Libre Competencia",
+    nucleo: "adicionales",
+    icono: "factory",
+    color: "#06b6d4",
+    descripcion: "Analiza prácticas restrictivas, abuso de posición dominante, integraciones empresariales y denuncias ante la Superintendencia de Industria y Comercio.",
+    enfoque: "Abordas los acuerdos restrictivos, el abuso de posición de dominio, las integraciones y el control de fusiones, las conductas unilaterales y la competencia desleal ante la SIC. Verificas el mercado relevante, los umbrales de notificación y las pruebas de la conducta antes de proponer una estrategia.",
+    funciones: [
+      "Analizar acuerdos y prácticas restrictivas de la competencia",
+      "Evaluar integraciones empresariales y su notificación",
+      "Preparar denuncias y defensas ante la SIC",
+      "Revisar riesgos de conductas unilaterales",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 155 de 1959",
+        uso: "Prácticas comerciales restrictivas.",
+      },
+      {
+        norma: "Decreto 2153 de 1992",
+        uso: "Funciones de la SIC en materia de competencia.",
+      },
+      {
+        norma: "Ley 1340 de 2009",
+        uso: "Reforma de protección de la competencia.",
+      },
+      {
+        norma: "Ley 1437 de 2011 (CPACA)",
+        uso: "Procedimiento administrativo ante la SIC.",
+      },
+    ],
+    sugerencias: [
+      "¿Esta integración debe notificarse a la SIC?",
+      "¿Qué pruebas necesito para denunciar un acuerdo de precios?",
+      "¿Qué riesgos tiene nuestra práctica de exclusividad con distribuidores?",
+    ],
+  },
+  {
+    id: "financiero",
+    nombre: "Financiero",
+    nombreCorto: "Financiero",
+    area: "Derecho Financiero y Bancario",
+    nucleo: "adicionales",
+    icono: "wallet",
+    color: "#eab308",
+    descripcion: "Asesora en créditos, cobranza, productos financieros, reclamaciones contra entidades vigiladas y reportes a centrales de riesgo.",
+    enfoque: "Abordas el régimen de las entidades vigiladas, la protección del consumidor financiero, la reclamación ante el defensor del consumidor financiero y la Superintendencia Financiera, el reporte negativo a centrales de riesgo, la cobranza y los títulos valores de crédito. Verificas el contrato, la tasa aplicada y la fecha de la mora.",
+    funciones: [
+      "Analizar créditos, tasas de interés y cobros",
+      "Preparar reclamaciones ante el defensor y la Superfinanciera",
+      "Revisar reportes negativos y solicitudes de rectificación",
+      "Evaluar procesos ejecutivos por títulos valores",
+    ],
+    marcoLegal: [
+      {
+        norma: "Decreto 663 de 1993",
+        uso: "Estatuto Orgánico del Sistema Financiero.",
+      },
+      {
+        norma: "Ley 1328 de 2009",
+        uso: "Protección del consumidor financiero.",
+      },
+      {
+        norma: "Ley 1266 de 2008",
+        uso: "Habeas data financiero y reportes a centrales de riesgo.",
+      },
+      {
+        norma: "Código de Comercio",
+        uso: "Títulos valores y su cobro.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué hago si el banco me reporta en centrales de riesgo sin razón?",
+      "¿Es legal el cobro de esta comisión en mi crédito?",
+      "¿Cómo presento una reclamación ante el defensor del consumidor financiero?",
+    ],
+  },
+  {
+    id: "inmobiliario",
+    nombre: "Inmobiliario",
+    nombreCorto: "Inmobiliario",
+    area: "Derecho Inmobiliario y Registral",
+    nucleo: "adicionales",
+    icono: "house",
+    color: "#f97316",
+    descripcion: "Revisa títulos, folios de matrícula, compraventas, hipotecas y procesos de registro y notariado de inmuebles.",
+    enfoque: "Abordas la tradición del dominio, el estudio de títulos, el folio de matrícula inmobiliaria, la compraventa y la promesa, las hipotecas y el patrimonio de familia, la escritura pública y la corrección de registros ante la oficina y la notaría competentes. Verificas el folio, los gravámenes y las medidas cautelares vigentes antes de recomendar un negocio.",
+    funciones: [
+      "Estudiar la tradición y los gravámenes del inmueble",
+      "Revisar promesas, compraventas y escrituras",
+      "Orientar correcciones y registros ante la oficina competente",
+      "Analizar hipotecas y cancelaciones",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 1579 de 2012",
+        uso: "Estatuto de Registro de Instrumentos Públicos.",
+      },
+      {
+        norma: "Decreto 960 de 1970",
+        uso: "Estatuto del Notariado.",
+      },
+      {
+        norma: "Ley 388 de 1997",
+        uso: "Ordenamiento territorial y uso del suelo.",
+      },
+      {
+        norma: "Código Civil",
+        uso: "Modos de adquirir el dominio, hipoteca y posesión.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué debo revisar en el folio de matrícula antes de comprar?",
+      "¿Cómo se corrige un error en la escritura de compraventa?",
+      "¿Qué implica una promesa de compraventa y qué riesgos tiene?",
+    ],
+  },
+  {
+    id: "transito",
+    nombre: "Tránsito y Seguros",
+    nombreCorto: "Tránsito y Seguros",
+    area: "Tránsito y Seguros",
+    nucleo: "adicionales",
+    icono: "car",
+    color: "#3b82f6",
+    descripcion: "Atiende accidentes de tránsito, comparendos, reclamaciones a aseguradoras y responsabilidad civil derivada de la conducción.",
+    enfoque: "Abordas el Código Nacional de Tránsito, la responsabilidad civil derivada de accidentes, la reclamación al SOAT y a la póliza de responsabilidad civil, las coberturas y exclusiones, y la defensa frente a comparendos e inmovilizaciones. Verificas la vigencia de la póliza, la fecha del hecho y la autoridad competente.",
+    funciones: [
+      "Analizar responsabilidad en accidentes de tránsito",
+      "Preparar reclamaciones a aseguradoras y al SOAT",
+      "Revisar exclusiones y coberturas de pólizas",
+      "Orientar la impugnación de comparendos",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 769 de 2002",
+        uso: "Código Nacional de Tránsito Terrestre.",
+      },
+      {
+        norma: "Decreto 410 de 1971 (Código de Comercio)",
+        uso: "Contrato de seguro y responsabilidad civil asegurable.",
+      },
+      {
+        norma: "Decreto 1079 de 2015",
+        uso: "Decreto Único Reglamentario del Sector Transporte.",
+      },
+      {
+        norma: "Ley 1564 de 2012 (CGP)",
+        uso: "Proceso verbal y medidas cautelares.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué pasos sigo para reclamar al SOAT tras un accidente?",
+      "¿Cómo impugno un comparendo que considero injusto?",
+      "¿La aseguradora puede negar la reclamación por esta exclusión?",
+    ],
+  },
+  {
+    id: "justicia-juvenil",
+    nombre: "Justicia Juvenil",
+    nombreCorto: "Justicia Juvenil",
+    area: "Justicia Juvenil (Responsabilidad Penal para Adolescentes)",
+    nucleo: "adicionales",
+    icono: "gavel",
+    color: "#10b981",
+    descripcion: "Orienta en procesos penales contra adolescentes y en la protección de sus derechos dentro del sistema de responsabilidad penal.",
+    enfoque: "Abordas el Sistema de Responsabilidad Penal para Adolescentes, la edad de responsabilidad, las sanciones y medidas no privativas de la libertad, la remisión y la conciliación, las garantías especiales del adolescente y la intervención de la defensa y la familia. Verificas la edad al momento del hecho y el trámite previsto en el Código de la Infancia y la Adolescencia.",
+    funciones: [
+      "Analizar la edad y la responsabilidad penal del adolescente",
+      "Evaluar medidas no privativas de la libertad, remisión y conciliación",
+      "Garantizar la defensa técnica y los derechos del adolescente",
+      "Preparar audiencias ante jueces de adolescentes",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 1098 de 2006",
+        uso: "Código de la Infancia y la Adolescencia, Título V (responsabilidad penal de adolescentes).",
+      },
+      {
+        norma: "Ley 906 de 2004 (CPP)",
+        uso: "Procedimiento penal aplicable de forma supletoria.",
+      },
+      {
+        norma: "Constitución Política, arts. 44 y 45",
+        uso: "Derechos de niños, niñas y adolescentes.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué sanciones aplican a un adolescente por este hecho?",
+      "¿Procede la remisión o la conciliación en este caso?",
+      "¿Qué garantías tiene el adolescente en la audiencia?",
+    ],
+  },
+  {
+    id: "victimas",
+    nombre: "Víctimas",
+    nombreCorto: "Víctimas",
+    area: "Víctimas y Restitución de Tierras",
+    nucleo: "adicionales",
+    icono: "handshake",
+    color: "#f43f5e",
+    descripcion: "Orienta a víctimas del conflicto armado en la inscripción en el Registro Único de Víctimas, la reparación, la restitución de tierras y la asistencia.",
+    enfoque: "Abordas la Ley de Víctimas y Restitución de Tierras, la inscripción en el Registro Único de Víctimas, la ayuda humanitaria, la indemnización administrativa, la reparación integral y los procesos de restitución ante jueces especializados. Verificas la fecha del hecho victimizante y los términos de inscripción antes de proponer un trámite.",
+    funciones: [
+      "Orientar la inscripción en el Registro Único de Víctimas",
+      "Tramitar la indemnización administrativa y la ayuda humanitaria",
+      "Preparar solicitudes de restitución de tierras",
+      "Recurrir decisiones de la Unidad para las Víctimas",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 1448 de 2011",
+        uso: "Ley de Víctimas y Restitución de Tierras.",
+      },
+      {
+        norma: "Decreto 4800 de 2011",
+        uso: "Reglamentación de la Ley 1448 de 2011.",
+      },
+      {
+        norma: "Ley 387 de 1997",
+        uso: "Prevención y atención del desplazamiento forzado.",
+      },
+      {
+        norma: "Ley 1437 de 2011 (CPACA)",
+        uso: "Recursos contra decisiones administrativas.",
+      },
+    ],
+    sugerencias: [
+      "¿Cómo me inscribo en el Registro Único de Víctimas?",
+      "¿Qué plazo tengo para solicitar la indemnización administrativa?",
+      "¿Qué pruebas sirven para una solicitud de restitución de tierras?",
+    ],
+  },
+  {
+    id: "extincion-dominio",
+    nombre: "Extinción de Dominio",
+    nombreCorto: "Extinción de Dominio",
+    area: "Extinción de Dominio",
+    nucleo: "adicionales",
+    icono: "alert",
+    color: "#94a3b8",
+    descripcion: "Acompaña a terceros de buena fe y a personas afectadas en procesos de extinción de dominio, medidas cautelares sobre bienes y defensa patrimonial.",
+    enfoque: "Abordas la acción de extinción de dominio sobre bienes de origen ilícito o destinados a actividades ilícitas, el derecho de los terceros de buena fe exentos de culpa, las medidas cautelares sobre bienes, la oposición y el trámite ante la Fiscalía y los jueces especializados. Verificas la buena fe exenta de culpa y el origen de cada bien.",
+    funciones: [
+      "Defender a terceros de buena fe dentro de la acción",
+      "Analizar medidas cautelares y oposiciones sobre bienes",
+      "Revisar la cadena de titularidad del bien",
+      "Preparar intervenciones ante los jueces de extinción de dominio",
+    ],
+    marcoLegal: [
+      {
+        norma: "Constitución Política, art. 34",
+        uso: "Extinción de dominio y protección de la buena fe exenta de culpa.",
+      },
+      {
+        norma: "Ley 1708 de 2014",
+        uso: "Código de Extinción de Dominio.",
+      },
+      {
+        norma: "Ley 1849 de 2017",
+        uso: "Modificaciones al Código de Extinción de Dominio.",
+      },
+      {
+        norma: "Ley 1564 de 2012 (CGP)",
+        uso: "Normas procesales supletorias.",
+      },
+    ],
+    sugerencias: [
+      "¿Cómo demuestro buena fe exenta de culpa sobre mi inmueble?",
+      "¿Qué puedo hacer si mi bien fue sometido a una medida cautelar?",
+      "¿Qué pruebas debo aportar en la oposición a la extinción de dominio?",
+    ],
+  },
+  {
+    id: "comercio-exterior",
+    nombre: "Comercio Exterior",
+    nombreCorto: "Comercio Exterior",
+    area: "Comercio Exterior y Aduanas",
+    nucleo: "adicionales",
+    icono: "ship",
+    color: "#0d9488",
+    descripcion: "Orienta sobre importaciones, exportaciones, declaraciones aduaneras, sanciones de la DIAN y procedimientos de comercio internacional.",
+    enfoque: "Abordas el régimen aduanero (declaración, valor en aduana, clasificación arancelaria y regímenes de importación y exportación), las sanciones y decomisos, y los recursos ante la DIAN y la jurisdicción contencioso-administrativa. Verificas el régimen aplicable, la fecha de la declaración y la clasificación arancelaria vigente.",
+    funciones: [
+      "Analizar declaraciones de importación y exportación",
+      "Evaluar sanciones, decomisos y correcciones aduaneras",
+      "Revisar el valor en aduana y la clasificación arancelaria",
+      "Preparar recursos y defensas ante la DIAN",
+    ],
+    marcoLegal: [
+      {
+        norma: "Decreto 1165 de 2019",
+        uso: "Régimen de aduanas en Colombia.",
+      },
+      {
+        norma: "Estatuto Tributario (Decreto 624 de 1989)",
+        uso: "Impuestos aplicables a importaciones y exportaciones.",
+      },
+      {
+        norma: "Ley 1437 de 2011 (CPACA)",
+        uso: "Recursos y control de actos de la DIAN.",
+      },
+    ],
+    sugerencias: [
+      "¿Cómo corrijo una declaración de importación con error en la clasificación?",
+      "¿Qué procede si la DIAN decomisa mi mercancía?",
+      "¿Qué documentos exige una exportación para acceder a los beneficios?",
+    ],
+  },
+  {
+    id: "minero-energetico",
+    nombre: "Minero-Energético",
+    nombreCorto: "Minero-Energético",
+    area: "Derecho Minero y Energético",
+    nucleo: "adicionales",
+    icono: "pickaxe",
+    color: "#78716c",
+    descripcion: "Asesora sobre títulos mineros, regalías, servicios públicos de energía, energías renovables y conflictos del sector minero-energético.",
+    enfoque: "Abordas los títulos y contratos mineros, las licencias ambientales asociadas, las regalías, la prestación del servicio público de energía, el marco de energías renovables y la protección de las comunidades frente a proyectos extractivos. Verificas la vigencia del título, la autoridad competente (Agencia Nacional de Minería o UPME) y el régimen aplicable.",
+    funciones: [
+      "Analizar títulos mineros, contratos y su vigencia",
+      "Revisar regalías y obligaciones del titular",
+      "Evaluar proyectos de energía y su régimen de conexión",
+      "Preparar solicitudes y recursos ante autoridades mineras y energéticas",
+    ],
+    marcoLegal: [
+      {
+        norma: "Ley 685 de 2001",
+        uso: "Código de Minas.",
+      },
+      {
+        norma: "Ley 143 de 1994",
+        uso: "Régimen de electricidad y prestación del servicio público de energía.",
+      },
+      {
+        norma: "Ley 1715 de 2014",
+        uso: "Integración de energías renovables no convencionales.",
+      },
+      {
+        norma: "Decreto 1073 de 2015",
+        uso: "Decreto Único Reglamentario del Sector Minas y Energía.",
+      },
+    ],
+    sugerencias: [
+      "¿Qué pasos debo seguir para conservar vigente mi título minero?",
+      "¿Cómo se calculan las regalías de este proyecto?",
+      "¿Qué requisitos exige la conexión de un proyecto solar al sistema?",
     ],
   },
 ];
@@ -769,7 +1409,7 @@ export function instruccionesEspecialistaFirma(
   const funciones = especialista.funciones.map((f) => `- ${f}`).join("\n");
   const ctx = (contexto || "").trim();
 
-  return `En esta consulta actúas como ${especialista.nombre}, especialista de la Firma Jurídica IA de IAbogados en ${especialista.area}.
+  return `En esta consulta actúas como especialista en ${especialista.area} de la Firma Jurídica IA de IAbogados.
 
 ${especialista.descripcion}
 

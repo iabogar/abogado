@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Info,
   Landmark,
@@ -25,6 +26,7 @@ import {
   NUCLEOS_FIRMA,
   RUTAS_TRABAJO_FIRMA,
   obtenerEspecialistaFirma,
+  type EspecialistaFirma,
   type NucleoFirmaId,
 } from "@/lib/firma-juridica";
 import ChatEspecialista from "@/components/firma/ChatEspecialista";
@@ -82,6 +84,86 @@ function IconoNucleo({ id }: { id: NucleoFirmaId }) {
   if (id === "especialistas") return <Users className="h-4 w-4" aria-hidden="true" />;
   if (id === "operaciones") return <Workflow className="h-4 w-4" aria-hidden="true" />;
   return <Sparkles className="h-4 w-4" aria-hidden="true" />;
+}
+
+const PILARES_FIRMA =
+  "Cada abogado virtual va a ser construido sobre tres pilares: profundo conocimiento de la legislación colombiana en su área de especialidad, técnicas de razonamiento jurídico estructurado, y prompts de alta precisión que eliminan las respuestas genéricas y entregan análisis concretos y accionables.";
+
+function IndiceEspecialistas({
+  items,
+  seleccionadoId,
+  onElegir,
+}: {
+  items: EspecialistaFirma[];
+  seleccionadoId: string;
+  onElegir: (id: string) => void;
+}) {
+  const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
+  return (
+    <nav
+      aria-label="Índice de especialidades"
+      className="mb-6 rounded-2xl p-4 lg:sticky lg:top-6 lg:mb-0"
+      style={ESTILO_CRISTAL}
+    >
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
+        Índice de especialidades
+      </p>
+      <ul className="space-y-2">
+        {NUCLEOS_FIRMA.map((nucleo) => {
+          const lista = items.filter((esp) => esp.nucleo === nucleo.id);
+          if (lista.length === 0) return null;
+          const cerrado = Boolean(cerrados[nucleo.id]);
+          return (
+            <li key={nucleo.id}>
+              <button
+                type="button"
+                onClick={() => setCerrados((prev) => ({ ...prev, [nucleo.id]: !prev[nucleo.id] }))}
+                aria-expanded={!cerrado}
+                className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-white transition-colors hover:bg-white/10"
+              >
+                <span className="flex items-center gap-2">
+                  <IconoNucleo id={nucleo.id} />
+                  {nucleo.titulo} ({lista.length})
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 flex-shrink-0 transition-transform ${cerrado ? "" : "rotate-180"}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {!cerrado && (
+                <ul className="mt-1 space-y-0.5 pl-2">
+                  {lista.map((esp) => {
+                    const activo = esp.id === seleccionadoId;
+                    return (
+                      <li key={esp.id}>
+                        <button
+                          type="button"
+                          onClick={() => onElegir(esp.id)}
+                          aria-current={activo ? "true" : undefined}
+                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12px] transition-colors ${
+                            activo
+                              ? "bg-[#DAA520]/20 font-semibold text-[#FDE68A]"
+                              : "text-white/75 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          <span
+                            className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
+                            style={{ background: esp.color }}
+                            aria-hidden="true"
+                          />
+                          {esp.nombre}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
 
 export default function FirmaJuridicaPage() {
@@ -177,7 +259,7 @@ export default function FirmaJuridicaPage() {
                 </span>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
-                    IAbogados · 14 especialistas
+                    IAbogados · {ESPECIALISTAS_FIRMA.length} especialistas
                   </p>
                   <h1 className="font-serif text-xl font-bold text-white drop-shadow-md sm:text-2xl">
                     Firma Jurídica IA
@@ -215,7 +297,7 @@ export default function FirmaJuridicaPage() {
               </span>
               <h2 className="mt-4 font-serif text-3xl font-bold leading-tight text-white sm:text-4xl">
                 Tu firma jurídica de{" "}
-                <span className="text-[#FDE68A]">14 especialistas</span>, con el rigor de
+                <span className="text-[#FDE68A]">{ESPECIALISTAS_FIRMA.length} especialistas</span>, con el rigor de
                 IAbogados
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
@@ -230,7 +312,7 @@ export default function FirmaJuridicaPage() {
                   className={CLASE_BOTON_DORADO}
                   style={ESTILO_BOTON_DORADO}
                 >
-                  <Users className="h-4 w-4" aria-hidden="true" /> Conoce a los 14 especialistas
+                  <Users className="h-4 w-4" aria-hidden="true" /> Conoce a los {ESPECIALISTAS_FIRMA.length} especialistas
                 </a>
                 <a
                   href="#espacio-trabajo"
@@ -243,7 +325,7 @@ export default function FirmaJuridicaPage() {
               </div>
               <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  ["14", "Especialistas"],
+                  [String(ESPECIALISTAS_FIRMA.length), "Especialistas"],
                   ["3", "Núcleos"],
                   ["3", "Rutas de trabajo"],
                   ["100%", "Con fuentes"],
@@ -300,11 +382,14 @@ export default function FirmaJuridicaPage() {
           {/* Especialistas */}
           <section id="especialistas" className="mt-12 scroll-mt-6">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
-              Los 14 especialistas
+              Los {ESPECIALISTAS_FIRMA.length} especialistas
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
               Elige con quién quieres trabajar
             </h2>
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/75">
+              {PILARES_FIRMA}
+            </p>
             <p className="mt-1 max-w-2xl text-sm text-white/65">
               Organizados en tres núcleos. Cada especialista tiene su propio enfoque, marco normativo
               de referencia y preguntas guía; todos consultan la misma base de IAbogados.
@@ -365,6 +450,9 @@ export default function FirmaJuridicaPage() {
               </div>
             </div>
 
+          <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <IndiceEspecialistas items={filtrados} seleccionadoId={seleccionado.id} onElegir={elegir} />
+            <div className="min-w-0">
             {nucleosVisibles.length === 0 ? (
               <div
                 className="mt-6 rounded-2xl p-8 text-center text-sm text-white/70"
@@ -438,6 +526,8 @@ export default function FirmaJuridicaPage() {
                 </div>
               ))
             )}
+            </div>
+          </div>
           </section>
 
           {/* Espacio de trabajo */}
@@ -653,7 +743,7 @@ export default function FirmaJuridicaPage() {
           >
             <p>
               <span className="font-semibold text-[#E4D2A4]">Firma Jurídica IA de IAbogados</span> ·
-              14 especialistas para apoyar tu práctica. Las respuestas se generan con Claude
+              {ESPECIALISTAS_FIRMA.length} especialistas para apoyar tu práctica. Las respuestas se generan con Claude
               consultando la base normativa y jurisprudencial de IAbogados; cada mensaje consume 1
               consulta IA de tu plan.
             </p>

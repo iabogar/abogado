@@ -608,7 +608,7 @@ async function main() {
     "api prompts IA: no descuenta consultas del plan cuando falla el saldo de Anthropic"
   );
 
-  // Firma Jurídica IA: 14 especialistas y consultas directas con Claude
+  // Firma Jurídica IA: 30 especialistas y consultas directas con Claude
   const {
     ESPECIALISTAS_FIRMA,
     NUCLEOS_FIRMA,
@@ -622,25 +622,25 @@ async function main() {
   } = await import("../src/lib/firma-juridica");
 
   const nombresEsperados = [
-    "Dorian IA",
-    "Alba IA",
-    "Max IA",
-    "Saúl IA",
-    "Kai IA",
-    "Lexi IA",
-    "Sofía IA",
-    "Yuri IA",
-    "Nyx IA",
-    "Delphi IA",
-    "Eros IA",
-    "Milo IA",
-    "Rex IA",
-    "Eren IA",
+    "Civil",
+    "Familia",
+    "Laboral",
+    "Empresarial",
+    "Penal",
+    "Redacción",
+    "Oralidad",
+    "Investigación",
+    "Estrategia",
+    "Sucesiones",
+    "Tributario",
+    "Migratorio",
+    "Consumidor",
+    "Digital y Datos",
   ];
   const idsFirma = ESPECIALISTAS_FIRMA.map((e) => e.id);
   ok(
-    ESPECIALISTAS_FIRMA.length === 14 &&
-      new Set(idsFirma).size === 14 &&
+    ESPECIALISTAS_FIRMA.length === 30 &&
+      new Set(idsFirma).size === 30 &&
       NUCLEOS_FIRMA.length === 3 &&
       nombresEsperados.every((nombre) => ESPECIALISTAS_FIRMA.some((e) => e.nombre === nombre)) &&
       ESPECIALISTAS_FIRMA.every(
@@ -664,7 +664,7 @@ async function main() {
           r.especialistas.length >= 2 &&
           r.especialistas.every((id) => Boolean(obtenerEspecialistaFirma(id)))
       ),
-    "firma jurídica: catálogo de 14 especialistas en 3 núcleos con marco legal y sugerencias"
+    "firma jurídica: catálogo de 30 especialistas en 3 núcleos con marco legal y sugerencias"
   );
 
   const dorianFirma = obtenerEspecialistaFirma("dorian")!;
@@ -673,7 +673,7 @@ async function main() {
     "El arrendatario dejó de pagar tres meses y no ha entregado el inmueble."
   );
   ok(
-    instruccionesDorian.includes("Dorian IA") &&
+    instruccionesDorian.includes("especialista en Derecho Civil") &&
       instruccionesDorian.includes("Derecho Civil") &&
       instruccionesDorian.includes("Código Civil") &&
       instruccionesDorian.includes("<contexto>") &&
@@ -765,7 +765,7 @@ async function main() {
     rFirma1.status === 200 &&
       dFirma1.success === true &&
       dFirma1.especialista?.id === "dorian" &&
-      dFirma1.especialista?.nombre === "Dorian IA" &&
+      dFirma1.especialista?.nombre === "Civil" &&
       String(dFirma1.respuesta || "").startsWith("Análisis de Dorian de prueba.") &&
       String(dFirma1.respuesta || "").includes("Verificación automática de citas") &&
       Boolean(dFirma1.citas) &&
@@ -774,7 +774,7 @@ async function main() {
     "api firma IA: responde con el especialista elegido y verifica las citas"
   );
   ok(
-    systemFirma1.includes("Dorian IA") &&
+    systemFirma1.includes("especialista en Derecho Civil") &&
       systemFirma1.includes("Derecho Civil") &&
       systemFirma1.includes("REGLAS OBLIGATORIAS SOBRE FUENTES") &&
       systemFirma1.includes("El arrendatario dejó de pagar tres meses") &&
@@ -817,8 +817,8 @@ async function main() {
   const systemFirmaKai = ultimaLlamada?.system?.[0]?.text || "";
   ok(
     rFirmaKai.status === 200 &&
-      dFirmaKai.especialista?.nombre === "Kai IA" &&
-      systemFirmaKai.includes("Kai IA") &&
+      dFirmaKai.especialista?.nombre === "Penal" &&
+      systemFirmaKai.includes("especialista en Derecho Penal") &&
       systemFirmaKai.includes("Derecho Penal"),
     "api firma IA: cada especialista responde con su propia identidad y enfoque"
   );

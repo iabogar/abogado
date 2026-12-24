@@ -9,6 +9,8 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Mic,
+  MicOff,
   Send,
   Trash2,
 } from "lucide-react";
@@ -103,6 +105,42 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<ErrorChat | null>(null);
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
+  const [escuchando, setEscuchando] = useState(false);
+  const [dictadoDisponible, setDictadoDisponible] = useState(false);
+  const reconocimientoRef = useRef<any>(null);
+
+  useEffect(() => {
+    const w = window as any;
+    setDictadoDisponible(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    return () => reconocimientoRef.current?.stop?.();
+  }, []);
+
+  const alternarDictado = () => {
+    const w = window as any;
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) return;
+    if (escuchando) {
+      reconocimientoRef.current?.stop?.();
+      setEscuchando(false);
+      return;
+    }
+    const r = new Ctor();
+    r.lang = "es-CO";
+    r.interimResults = false;
+    r.continuous = false;
+    r.onresult = (evento: any) => {
+      const texto = Array.from(evento.results)
+        .map((x: any) => x[0]?.transcript || "")
+        .join(" ")
+        .trim();
+      if (texto) setInput((prev) => (prev.trim() ? `${prev.trim()} ${texto}` : texto));
+    };
+    r.onerror = () => setEscuchando(false);
+    r.onend = () => setEscuchando(false);
+    reconocimientoRef.current = r;
+    r.start();
+    setEscuchando(true);
+  };
 
   const listaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -557,6 +595,24 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
             className="flex-1 resize-none rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50 disabled:opacity-50"
             style={ESTILO_CAMPO_CRISTAL}
           />
+          {dictadoDisponible && (
+            <button
+              type="button"
+              onClick={alternarDictado}
+              disabled={enviando}
+              aria-pressed={escuchando}
+              aria-label={escuchando ? "Detener dictado" : "Dictar consulta por voz"}
+              title={escuchando ? "Detener dictado" : "Dictar por voz"}
+              className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-white transition-all hover:scale-105 disabled:opacity-50 ${escuchando ? "animate-pulse ring-2 ring-red-400" : ""}`}
+              style={ESTILO_BOTON_CRISTAL}
+            >
+              {escuchando ? (
+                <MicOff className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Mic className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void enviar()}
