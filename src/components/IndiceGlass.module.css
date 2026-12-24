@@ -300,8 +300,12 @@
   gap: 8px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 2px 52px 8px 12px;
+  padding: 2px 52px 24px 12px;
   scrollbar-width: none;
+  /* Difumina el borde inferior cuando hay más secciones por desplazar
+     (por ejemplo, con Gestión de Casos abierta), en lugar de cortar una fila. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
 }
 
 .navScroll::-webkit-scrollbar,
@@ -344,7 +348,11 @@
 /* Al pasar el cursor o estar activo, la fila se vuelve blanca y se funde
    con el riel blanco de la derecha, igual que en el reel. */
 .navItem:hover,
-.navItemActive {
+.navItemActive,
+.subItem:hover,
+.subItemActive,
+.stepItem:hover,
+.stepItemActive {
   margin-right: -10px;
   padding-right: 12px;
   border-radius: 18px 6px 6px 18px;
@@ -357,8 +365,17 @@
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
-.navItemActive {
+.navItemActive,
+.subItemActive,
+.stepItemActive {
   background: linear-gradient(180deg, #ffffff 0%, #e8f2ff 100%);
+}
+
+.subItem:hover,
+.subItemActive,
+.stepItem:hover,
+.stepItemActive {
+  border-radius: 15px 6px 6px 15px;
 }
 
 .navIcon {
@@ -385,7 +402,11 @@
 }
 
 .navItem:hover .navIcon,
-.navItemActive .navIcon {
+.navItemActive .navIcon,
+.subItem:hover .subIcon,
+.subItemActive .subIcon,
+.stepItem:hover .stepNum,
+.stepItemActive .stepNum {
   background: rgba(11, 28, 51, 0.08);
   border-color: rgba(11, 28, 51, 0.1);
   box-shadow: none;
@@ -427,6 +448,274 @@
   box-shadow:
     0 4px 10px rgba(245, 158, 11, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* ===== Grupos del índice: Gestión de Casos ===== */
+.navGroup {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.groupToggle {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+}
+
+.groupToggleActive {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.11) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 6px 16px rgba(2, 10, 28, 0.2);
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  opacity: 0.82;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chevronSmall {
+  width: 13px;
+  height: 13px;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.groupPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.17);
+  animation: groupIn 0.22s ease-out both;
+}
+
+@keyframes groupIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.subItem {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 9px rgba(2, 10, 28, 0.12);
+  color: #f4f8ff;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    margin-right 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+    padding-right 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+    border-radius 0.34s ease,
+    background 0.26s ease,
+    border-color 0.26s ease,
+    box-shadow 0.26s ease,
+    color 0.26s ease;
+}
+
+.subIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #eff6ff;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transition:
+    background 0.26s ease,
+    border-color 0.26s ease,
+    color 0.26s ease,
+    transform 0.26s ease;
+}
+
+.subLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.15;
+  color: inherit;
+}
+
+.cicloBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(219, 234, 254, 0.88);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease;
+}
+
+.subToggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+.subToggleActive {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.subToggleTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.subToggleIcon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.subToggleLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.cicloPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 2px;
+  animation: groupIn 0.2s ease-out both;
+}
+
+.stepItem {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 3px 8px rgba(2, 10, 28, 0.08);
+  color: #f4f8ff;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    margin-right 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+    padding-right 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+    border-radius 0.34s ease,
+    background 0.26s ease,
+    border-color 0.26s ease,
+    box-shadow 0.26s ease,
+    color 0.26s ease;
+}
+
+.stepNum {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #eff6ff;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    background 0.26s ease,
+    border-color 0.26s ease,
+    color 0.26s ease,
+    transform 0.26s ease;
+}
+
+.stepLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.15;
+  color: inherit;
 }
 
 /* ===== Accesos ===== */
@@ -1176,6 +1465,9 @@
 
 /* ===== Foco accesible ===== */
 .navItem:focus-visible,
+.subItem:focus-visible,
+.stepItem:focus-visible,
+.subToggle:focus-visible,
 .accessItem:focus-visible,
 .orb:focus-visible,
 .railToggle:focus-visible,
@@ -1193,6 +1485,10 @@
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .navItem,
+  .subItem,
+  .stepItem,
+  .subToggle,
+  .chevron,
   .orb,
   .railToggle,
   .railQuick,
@@ -1201,7 +1497,9 @@
   }
 
   .avatarMenu,
-  .tooltip {
+  .tooltip,
+  .groupPanel,
+  .cicloPanel {
     animation: none;
   }
 }

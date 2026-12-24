@@ -1,3 +1,16 @@
+# Cambios de la versión 0.4.1 (diciembre de 2026)
+
+## Índice: «Gestión de Casos» agrupa el ciclo de atención de consultas
+- **Grupo «Gestión de Casos»**: en el índice glass, las cinco fases que estaban sueltas (Investigación, Análisis, Redacción, Revisión y Presentación) ahora cuelgan de un principal desplegable llamado «Gestión de Casos», junto con «Expedientes».
+- **Ciclo de atención**: dentro del grupo, el subgrupo «Ciclo de atención» reúne las 5 fases numeradas (1 Investigación → 2 Análisis → 3 Redacción → 4 Revisión → 5 Presentación) y se pliega o despliega con su chevron. En el código esas páginas se titulan «Fase 1»… «Fase 5»; aquí se llama «Ciclo de atención» porque es la atención completa de una consulta sin expediente. El ciclo interno del expediente ya creado (`/dashboard/expediente/[id]`) no se tocó.
+- **Páginas de fase intactas**: los enlaces llevan a las mismas rutas (`/dashboard/investigacion`, `/dashboard/analisis`, `/dashboard/redaccion`, `/dashboard/revision`, `/dashboard/presentacion`) y sus páginas no se modificaron.
+- **Modo colapsado**: el orbe de «Gestión de Casos» (maletín) expande el índice y abre el grupo y el ciclo; conserva tooltip, indicador de activo y el resto de orbes. El grupo y el ciclo recuerdan estar cerrados solo mientras sigues en la misma ruta.
+- **Estética**: mismos vidrios, hover blanco hacia el riel, chevrons animados, foco visible y `prefers-reduced-motion`; el borde inferior del índice se difumina cuando quedan secciones por desplazar.
+- **Reversión**: respaldo en `respaldos/indice-gestion-casos/` y `scripts/revertir-indice-gestion-casos.mjs` (restaura la v0.4.0; `git revert` como alternativa).
+- **Verificación**: 60 pruebas de interacción en Chromium, `tsc`, `npm test` y `npm run build`; desplegado en `https://abogado-eight.vercel.app`. Los instaladores 0.4.0 no se regeneraron; se actualizarán cuando se pidan.
+
+---
+
 # Cambios de la versión 0.4.0 (diciembre de 2026)
 
 ## Índice del dashboard con estilo glassmorphism

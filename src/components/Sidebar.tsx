@@ -5,10 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, FolderOpen, Search, Brain, PenLine, Scale,
-  BarChart3, Megaphone, FileText, Sparkles, ChevronLeft,
-  Crown, LogOut, User, Settings, Calculator, BookOpen,
-  ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen, MoreHorizontal,
+  LayoutDashboard, FolderOpen, Search, Megaphone, FileText, Sparkles,
+  ChevronLeft, ChevronDown, Crown, LogOut, User, Settings, Calculator,
+  BookOpen, ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen,
+  MoreHorizontal, Briefcase, Workflow,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -27,19 +27,38 @@ interface NavItem {
   color?: string;
 }
 
+// Ciclo de atención inmediata: atención completa de una consulta (sin expediente
+// creado). En el código estas páginas se identifican como las 5 fases
+// (Fase 1: Investigación … Fase 5: Presentación). El ciclo equivalente dentro
+// de un expediente ya creado vive en /dashboard/expediente/[id] y no se toca aquí.
+interface FaseCiclo {
+  id: string;
+  label: string;
+  href: string;
+}
+
+const FASES_CICLO: FaseCiclo[] = [
+  { id: "investigacion", label: "Investigación", href: "/dashboard/investigacion" },
+  { id: "analisis", label: "Análisis", href: "/dashboard/analisis" },
+  { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion" },
+  { id: "revision", label: "Revisión", href: "/dashboard/revision" },
+  { id: "presentacion", label: "Presentación", href: "/dashboard/presentacion" },
+];
+
+const GRUPO_CASOS_ID = "gestion-casos";
+
+// Elementos principales del índice. "Gestión de Casos" es un grupo desplegable
+// que contiene Expedientes y el Ciclo de atención con sus 5 fases.
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { id: "expedientes", label: "Expedientes", href: "/dashboard", icon: FolderOpen, badge: 3 },
-  { id: "investigacion", label: "Investigación", href: "/dashboard/investigacion", icon: Search },
+  { id: GRUPO_CASOS_ID, label: "Gestión de Casos", href: "/dashboard", icon: Briefcase },
   { id: "croma", label: "Consulta con IAbogados", href: "/dashboard/croma", icon: Globe },
-  { id: "analisis", label: "Análisis", href: "/dashboard/analisis", icon: Brain },
-  { id: "redaccion", label: "Redacción", href: "/dashboard/redaccion", icon: PenLine },
-  { id: "revision", label: "Revisión", href: "/dashboard/revision", icon: Scale },
-  { id: "presentacion", label: "Presentación", href: "/dashboard/presentacion", icon: BarChart3 },
   { id: "marketing", label: "Marketing", href: "/dashboard/marketing", icon: Megaphone },
   { id: "plantillas", label: "Plantillas", href: "/dashboard/plantillas", icon: FileText },
   { id: "prompts", label: "Prompts", href: "/dashboard/prompts", icon: Sparkles },
 ];
+
+const esGrupoCasos = (item: NavItem) => item.id === GRUPO_CASOS_ID;
 
 const ACCESOS: NavItem[] = [
   { id: "calculadoras", label: "Calculadoras", href: "/dashboard/calculadoras", icon: Calculator, color: "#F59E0B" },
@@ -71,13 +90,17 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const [mostrarGlosario, setMostrarGlosario] = useState(false);
   const [mostrarTerminos, setMostrarTerminos] = useState(false);
   const [indiceActivo, setIndiceActivo] = useState(0);
+  // El grupo y el ciclo se recuerdan cerrados solo para la ruta actual: al
+  // cambiar de sección (por ejemplo, a una fase) vuelven a abrirse solos.
+  const [grupoCerradoEn, setGrupoCerradoEn] = useState<string | null>(null);
+  const [cicloCerradoEn, setCicloCerradoEn] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipEstado | null>(null);
   const [enfocarBuscador, setEnfocarBuscador] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const touchStartY = useRef<number | null>(null);
 
@@ -145,8 +168,36 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const datosCuenta = `${planLabel}${usuario?.email ? ` · ${usuario.email}` : " · Online"}`;
 
   const esActivo = (href: string) =>
-    href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
-  const etiquetaActiva = NAV_ITEMS.find((item) => esActivo(item.href))?.label || "IAbogados";
+    href === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname === href || pathname.startsWith(`${href}/`);
+  const faseActiva = FASES_CICLO.find((fase) => esActivo(fase.href));
+  const expedientesActivo = pathname.startsWith("/dashboard/expediente");
+  const grupoCasosActivo = expedientesActivo || Boolean(faseActiva);
+  const itemPrincipalActivo = NAV_ITEMS.find((item) =>
+    esGrupoCasos(item) ? grupoCasosActivo : esActivo(item.href)
+  );
+  const etiquetaActiva =
+    faseActiva?.label || (expedientesActivo ? "Expedientes" : itemPrincipalActivo?.label || "IAbogados");
+  const etiquetaTooltipCasos = faseActiva ? `Gestión de Casos · ${faseActiva.label}` : "Gestión de Casos";
+  const grupoCasosAbierto = grupoCerradoEn !== pathname;
+  const cicloAbierto = cicloCerradoEn !== pathname;
+
+  const alternarGrupoCasos = useCallback(() => {
+    setGrupoCerradoEn((prev) => (prev === pathname ? null : pathname));
+  }, [pathname]);
+
+  const alternarCiclo = useCallback(() => {
+    setCicloCerradoEn((prev) => (prev === pathname ? null : pathname));
+  }, [pathname]);
+
+  const abrirGrupoCasos = useCallback(() => {
+    setMenuAvatar(false);
+    setTooltip(null);
+    setExpandido(true);
+    setGrupoCerradoEn(null);
+    setCicloCerradoEn(null);
+  }, []);
 
   const handleAccesoClick = (item: NavItem) => {
     if (item.id === "glosario") {
@@ -175,9 +226,15 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       const item = NAV_ITEMS[indiceActivo];
-      if (item) router.push(item.href);
+      if (!item) return;
+      if (esGrupoCasos(item)) {
+        if (!expandido) abrirGrupoCasos();
+        else alternarGrupoCasos();
+      } else {
+        router.push(item.href);
+      }
     }
-  }, [indiceActivo, router]);
+  }, [indiceActivo, router, expandido, abrirGrupoCasos, alternarGrupoCasos]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
@@ -307,6 +364,92 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
             {/* ===== Navegación ===== */}
             <nav ref={navRef} className={styles.navScroll} aria-label="Secciones del dashboard">
               {NAV_ITEMS.map((item, idx) => {
+                if (esGrupoCasos(item)) {
+                  const IconoGrupo = item.icon;
+                  return (
+                    <div key={item.id} className={styles.navGroup}>
+                      <button
+                        type="button"
+                        ref={(el) => { itemRefs.current[idx] = el; }}
+                        onClick={() => {
+                          setIndiceActivo(idx);
+                          alternarGrupoCasos();
+                        }}
+                        aria-expanded={grupoCasosAbierto}
+                        aria-controls="indice-gestion-casos"
+                        className={`${styles.navItem} ${styles.groupToggle} ${grupoCasosActivo ? styles.groupToggleActive : ""}`}
+                      >
+                        <span className={styles.navIcon}>
+                          <IconoGrupo className="w-[16px] h-[16px]" strokeWidth={2.1} />
+                        </span>
+                        <span className={styles.navLabel}>{item.label}</span>
+                        <ChevronDown
+                          className={`${styles.chevron} ${grupoCasosAbierto ? styles.chevronOpen : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {grupoCasosAbierto && (
+                        <div id="indice-gestion-casos" className={styles.groupPanel}>
+                          <Link
+                            href="/dashboard"
+                            onClick={() => setIndiceActivo(idx)}
+                            aria-current={expedientesActivo ? "page" : undefined}
+                            title="Mis expedientes"
+                            className={`${styles.subItem} ${expedientesActivo ? styles.subItemActive : ""}`}
+                          >
+                            <span className={styles.subIcon}>
+                              <FolderOpen className="w-[14px] h-[14px]" strokeWidth={2.1} />
+                            </span>
+                            <span className={styles.subLabel}>Expedientes</span>
+                            <span className={styles.navBadge}>3</span>
+                          </Link>
+
+                          <div className={styles.cicloBlock}>
+                            <button
+                              type="button"
+                              onClick={alternarCiclo}
+                              aria-expanded={cicloAbierto}
+                              aria-controls="indice-ciclo-atencion"
+                              title="Ciclo de atención: 5 fases para atender una consulta"
+                              className={`${styles.subToggle} ${faseActiva ? styles.subToggleActive : ""}`}
+                            >
+                              <span className={styles.subToggleTitle}>
+                                <Workflow className={styles.subToggleIcon} strokeWidth={2.2} aria-hidden="true" />
+                                <span className={styles.subToggleLabel}>Ciclo de atención</span>
+                              </span>
+                              <ChevronDown
+                                className={`${styles.chevron} ${styles.chevronSmall} ${cicloAbierto ? styles.chevronOpen : ""}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+
+                            {cicloAbierto && (
+                              <div id="indice-ciclo-atencion" className={styles.cicloPanel}>
+                                {FASES_CICLO.map((fase, paso) => {
+                                  const activo = esActivo(fase.href);
+                                  return (
+                                    <Link
+                                      key={fase.id}
+                                      href={fase.href}
+                                      onClick={() => setIndiceActivo(idx)}
+                                      aria-current={activo ? "page" : undefined}
+                                      title={`Fase ${paso + 1}: ${fase.label}`}
+                                      className={`${styles.stepItem} ${activo ? styles.stepItemActive : ""}`}
+                                    >
+                                      <span className={styles.stepNum}>{paso + 1}</span>
+                                      <span className={styles.stepLabel}>{fase.label}</span>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
                 const Icono = item.icon;
                 const activo = esActivo(item.href);
                 return (
@@ -471,6 +614,29 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
             <div className={styles.collapsedScroll}>
               {NAV_ITEMS.map((item, idx) => {
                 const Icono = item.icon;
+                if (esGrupoCasos(item)) {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      ref={(el) => { itemRefs.current[idx] = el; }}
+                      onClick={() => {
+                        setIndiceActivo(idx);
+                        abrirGrupoCasos();
+                      }}
+                      onMouseEnter={(e) => mostrarTooltip(e, etiquetaTooltipCasos)}
+                      onMouseLeave={ocultarTooltip}
+                      onFocus={(e) => mostrarTooltip(e, etiquetaTooltipCasos)}
+                      onBlur={ocultarTooltip}
+                      aria-label={etiquetaTooltipCasos}
+                      aria-expanded={false}
+                      className={`${styles.orb} ${grupoCasosActivo ? styles.orbActive : ""}`}
+                    >
+                      {grupoCasosActivo && <span className={styles.orbActiveDot} />}
+                      <Icono className="w-[17px] h-[17px]" strokeWidth={2.1} />
+                    </button>
+                  );
+                }
                 const activo = esActivo(item.href);
                 return (
                   <Link
