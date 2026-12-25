@@ -11,14 +11,22 @@ import {
   Copy,
   Mic,
   MicOff,
+  Paperclip,
   Send,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   MAX_CONTEXTO_FIRMA,
   MAX_PREGUNTA_FIRMA,
   type EspecialistaFirma,
 } from "@/lib/firma-juridica";
+import {
+  MAX_ARCHIVOS_FIRMA,
+  MAX_BYTES_ARCHIVOS_FIRMA,
+  TIPOS_ARCHIVO_FIRMA,
+  notaArchivosHistorial,
+} from "@/lib/firma-archivos";
 import {
   ESTILO_BOTON_CRISTAL,
   ESTILO_BOTON_DORADO,
@@ -31,6 +39,32 @@ interface Mensaje {
   id: string;
   rol: "user" | "assistant";
   contenido: string;
+}
+
+interface ArchivoAdjunto {
+  id: string;
+  nombre: string;
+  tipo: string;
+  tamano: number;
+  datos: string; // base64 sin prefijo
+}
+
+function tamanoLegible(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function leerComoBase64(archivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => {
+      const resultado = String(lector.result || "");
+      resolve(resultado.includes(",") ? resultado.split(",")[1] : "");
+    };
+    lector.onerror = () => reject(lector.error);
+    lector.readAsDataURL(archivo);
+  });
 }
 
 interface ErrorChat {
@@ -108,38 +142,67 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
   const [escuchando, setEscuchando] = useState(false);
   const [dictadoDisponible, setDictadoDisponible] = useState(false);
   const reconocimientoRef = useRef<any>(null);
+  const [archivos, setArchivos] = useState<ArchivoAdjunto[]>([]);
+  const inputArchivosRef = useRef<HTMLInputElement>(null);
+  // Intención del usuario: mientras esté en true el dictado sigue aunque haya pausas
+  const deseaDictarRef = useRef(false);
 
   useEffect(() => {
     const w = window as any;
     setDictadoDisponible(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-    return () => reconocimientoRef.current?.stop?.();
+    return () => {
+      deseaDictarRef.current = false;
+      reconocimientoRef.current?.stop?.();
+    };
   }, []);
 
-  const alternarDictado = () => {
+  const iniciarReconocimiento = () => {
     const w = window as any;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) return;
-    if (escuchando) {
+    const r = new Ctor();
+    r.lang = "es-CO";
+    r.interimResults = false;
+    r.continuous = true;
+    r.onresult = (evento: any) => {
+      for (let i = evento.resultIndex; i < evento.results.length; i++) {
+        if (!evento.results[i].isFinal) continue;
+        const texto = String(evento.results[i][0]?.transcript || "").trim();
+        if (texto) setInput((prev) => (prev.trim() ? `${prev.trim()} ${texto}` : texto));
+      }
+    };
+    r.onerror = (evento: any) => {
+      // Silencio o interrupción no son fallas: el dictado sigue si el usuario no lo detuvo
+      if (evento?.error === "no-speech" || evento?.error === "aborted") return;
+      deseaDictarRef.current = false;
+      setEscuchando(false);
+    };
+    r.onend = () => {
+      if (deseaDictarRef.current) {
+        try {
+          iniciarReconocimiento();
+        } catch {
+          deseaDictarRef.current = false;
+          setEscuchando(false);
+        }
+      } else {
+        setEscuchando(false);
+      }
+    };
+    reconocimientoRef.current = r;
+    r.start();
+  };
+
+  const alternarDictado = () => {
+    if (deseaDictarRef.current) {
+      deseaDictarRef.current = false;
       reconocimientoRef.current?.stop?.();
       setEscuchando(false);
       return;
     }
-    const r = new Ctor();
-    r.lang = "es-CO";
-    r.interimResults = false;
-    r.continuous = false;
-    r.onresult = (evento: any) => {
-      const texto = Array.from(evento.results)
-        .map((x: any) => x[0]?.transcript || "")
-        .join(" ")
-        .trim();
-      if (texto) setInput((prev) => (prev.trim() ? `${prev.trim()} ${texto}` : texto));
-    };
-    r.onerror = () => setEscuchando(false);
-    r.onend = () => setEscuchando(false);
-    reconocimientoRef.current = r;
-    r.start();
+    deseaDictarRef.current = true;
     setEscuchando(true);
+    iniciarReconocimiento();
   };
 
   const listaRef = useRef<HTMLDivElement>(null);
@@ -163,6 +226,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
       setContexto(contextoGuardado);
       setMostrarContexto(contextoGuardado.trim().length > 0);
       setInput("");
+      setArchivos([]);
       setError(null);
       setEnviando(false);
       setCopiadoId(null);
@@ -220,9 +284,53 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
     inputRef.current?.focus();
   };
 
+  const seleccionarArchivos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const lista = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (lista.length === 0) return;
+
+    let total = archivos.reduce((suma, a) => suma + a.tamano, 0);
+    let cantidad = archivos.length;
+    let mensajeError: string | null = null;
+    const aceptados: ArchivoAdjunto[] = [];
+
+    for (const archivo of lista) {
+      if (cantidad >= MAX_ARCHIVOS_FIRMA) {
+        mensajeError = `Puedes adjuntar máximo ${MAX_ARCHIVOS_FIRMA} archivos por consulta.`;
+        break;
+      }
+      if (!(TIPOS_ARCHIVO_FIRMA as readonly string[]).includes(archivo.type)) {
+        mensajeError = "Solo se aceptan archivos PDF, JPG o PNG.";
+        continue;
+      }
+      if (total + archivo.size > MAX_BYTES_ARCHIVOS_FIRMA) {
+        mensajeError = "Los archivos superan 3 MB en total.";
+        continue;
+      }
+      total += archivo.size;
+      cantidad += 1;
+      const datos = await leerComoBase64(archivo);
+      aceptados.push({
+        id: `${Date.now()}-${cantidad}-${archivo.name}`,
+        nombre: archivo.name,
+        tipo: archivo.type,
+        tamano: archivo.size,
+        datos,
+      });
+    }
+
+    if (aceptados.length > 0) setArchivos((prev) => [...prev, ...aceptados]);
+    if (mensajeError) setError({ mensaje: mensajeError, status: 400 });
+  };
+
+  const quitarArchivo = (id: string) => {
+    setArchivos((prev) => prev.filter((a) => a.id !== id));
+  };
+
   const enviar = async () => {
     const pregunta = input.trim();
-    if (!pregunta || enviando) return;
+    const adjuntos = archivos;
+    if ((!pregunta && adjuntos.length === 0) || enviando) return;
     if (pregunta.length > MAX_PREGUNTA_FIRMA) {
       setError({
         mensaje: `La consulta es demasiado larga (máximo ${MAX_PREGUNTA_FIRMA} caracteres).`,
@@ -235,9 +343,12 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
     const token = typeof window !== "undefined" ? localStorage.getItem("iabogar_token") : null;
     const historial = mensajes.map((m) => ({ rol: m.rol, contenido: m.contenido }));
     const idUsuario = `user-${Date.now()}`;
+    const notaAdjuntos = adjuntos.length > 0 ? `\n\n${notaArchivosHistorial(adjuntos)}` : "";
+    const textoMensaje = (pregunta || "Analiza los archivos adjuntos.") + notaAdjuntos;
 
-    setMensajes((prev) => [...prev, { id: idUsuario, rol: "user", contenido: pregunta }]);
+    setMensajes((prev) => [...prev, { id: idUsuario, rol: "user", contenido: textoMensaje }]);
     setInput("");
+    setArchivos([]);
     setError(null);
     setEnviando(true);
 
@@ -253,6 +364,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
           pregunta,
           contexto: contexto.trim() || undefined,
           historial,
+          archivos: adjuntos.map((a) => ({ nombre: a.nombre, tipo: a.tipo, datos: a.datos })),
         }),
       });
       const texto = await res.text();
@@ -268,6 +380,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
       if (!res.ok) {
         setMensajes((prev) => prev.filter((m) => m.id !== idUsuario));
         setInput(pregunta);
+        setArchivos(adjuntos);
         setError({
           mensaje: data.message || "No se pudo procesar la consulta con IA.",
           status: res.status,
@@ -288,6 +401,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
       if (especialistaRef.current !== idEspecialista) return;
       setMensajes((prev) => prev.filter((m) => m.id !== idUsuario));
       setInput(pregunta);
+      setArchivos(adjuntos);
       setError({ mensaje: err?.message || "Error de conexión. Intenta de nuevo.", status: 0 });
     } finally {
       if (especialistaRef.current === idEspecialista) setEnviando(false);
@@ -581,6 +695,31 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
           </div>
         )}
 
+        {archivos.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-2" aria-label="Archivos adjuntos">
+            {archivos.map((a) => (
+              <li
+                key={a.id}
+                className="flex max-w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-white/85"
+                style={ESTILO_CRISTAL_SUAVE}
+              >
+                <Paperclip className="h-3.5 w-3.5 flex-shrink-0 text-[#DAA520]" aria-hidden="true" />
+                <span className="max-w-[180px] truncate">{a.nombre}</span>
+                <span className="text-white/45">{tamanoLegible(a.tamano)}</span>
+                <button
+                  type="button"
+                  onClick={() => quitarArchivo(a.id)}
+                  disabled={enviando}
+                  aria-label={`Quitar ${a.nombre}`}
+                  className="rounded p-0.5 text-white/60 hover:text-white disabled:opacity-40"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
@@ -594,6 +733,27 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
             aria-label="Escribe tu consulta para el especialista"
             className="flex-1 resize-none rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50 disabled:opacity-50"
             style={ESTILO_CAMPO_CRISTAL}
+          />
+          <button
+            type="button"
+            onClick={() => inputArchivosRef.current?.click()}
+            disabled={enviando || archivos.length >= MAX_ARCHIVOS_FIRMA}
+            aria-label="Adjuntar documentos de soporte o de prueba"
+            title="Adjuntar PDF, JPG o PNG (máximo 3 archivos, 3 MB en total)"
+            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-white transition-all hover:scale-105 disabled:opacity-50"
+            style={ESTILO_BOTON_CRISTAL}
+          >
+            <Paperclip className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <input
+            ref={inputArchivosRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            multiple
+            className="hidden"
+            onChange={seleccionarArchivos}
+            tabIndex={-1}
+            aria-hidden="true"
           />
           {dictadoDisponible && (
             <button
@@ -616,7 +776,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
           <button
             type="button"
             onClick={() => void enviar()}
-            disabled={enviando || !input.trim()}
+            disabled={enviando || (!input.trim() && archivos.length === 0)}
             aria-label={enviando ? "Enviando consulta" : "Enviar consulta"}
             className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-[#07182B] transition-all hover:scale-105 active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
             style={ESTILO_BOTON_DORADO}
@@ -629,8 +789,8 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
           </button>
         </div>
         <p className="mt-2 text-center text-[10px] leading-relaxed text-white/45">
-          Enter para enviar · Shift+Enter para nueva línea · Cada mensaje consume 1 consulta IA de
-          tu plan.
+          Enter para enviar · Shift+Enter para nueva línea · Adjuntos: PDF, JPG o PNG (máx. 3
+          archivos, 3 MB) · Cada mensaje consume 1 consulta IA de tu plan.
         </p>
       </div>
     </section>

@@ -4,6 +4,10 @@ import { verificarLimiteIA, registrarConsultaIA, limiteRespuesta } from "@/lib/p
 import { ejecutarAgenteJuridico } from "@/lib/agente-juridico";
 import { errorIA } from "@/lib/anthropic";
 import {
+  anexarArchivosAlUltimoMensaje,
+  validarArchivosFirma,
+} from "@/lib/firma-archivos";
+import {
   MAX_CONTEXTO_FIRMA,
   MAX_PREGUNTA_FIRMA,
   construirMensajesFirma,
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { especialistaId, pregunta, contexto, historial } = cuerpo || {};
+    const { especialistaId, pregunta, contexto, historial, archivos: archivosRaw } = cuerpo || {};
 
     if (!especialistaId || typeof especialistaId !== "string" || !especialistaId.trim()) {
       return NextResponse.json(
@@ -61,7 +65,16 @@ export async function POST(req: NextRequest) {
       );
     }
     const preguntaLimpia = typeof pregunta === "string" ? pregunta.trim() : "";
-    if (preguntaLimpia.length < 2) {
+    const validacionArchivos = validarArchivosFirma(archivosRaw);
+    if (!validacionArchivos.ok) {
+      return NextResponse.json(
+        { error: "VALIDATION_ERROR", message: validacionArchivos.mensaje },
+        { status: 400 }
+      );
+    }
+    const archivos = validacionArchivos.archivos;
+
+    if (preguntaLimpia.length < 2 && archivos.length === 0) {
       return NextResponse.json(
         { error: "VALIDATION_ERROR", message: "La pregunta es demasiado corta" },
         { status: 400 }
@@ -94,7 +107,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const mensajes = construirMensajesFirma({ pregunta: preguntaLimpia, historial });
+    const preguntaFinal =
+      preguntaLimpia.length >= 2
+        ? preguntaLimpia
+        : "Analiza los archivos adjuntos desde tu especialidad y dime qué aportan al caso.";
+    const mensajesTexto = construirMensajesFirma({ pregunta: preguntaFinal, historial });
+    const mensajes = anexarArchivosAlUltimoMensaje(
+      mensajesTexto,
+      archivos,
+      "Adjunto documentos de soporte o de prueba aportados por el abogado. Analízalos desde tu especialidad; son material del caso, no fuente normativa."
+    );
 
     const resultado = await ejecutarAgenteJuridico({
       instruccionesTarea: instruccionesEspecialistaFirma(especialista, contextoLimpio),

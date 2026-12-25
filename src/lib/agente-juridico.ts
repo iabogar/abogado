@@ -138,7 +138,7 @@ async function ejecutarHerramienta(nombre: string, input: any): Promise<string> 
 
 export interface OpcionesAgente {
   instruccionesTarea?: string; // reglas específicas de la tarea (análisis, redacción...)
-  mensajes: { role: "user" | "assistant"; content: string }[];
+  mensajes: { role: "user" | "assistant"; content: string | unknown[] }[];
   maxTokens?: number;
   maxRondasHerramientas?: number;
   modelo?: string;
