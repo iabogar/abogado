@@ -1,3 +1,19 @@
+# Cambios de la versión 0.4.4 (diciembre de 2026)
+
+## App de escritorio: dictado por voz que funciona y zoom gradual
+- **Dictado por voz en la app instalada**: Electron no permite usar el reconocimiento de voz del navegador (fallaba de inmediato al pulsar el micrófono y desactivaba el botón). Ahora la app de escritorio graba segmentos de unos 6 segundos con `MediaRecorder` y los transcribe en el servidor con Groq Whisper (`whisper-large-v3-turbo`, idioma español).
+  - Nueva ruta `POST /api/v1/ia/dictado`: exige sesión, recibe el audio como `multipart/form-data` (campo `audio`), valida tamaño (máximo 10 MB) y formato (WebM, OGG, WAV, MP3, MP4/M4A, AAC o FLAC) y devuelve `{ texto }`. No consume consultas IA del plan.
+  - La clave `GROQ_API_KEY` vive solo en el servidor; en la app de escritorio va incluida en el `.env.local` empaquetado. Se documentó en `.env.example` (con `GROQ_MODELO_DICTADO` opcional).
+  - El hook `useDictado` se reescribió: en Chrome/Edge sigue usando el reconocimiento del navegador y, si falla por red o servicio no disponible, pasa automáticamente a la grabación con transcripción en el servidor. En Electron usa siempre el motor de grabación + Groq y ya no se desactiva el botón.
+  - La interfaz muestra «Escuchando…» / «Dictando… transcribiendo el audio.» / «Transcribiendo el último segmento…» y mensajes claros de permiso de micrófono o de red. El dictado funciona en el chat de Firma Jurídica y en los campos dictables de Prompts.
+  - Electron permite el micrófono en la sesión con `setPermissionRequestHandler` y `setPermissionCheckHandler`.
+- **Zoom gradual en la app de escritorio**: `Ctrl` + rueda del ratón, `Ctrl + =`/`+`, `Ctrl + -` y `Ctrl + 0` (100 %) ajustan el zoom en pasos de 10 % entre 50 % y 200 %; también están en el menú **Ver** (que ahora queda visible) con un aviso flotante del porcentaje. El nivel se guarda en `%APPDATA%\IAbogados\preferencias.json` y se restaura al abrir la app.
+- **Pruebas**: 8 pruebas nuevas en `npm test` para la ruta y el servicio de dictado (sesión, audio faltante, formato inválido, tamaño excesivo, transcripción simulada, segmento sin voz, error de transcripción y `DICTADO_NO_DISPONIBLE` sin `GROQ_API_KEY`). Se verificó además el dictado completo dentro de Electron con micrófono simulado y la transcripción real con Groq, el zoom por teclado y su persistencia.
+- **Instalador Windows 0.4.4**: `dist-escritorio/IAbogados-Setup-0.4.4.exe` (NSIS x64). Incluye también los avances de Firma Jurídica ya publicados en 0.4.3 (30 especialistas, índice lateral, dictado continuo y adjuntos de soporte en el chat). Android sigue en 0.4.2.
+- **Verificación**: `tsc`, ESLint de los archivos tocados, `npm test`, `npm run build`, pruebas de escritorio en Electron y generación del instalador.
+
+---
+
 # Cambios de la versión 0.4.3 (diciembre de 2026)
 
 ## Firma Jurídica IA: 14 especialistas con el asistente de IAbogados

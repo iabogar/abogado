@@ -1,174 +1,500 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-interface UseDictadoReturn {
+export interface UseDictadoReturn {
   escuchando: boolean;
+  transcribiendo: boolean;
   textoInterino: string;
   error: string;
   iniciar: () => void;
-  detener: () => void;
+  /** `descartar` ignora las transcripciones pendientes (p. ej. al enviar y limpiar el campo). */
+  detener: (descartar?: boolean) => void;
   soporteDisponible: boolean;
 }
 
+type Motor = "navegador" | "servidor";
+
+/** Duración de cada segmento grabado antes de enviarlo a transcribir. */
+const SEGMENTO_MS = 6000;
+/** Los segmentos demasiado pequeños (silencios) no se envían. */
+const TAMANO_MINIMO_BYTES = 800;
+
+function esEscritorioElectron(): boolean {
+  return typeof navigator !== "undefined" && /Electron/i.test(navigator.userAgent || "");
+}
+
+function soportaDictadoNavegador(): boolean {
+  if (typeof window === "undefined" || esEscritorioElectron()) return false;
+  const w = window as any;
+  return typeof (w.SpeechRecognition || w.webkitSpeechRecognition) === "function";
+}
+
+function soportaGrabacion(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  return (
+    typeof navigator.mediaDevices?.getUserMedia === "function" &&
+    typeof window.MediaRecorder !== "undefined"
+  );
+}
+
+function tipoGrabacionDisponible(): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  const candidatos = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+  for (const tipo of candidatos) {
+    if (MediaRecorder.isTypeSupported(tipo)) return tipo;
+  }
+  return "";
+}
+
+function mensajeErrorMicrofono(error: any): string {
+  const nombre = String(error?.name || "");
+  if (nombre === "NotAllowedError" || nombre === "SecurityError") {
+    return "Permiso de micrófono denegado. Actívalo en los ajustes de Windows o del navegador e intenta de nuevo.";
+  }
+  if (nombre === "NotFoundError" || nombre === "OverconstrainedError") {
+    return "No se detectó un micrófono. Conecta uno e intenta de nuevo.";
+  }
+  if (nombre === "NotReadableError" || nombre === "AbortError") {
+    return "El micrófono está ocupado por otra aplicación o no se pudo iniciar.";
+  }
+  return "No se pudo iniciar el dictado por voz. Puedes escribir manualmente.";
+}
+
+function mensajeErrorNavegador(codigo: string): string {
+  switch (codigo) {
+    case "not-allowed":
+      return "Permiso de micrófono denegado. Actívalo en los ajustes del navegador o de Windows e intenta de nuevo.";
+    case "audio-capture":
+      return "No se detectó un micrófono. Conecta uno e intenta de nuevo.";
+    case "network":
+      return "Sin conexión al servicio de dictado del navegador. Puedes escribir manualmente.";
+    case "service-not-allowed":
+      return "El servicio de dictado no está disponible. Intenta desde Chrome o Edge.";
+    case "language-not-supported":
+      return "El idioma español no está disponible para el dictado en este navegador.";
+    default:
+      return "No se pudo dictar por voz. Intenta de nuevo o escribe manualmente.";
+  }
+}
+
+/**
+ * Dictado por voz reutilizable.
+ *
+ * - En el navegador (Chrome / Edge) usa el reconocimiento de voz nativo.
+ * - En la app de escritorio (Electron) o si el navegador no lo soporta, graba
+ *   segmentos con MediaRecorder y los transcribe en /api/v1/ia/dictado.
+ * - Si el reconocimiento del navegador falla por red o servicio, pasa
+ *   automáticamente a la grabación con transcripción en el servidor.
+ */
 export function useDictado(onResultado: (texto: string) => void): UseDictadoReturn {
   const [escuchando, setEscuchando] = useState(false);
+  const [transcribiendo, setTranscribiendo] = useState(false);
   const [textoInterino, setTextoInterino] = useState("");
   const [error, setError] = useState("");
-  const recognitionRef = useRef<any>(null);
-  const callbackRef = useRef(onResultado);
-  const intentosRef = useRef(0);
-  const deteniendoManualRef = useRef(false);
+  const [soporteDisponible, setSoporteDisponible] = useState(false);
 
-  // 🔑 Actualizar el callback SIN recrear la instancia
+  const callbackRef = useRef(onResultado);
+  const montadoRef = useRef(true);
+  const deseaRef = useRef(false);
+  const modoRef = useRef<Motor | null>(null);
+  const generacionRef = useRef(0);
+  const recognitionRef = useRef<any>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const grabadorRef = useRef<MediaRecorder | null>(null);
+  const temporizadorRef = useRef<number | null>(null);
+  const colaRef = useRef<Promise<void>>(Promise.resolve());
+  const pendientesRef = useRef(0);
+  const iniciarImplRef = useRef<() => void>(() => {});
+  const detenerImplRef = useRef<(descartar?: boolean) => void>(() => {});
+
   useEffect(() => {
     callbackRef.current = onResultado;
   }, [onResultado]);
 
-  const soporteDisponible =
-    typeof window !== "undefined" &&
-    ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  // ------------------------------------------------------------------
+  // Implementación (se recrea en cada render, pero solo usa refs y setters)
+  // ------------------------------------------------------------------
 
-  // 🔑 Crear la instancia UNA SOLA VEZ al montar
-  useEffect(() => {
-    if (!soporteDisponible) return;
+  function limpiarTemporizador() {
+    if (temporizadorRef.current !== null) {
+      window.clearTimeout(temporizadorRef.current);
+      temporizadorRef.current = null;
+    }
+  }
 
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  function liberarMicrofono() {
+    limpiarTemporizador();
+    const grabador = grabadorRef.current;
+    grabadorRef.current = null;
+    if (grabador && grabador.state !== "inactive") {
+      grabador.onstop = null;
+      grabador.ondataavailable = null;
+      try {
+        grabador.stop();
+      } catch {
+        /* ignorar */
+      }
+    }
+    const stream = streamRef.current;
+    streamRef.current = null;
+    stream?.getTracks().forEach((pista) => {
+      try {
+        pista.stop();
+      } catch {
+        /* ignorar */
+      }
+    });
+  }
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = "es-CO";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
+  function descartarReconocimiento() {
+    const reconocimiento = recognitionRef.current;
+    recognitionRef.current = null;
+    if (!reconocimiento) return;
+    reconocimiento.onend = null;
+    reconocimiento.onerror = null;
+    reconocimiento.onresult = null;
+    try {
+      reconocimiento.abort?.();
+    } catch {
+      try {
+        reconocimiento.stop?.();
+      } catch {
+        /* ignorar */
+      }
+    }
+  }
 
-    recognition.onresult = (event: any) => {
-      let interino = "";
-      let final = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          final += transcript;
-        } else {
-          interino += transcript;
+  function encolarTranscripcion(blob: Blob, generacion: number) {
+    pendientesRef.current += 1;
+    if (montadoRef.current) setTranscribiendo(true);
+    const token = typeof window !== "undefined" ? localStorage.getItem("iabogar_token") : null;
+    colaRef.current = colaRef.current.then(async () => {
+      try {
+        const formulario = new FormData();
+        formulario.append("audio", blob, "dictado.webm");
+        const res = await fetch("/api/v1/ia/dictado", {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formulario,
+        });
+        let data: any = {};
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
         }
+        if (generacion !== generacionRef.current || !montadoRef.current) return;
+        if (!res.ok) {
+          setError(
+            typeof data?.message === "string" && data.message
+              ? data.message
+              : "No se pudo transcribir el dictado por voz. Puedes escribir manualmente."
+          );
+          return;
+        }
+        const texto = String(data?.texto || "").trim();
+        if (texto) callbackRef.current(texto);
+      } catch {
+        if (generacion === generacionRef.current && montadoRef.current) {
+          setError(
+            "Sin conexión para transcribir el dictado. Revisa tu internet e intenta de nuevo."
+          );
+        }
+      } finally {
+        pendientesRef.current = Math.max(0, pendientesRef.current - 1);
+        if (pendientesRef.current === 0 && montadoRef.current) setTranscribiendo(false);
       }
-      if (final) {
-        callbackRef.current(final.trim());
+    });
+  }
+
+  function grabarSegmento(stream: MediaStream, generacion: number) {
+    if (!deseaRef.current || streamRef.current !== stream) return;
+    const tipo = tipoGrabacionDisponible();
+    let grabador: MediaRecorder;
+    try {
+      grabador = tipo ? new MediaRecorder(stream, { mimeType: tipo }) : new MediaRecorder(stream);
+    } catch {
+      deseaRef.current = false;
+      if (montadoRef.current) {
+        setEscuchando(false);
+        setError("No se pudo iniciar la grabación de voz en este dispositivo.");
       }
-      setTextoInterino(interino);
-      intentosRef.current = 0; // Resetear intentos si hubo éxito
+      liberarMicrofono();
+      return;
+    }
+
+    grabadorRef.current = grabador;
+    const partes: Blob[] = [];
+
+    grabador.ondataavailable = (evento: BlobEvent) => {
+      if (evento.data && evento.data.size > 0) partes.push(evento.data);
     };
 
-    recognition.onerror = (event: any) => {
-      // 🔑 Si el usuario detuvo manualmente, ignorar el error
-      if (deteniendoManualRef.current) {
-        deteniendoManualRef.current = false;
+    grabador.onerror = () => {
+      if (generacion !== generacionRef.current) return;
+      deseaRef.current = false;
+      if (montadoRef.current) {
+        setEscuchando(false);
+        setError("La grabación de voz se interrumpió. Intenta dictar de nuevo.");
+      }
+      if (grabadorRef.current === grabador) grabadorRef.current = null;
+      liberarMicrofono();
+    };
+
+    grabador.onstop = () => {
+      limpiarTemporizador();
+      if (grabadorRef.current === grabador) grabadorRef.current = null;
+      const tipoFinal = grabador.mimeType || "audio/webm";
+      const blob = new Blob(partes, { type: tipoFinal });
+      if (blob.size >= TAMANO_MINIMO_BYTES && generacion === generacionRef.current) {
+        encolarTranscripcion(blob, generacion);
+      }
+      if (deseaRef.current && generacion === generacionRef.current && streamRef.current === stream) {
+        grabarSegmento(stream, generacion);
+      } else {
+        if (streamRef.current === stream) streamRef.current = null;
+        stream.getTracks().forEach((pista) => {
+          try {
+            pista.stop();
+          } catch {
+            /* ignorar */
+          }
+        });
+      }
+    };
+
+    try {
+      grabador.start();
+    } catch {
+      deseaRef.current = false;
+      if (montadoRef.current) {
+        setEscuchando(false);
+        setError("No se pudo iniciar la grabación de voz en este dispositivo.");
+      }
+      liberarMicrofono();
+      return;
+    }
+
+    temporizadorRef.current = window.setTimeout(() => {
+      if (grabador.state !== "inactive") {
+        try {
+          grabador.stop();
+        } catch {
+          /* ignorar */
+        }
+      }
+    }, SEGMENTO_MS);
+  }
+
+  async function iniciarGrabacion() {
+    if (!soportaGrabacion()) {
+      deseaRef.current = false;
+      if (montadoRef.current) {
+        setEscuchando(false);
+        setError("El dictado por voz no está disponible en este dispositivo. Puedes escribir manualmente.");
+      }
+      return;
+    }
+    modoRef.current = "servidor";
+    const generacion = generacionRef.current;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (!deseaRef.current || !montadoRef.current || generacion !== generacionRef.current) {
+        stream.getTracks().forEach((pista) => pista.stop());
+        return;
+      }
+      streamRef.current = stream;
+      setEscuchando(true);
+      grabarSegmento(stream, generacion);
+    } catch (err) {
+      if (!montadoRef.current) return;
+      deseaRef.current = false;
+      setEscuchando(false);
+      if (generacion === generacionRef.current) setError(mensajeErrorMicrofono(err));
+    }
+  }
+
+  function iniciarNavegador() {
+    const w = window as any;
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (typeof Ctor !== "function") {
+      void iniciarGrabacion();
+      return;
+    }
+    const generacion = generacionRef.current;
+    const reconocimiento = new Ctor();
+    reconocimiento.lang = "es-CO";
+    reconocimiento.continuous = true;
+    reconocimiento.interimResults = true;
+    reconocimiento.maxAlternatives = 1;
+
+    reconocimiento.onresult = (evento: any) => {
+      if (generacion !== generacionRef.current || !montadoRef.current) return;
+      let interino = "";
+      let finalizado = "";
+      for (let i = evento.resultIndex || 0; i < evento.results.length; i++) {
+        const resultado = evento.results[i];
+        const texto = String(resultado?.[0]?.transcript || "");
+        if (resultado.isFinal) finalizado += texto;
+        else interino += texto;
+      }
+      if (finalizado.trim()) callbackRef.current(finalizado.trim());
+      setTextoInterino(interino);
+    };
+
+    reconocimiento.onerror = (evento: any) => {
+      if (generacion !== generacionRef.current) return;
+      const codigo = String(evento?.error || "");
+      // Silencio o interrupción normal: se reintenta en onend si el usuario sigue dictando.
+      if (codigo === "no-speech" || codigo === "aborted") return;
+
+      // Si el servicio del navegador falla (p. ej. sin red o no disponible),
+      // se pasa al dictado por grabación + transcripción en el servidor.
+      const puedeCambiarAServidor =
+        (codigo === "network" || codigo === "service-not-allowed" || codigo === "language-not-supported") &&
+        soportaGrabacion();
+      if (puedeCambiarAServidor) {
+        if (recognitionRef.current === reconocimiento) recognitionRef.current = null;
+        reconocimiento.onend = null;
+        reconocimiento.onerror = null;
+        reconocimiento.onresult = null;
+        try {
+          reconocimiento.abort?.();
+        } catch {
+          /* ignorar */
+        }
+        setTextoInterino("");
+        setError("");
+        modoRef.current = "servidor";
+        void iniciarGrabacion();
         return;
       }
 
-      let mensajeError = "";
-      let puedeReintentar = false;
-
-      switch (event.error) {
-        case "network":
-          // 🔑 Reintentar automáticamente hasta 2 veces
-          if (intentosRef.current < 2) {
-            intentosRef.current++;
-            console.log(`🔄 Reintentando dictado (intent ${intentosRef.current})...`);
-            setTimeout(() => {
-              try {
-                recognition.start();
-              } catch (e) {}
-            }, 800);
-            return;
-          }
-          mensajeError = "Sin conexión al servicio de dictado. Puedes digitar manualmente.";
-          break;
-        case "not-allowed":
-          mensajeError = "Permiso de micrófono denegado. Habilítalo en el navegador.";
-          break;
-        case "service-not-allowed":
-          mensajeError = "Servicio no disponible. Usa Chrome o Edge.";
-          break;
-        case "no-speech":
-          // No es error real, solo silencio. Reintentar silenciosamente.
-          if (intentosRef.current < 3) {
-            intentosRef.current++;
-            setTimeout(() => {
-              try { recognition.start(); } catch (e) {}
-            }, 500);
-            return;
-          }
-          mensajeError = "No se detectó voz. Intenta hablar más cerca del micrófono.";
-          break;
-        case "audio-capture":
-          mensajeError = "No se detectó micrófono. Conecta uno.";
-          break;
-        case "aborted":
-          // El usuario lo abortó, no mostrar error
-          return;
-        default:
-          mensajeError = `Error: ${event.error}`;
-      }
-
-      setError(mensajeError);
-      setEscuchando(false);
-      setTextoInterino("");
-    };
-
-    recognition.onend = () => {
-      // 🔑 Si estaba escuchando y NO fue manual, reintentar (Google a veces corta solo)
-      if (!deteniendoManualRef.current && intentosRef.current < 3) {
-        intentosRef.current++;
-        setTimeout(() => {
-          try { recognition.start(); } catch (e) {}
-        }, 400);
-      } else {
+      deseaRef.current = false;
+      if (recognitionRef.current === reconocimiento) recognitionRef.current = null;
+      if (montadoRef.current) {
         setEscuchando(false);
         setTextoInterino("");
-        intentosRef.current = 0;
+        setError(mensajeErrorNavegador(codigo));
       }
     };
 
-    recognitionRef.current = recognition;
-
-    return () => {
-      try {
-        deteniendoManualRef.current = true;
-        recognition.stop();
-      } catch (e) {}
+    reconocimiento.onend = () => {
+      if (generacion !== generacionRef.current) return;
+      if (deseaRef.current && modoRef.current === "navegador") {
+        // El reconocimiento continuo del navegador se corta solo tras pausas:
+        // se crea uno nuevo mientras el usuario siga dictando.
+        try {
+          iniciarNavegador();
+        } catch {
+          deseaRef.current = false;
+          if (montadoRef.current) {
+            setEscuchando(false);
+            setError("No se pudo continuar el dictado por voz. Intenta de nuevo.");
+          }
+        }
+      } else if (modoRef.current === "navegador" && recognitionRef.current === reconocimiento) {
+        recognitionRef.current = null;
+        if (montadoRef.current) setEscuchando(false);
+      }
     };
-    // 🔑 IMPORTANTE: solo soporteDisponible en dependencias
-  }, [soporteDisponible]);
 
-  const iniciar = useCallback(() => {
-    if (!recognitionRef.current) {
-      setError("Dictado no disponible en este navegador");
-      return;
-    }
-    setError("");
-    intentosRef.current = 0;
-    deteniendoManualRef.current = false;
+    recognitionRef.current = reconocimiento;
     try {
-      recognitionRef.current.start();
-      setEscuchando(true);
-    } catch (e) {
-      // Ya estaba escuchando, ignorar
+      reconocimiento.start();
+    } catch {
+      recognitionRef.current = null;
+      deseaRef.current = false;
+      if (montadoRef.current) {
+        setEscuchando(false);
+        setError("No se pudo iniciar el dictado por voz. Intenta de nuevo.");
+      }
     }
-  }, []);
+  }
 
-  const detener = useCallback(() => {
-    deteniendoManualRef.current = true;
-    intentosRef.current = 0;
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {}
-    }
-    setEscuchando(false);
+  function iniciar() {
+    if (deseaRef.current) return;
+    setError("");
     setTextoInterino("");
+    deseaRef.current = true;
+    generacionRef.current += 1;
+    if (soportaDictadoNavegador()) {
+      modoRef.current = "navegador";
+      setEscuchando(true);
+      iniciarNavegador();
+    } else {
+      modoRef.current = "servidor";
+      setEscuchando(true);
+      void iniciarGrabacion();
+    }
+  }
+
+  function detener(descartar = false) {
+    deseaRef.current = false;
+    if (descartar) generacionRef.current += 1;
+    modoRef.current = null;
+    if (montadoRef.current) {
+      setEscuchando(false);
+      setTextoInterino("");
+    }
+    descartarReconocimiento();
+    const grabador = grabadorRef.current;
+    if (grabador && grabador.state !== "inactive") {
+      // Al detener, el segmento final se transcribe y se entrega (salvo descartar).
+      try {
+        grabador.stop();
+      } catch {
+        liberarMicrofono();
+        return;
+      }
+      const stream = streamRef.current;
+      window.setTimeout(() => {
+        if (stream && streamRef.current === stream) {
+          liberarMicrofono();
+        }
+      }, 1800);
+    } else {
+      liberarMicrofono();
+    }
+  }
+
+  // Mantener las versiones estables apuntando a la implementación más reciente.
+  useEffect(() => {
+    iniciarImplRef.current = iniciar;
+    detenerImplRef.current = detener;
+  });
+
+  const iniciarEstable = useCallback(() => iniciarImplRef.current(), []);
+  const detenerEstable = useCallback(
+    (descartar?: boolean) => detenerImplRef.current(descartar),
+    []
+  );
+
+  useEffect(() => {
+    montadoRef.current = true;
+    let activo = true;
+    Promise.resolve().then(() => {
+      if (activo) setSoporteDisponible(soportaDictadoNavegador() || soportaGrabacion());
+    });
+    return () => {
+      activo = false;
+      montadoRef.current = false;
+      deseaRef.current = false;
+      generacionRef.current += 1;
+      detenerImplRef.current(true);
+    };
   }, []);
 
-  return { escuchando, textoInterino, error, iniciar, detener, soporteDisponible };
+  return {
+    escuchando,
+    transcribiendo,
+    textoInterino,
+    error,
+    iniciar: iniciarEstable,
+    detener: detenerEstable,
+    soporteDisponible,
+  };
 }

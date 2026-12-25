@@ -21,6 +21,7 @@ import {
   MAX_PREGUNTA_FIRMA,
   type EspecialistaFirma,
 } from "@/lib/firma-juridica";
+import { useDictado } from "@/hooks/useDictado";
 import {
   MAX_ARCHIVOS_FIRMA,
   MAX_BYTES_ARCHIVOS_FIRMA,
@@ -139,71 +140,22 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<ErrorChat | null>(null);
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
-  const [escuchando, setEscuchando] = useState(false);
-  const [dictadoDisponible, setDictadoDisponible] = useState(false);
-  const reconocimientoRef = useRef<any>(null);
   const [archivos, setArchivos] = useState<ArchivoAdjunto[]>([]);
   const inputArchivosRef = useRef<HTMLInputElement>(null);
-  // Intención del usuario: mientras esté en true el dictado sigue aunque haya pausas
-  const deseaDictarRef = useRef(false);
-
-  useEffect(() => {
-    const w = window as any;
-    setDictadoDisponible(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-    return () => {
-      deseaDictarRef.current = false;
-      reconocimientoRef.current?.stop?.();
-    };
-  }, []);
-
-  const iniciarReconocimiento = () => {
-    const w = window as any;
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) return;
-    const r = new Ctor();
-    r.lang = "es-CO";
-    r.interimResults = false;
-    r.continuous = true;
-    r.onresult = (evento: any) => {
-      for (let i = evento.resultIndex; i < evento.results.length; i++) {
-        if (!evento.results[i].isFinal) continue;
-        const texto = String(evento.results[i][0]?.transcript || "").trim();
-        if (texto) setInput((prev) => (prev.trim() ? `${prev.trim()} ${texto}` : texto));
-      }
-    };
-    r.onerror = (evento: any) => {
-      // Silencio o interrupción no son fallas: el dictado sigue si el usuario no lo detuvo
-      if (evento?.error === "no-speech" || evento?.error === "aborted") return;
-      deseaDictarRef.current = false;
-      setEscuchando(false);
-    };
-    r.onend = () => {
-      if (deseaDictarRef.current) {
-        try {
-          iniciarReconocimiento();
-        } catch {
-          deseaDictarRef.current = false;
-          setEscuchando(false);
-        }
-      } else {
-        setEscuchando(false);
-      }
-    };
-    reconocimientoRef.current = r;
-    r.start();
-  };
-
-  const alternarDictado = () => {
-    if (deseaDictarRef.current) {
-      deseaDictarRef.current = false;
-      reconocimientoRef.current?.stop?.();
-      setEscuchando(false);
-      return;
-    }
-    deseaDictarRef.current = true;
-    setEscuchando(true);
-    iniciarReconocimiento();
-  };
+  const {
+    escuchando: dictando,
+    transcribiendo,
+    textoInterino: dictadoInterino,
+    error: errorDictado,
+    iniciar: iniciarDictado,
+    detener: detenerDictado,
+    soporteDisponible: dictadoDisponible,
+  } = useDictado((texto) => {
+    setInput((prev) => {
+      const limpio = prev.trimEnd();
+      return (limpio ? `${limpio} ${texto}` : texto).slice(0, MAX_PREGUNTA_FIRMA);
+    });
+  });
 
   const listaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -234,8 +186,9 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
     });
     return () => {
       activo = false;
+      detenerDictado(true);
     };
-  }, [especialista.id]);
+  }, [especialista.id, detenerDictado]);
 
   // Guardar el historial local del especialista activo.
   useEffect(() => {
@@ -331,6 +284,9 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
     const pregunta = input.trim();
     const adjuntos = archivos;
     if ((!pregunta && adjuntos.length === 0) || enviando) return;
+    // Si estaba dictando o pendiente de transcribir, se descarta lo que falte
+    // para que un segmento tardío no aparezca en el campo después de enviar.
+    detenerDictado(true);
     if (pregunta.length > MAX_PREGUNTA_FIRMA) {
       setError({
         mensaje: `La consulta es demasiado larga (máximo ${MAX_PREGUNTA_FIRMA} caracteres).`,
@@ -758,15 +714,22 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
           {dictadoDisponible && (
             <button
               type="button"
-              onClick={alternarDictado}
+              onClick={() => (dictando ? detenerDictado() : iniciarDictado())}
               disabled={enviando}
-              aria-pressed={escuchando}
-              aria-label={escuchando ? "Detener dictado" : "Dictar consulta por voz"}
-              title={escuchando ? "Detener dictado" : "Dictar por voz"}
-              className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-white transition-all hover:scale-105 disabled:opacity-50 ${escuchando ? "animate-pulse ring-2 ring-red-400" : ""}`}
+              aria-pressed={dictando}
+              aria-busy={transcribiendo}
+              aria-label={dictando ? "Detener dictado" : "Dictar consulta por voz"}
+              title={
+                dictando
+                  ? transcribiendo
+                    ? "Detener dictado (transcribiendo…)"
+                    : "Detener dictado"
+                  : "Dictar por voz"
+              }
+              className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-white transition-all hover:scale-105 disabled:opacity-50 ${dictando ? "animate-pulse ring-2 ring-red-400" : ""}`}
               style={ESTILO_BOTON_CRISTAL}
             >
-              {escuchando ? (
+              {dictando ? (
                 <MicOff className="h-5 w-5" aria-hidden="true" />
               ) : (
                 <Mic className="h-5 w-5" aria-hidden="true" />
@@ -788,6 +751,29 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
             )}
           </button>
         </div>
+        {(dictando || transcribiendo || dictadoInterino || errorDictado) && (
+          <div className="mt-2 space-y-1 text-[11px] leading-snug">
+            {dictando && (
+              <p className="text-[#E4D2A4]" role="status" aria-live="polite">
+                {transcribiendo
+                  ? "Dictando… transcribiendo el audio."
+                  : dictadoInterino
+                    ? `Escuchando: ${dictadoInterino}`
+                    : "Escuchando… habla con calma y pulsa el micrófono para detener."}
+              </p>
+            )}
+            {!dictando && transcribiendo && (
+              <p className="text-[#E4D2A4]" role="status" aria-live="polite">
+                Transcribiendo el último segmento de voz…
+              </p>
+            )}
+            {errorDictado && (
+              <p className="text-red-300" role="alert">
+                {errorDictado}
+              </p>
+            )}
+          </div>
+        )}
         <p className="mt-2 text-center text-[10px] leading-relaxed text-white/45">
           Enter para enviar · Shift+Enter para nueva línea · Adjuntos: PDF, JPG o PNG (máx. 3
           archivos, 3 MB) · Cada mensaje consume 1 consulta IA de tu plan.

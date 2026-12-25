@@ -25,6 +25,9 @@ const APP_NAME = "IAbogados";
 const DEFAULT_PORT = 47821;
 const MAX_PORT_ATTEMPTS = 25;
 const SERVER_TIMEOUT_MS = 60000;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 2;
+const ZOOM_PASO = 0.1;
 
 app.setName(APP_NAME);
 
@@ -49,6 +52,7 @@ let servidor = null;
 let servidorDetenido = false;
 let urlApp = "";
 let saliendo = false;
+let zoomActual = 1;
 
 let flujoLog = null;
 const ultimasLineas = [];
@@ -323,6 +327,80 @@ function crearVentanaCarga() {
   return win;
 }
 
+function rutaPreferencias() {
+  return path.join(app.getPath("userData"), "preferencias.json");
+}
+
+function leerPreferencias() {
+  try {
+    return JSON.parse(fs.readFileSync(rutaPreferencias(), "utf8")) || {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarPreferencias(cambios) {
+  try {
+    const mezcla = { ...leerPreferencias(), ...cambios };
+    fs.mkdirSync(path.dirname(rutaPreferencias()), { recursive: true });
+    fs.writeFileSync(rutaPreferencias(), JSON.stringify(mezcla, null, 2), "utf8");
+  } catch (err) {
+    registrar(`No se pudieron guardar las preferencias: ${err.message}`);
+  }
+}
+
+function redondearZoom(valor) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(valor * 10) / 10));
+}
+
+function cargarZoom() {
+  const guardado = Number(leerPreferencias().zoom);
+  zoomActual = Number.isFinite(guardado) && guardado > 0 ? redondearZoom(guardado) : 1;
+}
+
+function mostrarAvisoZoom(win, factor) {
+  const porcentaje = Math.round(factor * 100);
+  const codigo = `(() => {
+    let el = document.getElementById("iabogados-aviso-zoom");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "iabogados-aviso-zoom";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:2147483647;padding:8px 14px;border-radius:12px;background:rgba(7,24,43,.92);color:#FDE68A;font:600 13px/1 'Segoe UI',system-ui,sans-serif;border:1px solid rgba(228,210,164,.5);box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;transition:opacity .25s ease;opacity:1";
+      document.body.appendChild(el);
+    }
+    el.textContent = "Zoom " + ${porcentaje} + "%";
+    el.style.opacity = "1";
+    clearTimeout(window.__iabogadosAvisoZoom);
+    window.__iabogadosAvisoZoom = setTimeout(() => { el.style.opacity = "0"; }, 1400);
+  })();`;
+  win.webContents.executeJavaScript(codigo).catch(() => {});
+}
+
+function aplicarZoom(factor, opciones = {}) {
+  const nuevo = redondearZoom(factor);
+  zoomActual = nuevo;
+  const win = ventanaPrincipal;
+  if (win && !win.isDestroyed()) {
+    try {
+      win.webContents.setZoomFactor(nuevo);
+    } catch {
+      /* ignorar */
+    }
+    if (opciones.avisar) mostrarAvisoZoom(win, nuevo);
+  }
+  if (opciones.guardar !== false) guardarPreferencias({ zoom: nuevo });
+}
+
+function cambiarZoom(paso) {
+  aplicarZoom(zoomActual + paso, { avisar: true });
+}
+
+function fijarZoom(factor) {
+  aplicarZoom(factor, { avisar: true });
+}
+
 function construirMenu() {
   const plantilla = [
     {
@@ -356,9 +434,12 @@ function construirMenu() {
           ? [{ label: "Herramientas de desarrollo", role: "toggleDevTools" }]
           : []),
         { type: "separator" },
-        { label: "Acercar", role: "zoomIn" },
-        { label: "Alejar", role: "zoomOut" },
-        { label: "Tamaño real", role: "resetZoom" },
+        {
+          label: "Acercar (Ctrl + +)",
+          click: () => cambiarZoom(ZOOM_PASO),
+        },
+        { label: "Alejar (Ctrl + -)", click: () => cambiarZoom(-ZOOM_PASO) },
+        { label: "Tamaño real (Ctrl + 0)", click: () => fijarZoom(1) },
         { type: "separator" },
         { label: "Pantalla completa", role: "togglefullscreen" },
       ],
@@ -406,10 +487,14 @@ function construirMenu() {
 function configurarSesion(origen) {
   try {
     const permiso = session.defaultSession;
+    const permisosPermitidos = new Set(["media", "clipboard-sanitized-write"]);
     permiso.setPermissionRequestHandler((_wc, permission, callback) => {
       // Solo se permite el micrófono (dictado) dentro de la app.
-      callback(permission === "media" || permission === "clipboard-sanitized-write");
+      callback(permisosPermitidos.has(permission));
     });
+    permiso.setPermissionCheckHandler((_wc, permission) =>
+      permisosPermitidos.has(permission)
+    );
     permiso.on("will-download", (_event, item) => {
       try {
         const nombre = item.getFilename();
@@ -437,7 +522,7 @@ function crearVentanaPrincipal() {
     backgroundColor: "#0b1f3a",
     title: "IAbogados",
     icon: ICON_PATH,
-    autoHideMenuBar: true,
+    autoHideMenuBar: false,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -447,6 +532,28 @@ function crearVentanaPrincipal() {
   });
 
   const origen = new URL(urlApp).origin;
+
+  // Zoom gradual y persistente: Ctrl + rueda del ratón, Ctrl + '+' / '-' / '0'
+  // y el menú Ver. El factor se guarda en preferencias.json (userData).
+  win.webContents.on("zoom-changed", (evento, direccion) => {
+    evento.preventDefault();
+    cambiarZoom(direccion === "in" ? ZOOM_PASO : -ZOOM_PASO);
+  });
+  win.webContents.on("before-input-event", (evento, entrada) => {
+    if (entrada.type !== "keyDown" || !entrada.control || entrada.alt || entrada.meta) return;
+    const tecla = entrada.key || "";
+    const codigo = entrada.code || "";
+    if (tecla === "+" || tecla === "=" || codigo === "NumpadAdd") {
+      evento.preventDefault();
+      cambiarZoom(ZOOM_PASO);
+    } else if (tecla === "-" || tecla === "_" || codigo === "NumpadSubtract") {
+      evento.preventDefault();
+      cambiarZoom(-ZOOM_PASO);
+    } else if (tecla === "0" || codigo === "Numpad0") {
+      evento.preventDefault();
+      fijarZoom(1);
+    }
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(origen)) {
@@ -476,7 +583,8 @@ function crearVentanaPrincipal() {
   });
 
   win.webContents.on("did-finish-load", () => {
-    registrar(`Ventana lista: ${win.webContents.getURL()}`);
+    aplicarZoom(zoomActual, { guardar: false });
+    registrar(`Ventana lista: ${win.webContents.getURL()} (zoom ${Math.round(zoomActual * 100)}%)`);
     if (SMOKE) {
       const espera = SCREENSHOT_PATH ? 3500 : 1500;
       setTimeout(async () => {
@@ -514,6 +622,7 @@ function crearVentanaPrincipal() {
 
 async function iniciar() {
   abrirLog();
+  cargarZoom();
   construirMenu();
 
   // Solapamiento de pruebas: permite abrir dos instancias solo si se pide.

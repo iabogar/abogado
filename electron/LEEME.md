@@ -12,6 +12,8 @@ La app de escritorio es la misma plataforma todo en uno de IAbogados, empaquetad
    - mientras arranca muestra una pantalla de carga con el **logo de IAbogados** (`electron/splash-logo.png`) sobre fondo azul oscuro;
    - espera a que responda en `http://127.0.0.1:47821` y abre la ventana;
    - permite el micrófono (dictado) solo dentro de la app y abre los enlaces externos (por ejemplo, el pago de Wompi) en el navegador del sistema;
+   - el dictado por voz graba segmentos cortos y los transcribe con Groq Whisper en `POST /api/v1/ia/dictado` (necesita `GROQ_API_KEY`; el reconocimiento nativo del navegador no existe en Electron);
+   - permite **zoom gradual** con `Ctrl` + rueda del ratón, `Ctrl + =`/`+`, `Ctrl + -` y `Ctrl + 0` (100 %), o desde el menú **Ver**; el nivel se guarda en `%APPDATA%\IAbogados\preferencias.json`;
    - muestra un diálogo nativo al guardar PDF/Word exportados.
 4. `electron-builder` genera el instalador NSIS en `dist-escritorio/`.
 
@@ -39,6 +41,7 @@ Antes de `desktop:start` o `desktop:build:rapido` tiene que existir un build pre
 | Configuración de solo lectura incluida en el instalador | `resources\env\.env.local` |
 | Configuración del usuario (tiene prioridad) | `%APPDATA%\IAbogados\.env.local` |
 | Registro del servidor local | `%APPDATA%\IAbogados\logs\servidor.log` |
+| Nivel de zoom guardado | `%APPDATA%\IAbogados\preferencias.json` |
 | Datos de sesión y caché de la ventana | `%APPDATA%\IAbogados` |
 
 La app se puede abrir desde el acceso directo del escritorio, el menú Inicio o el instalador.
@@ -49,7 +52,7 @@ El instalador incluye el `.env.local` que tenías al compilarlo, así que funcio
 
 Para cambiar de base de datos o rotar claves en un PC ya instalado, crea `%APPDATA%\IAbogados\.env.local` con las variables nuevas (mismo formato que `.env.example`). Menú **Archivo → Abrir carpeta de configuración** abre esa carpeta.
 
-Variables mínimas para que la app arranque: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`. El resto de funciones (IA, pagos, monitoreo, correo) requieren sus propias claves.
+Variables mínimas para que la app arranque: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`. El resto de funciones (IA, pagos, monitoreo, dictado por voz, correo) requieren sus propias claves. Para el dictado por voz en la app de escritorio se necesita `GROQ_API_KEY` (Groq Whisper; se crea en https://console.groq.com).
 
 ## Limitaciones conocidas
 
@@ -78,3 +81,5 @@ Con `IABOGADOS_SMOKE=1` la app espera a que cargue la ventana, guarda una captur
 - **«El servidor local se detuvo inesperadamente»**: revisa `%APPDATA%\IAbogados\logs\servidor.log`. La causa más común es que el instalador se generó sin `.env.local` en la carpeta del proyecto.
 - **La app pide iniciar sesión en cada apertura**: probablemente el puerto 47821 está ocupado por otro programa y la app está usando otro. Cierra lo que lo ocupe o reinicia el PC.
 - **Pantalla en blanco**: cierra la app y ábrela de nuevo; si persiste, envía el archivo `servidor.log`.
+- **El dictado no inicia**: revisa en la configuración de Windows que el micrófono esté permitido para aplicaciones de escritorio y que `GROQ_API_KEY` esté en `.env.local`. Si el micrófono está ocupado por otro programa, ciérralo e intenta de nuevo.
+- **La página no se ve completa**: usa `Ctrl + -` (o `Ctrl` + rueda del ratón hacia abajo) para alejar en pasos de 10 %; el nivel queda guardado para las próximas aperturas. `Ctrl + 0` vuelve al 100 %.

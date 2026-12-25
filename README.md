@@ -139,9 +139,11 @@ npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-bu
 npm run desktop:start        # abre la ventana de IAbogados
 
 # 2. Generar el instalador para Windows
-npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.2.2.exe
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.4.exe
 ```
 
+- **Dictado por voz en escritorio:** graba segmentos cortos y los transcribe con Groq Whisper en `/api/v1/ia/dictado` (requiere `GROQ_API_KEY` en `.env.local`). El dictado en la web (Chrome/Edge) sigue usando el reconocimiento de voz del navegador y, si falla, pasa al mismo servicio.
+- **Zoom gradual:** `Ctrl` + rueda del ratón, `Ctrl + =`/`+`, `Ctrl + -` y `Ctrl + 0`, o el menú **Ver**; el nivel se guarda en `%APPDATA%\IAbogados\preferencias.json`.
 - El instalador **incluye tu `.env.local`** (carpeta `resources/env`). No compartas el `.exe` con nadie: quien lo tenga usa tus claves y tu base de datos.
 - En el PC instalado puedes cambiar la configuración creando `%APPDATA%\IAbogados\.env.local` (tiene prioridad sobre el archivo incluido).
 - Registros del servidor local: `%APPDATA%\IAbogados\logs\servidor.log` (también se abren desde el menú **Ayuda**).

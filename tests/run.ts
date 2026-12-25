@@ -888,6 +888,99 @@ async function main() {
     "api firma IA: informa el saldo agotado con el mensaje acordado y sin descontar cuota"
   );
 
+  // Dictado por voz: transcripción para la app de escritorio (Electron)
+  const { POST: transcribirDictadoApi } = await import("../src/app/api/v1/ia/dictado/route");
+  const {
+    MAX_BYTES_AUDIO_DICTADO,
+    ErrorDictado,
+    __usarTranscriptorDePrueba,
+    transcribirAudio,
+  } = await import("../src/lib/dictado");
+
+  const formularioDictado = (audio: Blob | null) => {
+    const fd = new FormData();
+    if (audio) fd.append("audio", audio, "dictado.webm");
+    return fd;
+  };
+  const llamarDictadoApi = async (form: FormData, token: string | null = tokenPrueba) =>
+    transcribirDictadoApi(
+      new Request("http://localhost/api/v1/ia/dictado", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      }) as any
+    );
+
+  const audioCorto = () => new Blob([new Uint8Array(1200)], { type: "audio/webm" });
+  const rDictSinAuth = await llamarDictadoApi(formularioDictado(audioCorto()), null);
+  ok(rDictSinAuth.status === 401, "api dictado: exige sesión");
+  const rDictSinAudio = await llamarDictadoApi(formularioDictado(null));
+  ok(rDictSinAudio.status === 400, "api dictado: exige el audio");
+  const rDictTipoMalo = await llamarDictadoApi(
+    formularioDictado(new Blob([new Uint8Array(1200)], { type: "text/plain" }))
+  );
+  ok(rDictTipoMalo.status === 400, "api dictado: rechaza formatos que no son audio");
+  const rDictGrande = await llamarDictadoApi(
+    formularioDictado(new Blob([new Uint8Array(MAX_BYTES_AUDIO_DICTADO + 1)], { type: "audio/webm" }))
+  );
+  ok(rDictGrande.status === 413, "api dictado: rechaza audios demasiado grandes");
+
+  let audioRecibido: any = null;
+  __usarTranscriptorDePrueba(async (audio) => {
+    audioRecibido = audio;
+    return { texto: "Comparecer al despacho el lunes.", modelo: "whisper-dictado-prueba" };
+  });
+  const rDictOk = await llamarDictadoApi(
+    formularioDictado(new Blob([new Uint8Array(1500)], { type: "audio/webm;codecs=opus" }))
+  );
+  const dDictOk = await rDictOk.json();
+  ok(
+    rDictOk.status === 200 &&
+      dDictOk.success === true &&
+      dDictOk.texto === "Comparecer al despacho el lunes." &&
+      dDictOk.modelo === "whisper-dictado-prueba" &&
+      audioRecibido?.size === 1500 &&
+      String(audioRecibido?.type || "").startsWith("audio/webm"),
+    "api dictado: transcribe el audio y devuelve el texto en español"
+  );
+
+  __usarTranscriptorDePrueba(async () => ({ texto: "", modelo: "whisper-dictado-prueba" }));
+  const rDictVacio = await llamarDictadoApi(formularioDictado(audioCorto()));
+  const dDictVacio = await rDictVacio.json();
+  ok(
+    rDictVacio.status === 200 && dDictVacio.success === true && dDictVacio.texto === "",
+    "api dictado: acepta segmentos sin voz y devuelve texto vacío"
+  );
+
+  __usarTranscriptorDePrueba(async () => {
+    throw new ErrorDictado("DICTADO_ERROR", "No se pudo transcribir el audio.", 502);
+  });
+  const rDictError = await llamarDictadoApi(formularioDictado(audioCorto()));
+  const dDictError = await rDictError.json();
+  ok(
+    rDictError.status === 502 &&
+      dDictError.error === "DICTADO_ERROR" &&
+      String(dDictError.message || "").includes("transcribir"),
+    "api dictado: informa el error de transcripción con su estado"
+  );
+  __usarTranscriptorDePrueba(null);
+
+  const groqOriginal = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  let errorSinClave: any = null;
+  try {
+    await transcribirAudio(new File([new Uint8Array(900)], "dictado.webm", { type: "audio/webm" }));
+  } catch (err) {
+    errorSinClave = err;
+  }
+  if (groqOriginal !== undefined) process.env.GROQ_API_KEY = groqOriginal;
+  ok(
+    errorSinClave instanceof ErrorDictado &&
+      errorSinClave.codigo === "DICTADO_NO_DISPONIBLE" &&
+      errorSinClave.status === 503,
+    "dictado: sin GROQ_API_KEY devuelve DICTADO_NO_DISPONIBLE (503)"
+  );
+
   // Gestión de Casos: atención inicial (consulta y aceptación) y cierre de expedientes
   const { GET: listarAtenciones, POST: crearAtencion } = await import(
     "../src/app/api/v1/atenciones-iniciales/route"

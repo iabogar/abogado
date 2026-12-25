@@ -26,7 +26,7 @@ export default function CampoDictable({
     [value, onChange]
   );
 
-  const { escuchando, textoInterino, error, iniciar, detener, soporteDisponible } =
+  const { escuchando, transcribiendo, textoInterino, error, iniciar, detener, soporteDisponible } =
     useDictado(handleResultado);
 
   return (
@@ -52,11 +52,15 @@ export default function CampoDictable({
       {escuchando && textoInterino && (
         <p className="text-xs text-[#FFE066] italic">🎤 {textoInterino}</p>
       )}
+      {!escuchando && transcribiendo && (
+        <p className="text-xs text-[#E4D2A4]">Transcribiendo el audio…</p>
+      )}
 
       <button
         type="button"
-        onClick={escuchando ? detener : iniciar}
+        onClick={escuchando ? () => detener() : iniciar}
         disabled={!soporteDisponible}
+        aria-busy={transcribiendo}
         className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
         style={{
           background: escuchando
@@ -75,7 +79,7 @@ export default function CampoDictable({
         ) : (
           <>
             <span>🎤</span>
-            <span>Dictar</span>
+            <span>{transcribiendo ? "Transcribiendo…" : "Dictar"}</span>
           </>
         )}
       </button>
