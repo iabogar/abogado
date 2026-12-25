@@ -135,6 +135,24 @@ export default function DashboardClient() {
     cargar();
   }, [router]);
 
+  // Lleva al ancla solicitada (por ejemplo /dashboard#expedientes desde el
+  // índice) cuando el contenido ya terminó de cargar.
+  useEffect(() => {
+    if (cargando || !usuario) return;
+    const irAlAncla = () => {
+      const hash = window.location.hash;
+      if (!hash) return;
+      const destino = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!destino) return;
+      window.requestAnimationFrame(() =>
+        destino.scrollIntoView({ behavior: "smooth", block: "start" })
+      );
+    };
+    irAlAncla();
+    window.addEventListener("hashchange", irAlAncla);
+    return () => window.removeEventListener("hashchange", irAlAncla);
+  }, [cargando, usuario]);
+
   // 🆕 Crear expediente
   const handleCrear = async () => {
     if (!formExpediente.numero || !formExpediente.cliente || !formExpediente.asunto) {
@@ -286,7 +304,7 @@ export default function DashboardClient() {
           <PanelMonitoreo />
 
           {/* Header expedientes */}
-          <div className="flex items-center justify-between mb-6">
+          <div id="expedientes" className="flex items-center justify-between mb-6 scroll-mt-6">
             <h2 className="text-2xl font-serif font-bold text-white drop-shadow-md flex items-center gap-2">
               <FolderOpen className="w-6 h-6 text-[#E4D2A4]" />
               Mis Expedientes

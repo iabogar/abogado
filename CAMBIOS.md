@@ -1,3 +1,19 @@
+# Cambios de la versión 0.4.5 (diciembre de 2026)
+
+## Índice del dashboard reorganizado y acrílico niquelado en Firma Jurídica IA
+- **Índice del dashboard (barra lateral) sin botones repetidos**:
+  - Se eliminan los tres accesos rápidos duplicados del riel blanco (Calculadoras, Glosario y Términos procesales); ahora aparecen una sola vez en la sección **Accesos** del índice. El riel conserva el botón para colapsar y la etiqueta vertical de la sección activa.
+  - Se deja un único botón para colapsar el índice (el del riel), quitando el botón repetido de la cabecera.
+  - **Expedientes** ahora enlaza a `/dashboard#expedientes` (y hace scroll si ya estás en el dashboard), en lugar de repetir el enlace genérico a `/dashboard`; se quitó el contador fijo «3».
+- **Índice de especialidades de Firma Jurídica IA** con acabado de **acrílico transparente casi como vidrio** y **marco 3D azul niquelado más grueso**:
+  - Panel interior con `backdrop-filter` (desenfoque 26 px, saturación 190 %), fondo muy transparente, reflejo diagonal tipo vidrio y brillos internos.
+  - Marco exterior de 8 px con gradiente de cromo azul niquelado, bisel interno, sombras de profundidad en varios niveles y resplandor azul.
+  - Botones de núcleo con borde metálico azul en 3D y especialistas en vidrio translúcido con realce dorado para el activo.
+- **Instalador Windows 0.4.5**: `dist-escritorio/IAbogados-Setup-0.4.5.exe` (NSIS x64) con la app web actualizada.
+- **Verificación**: `tsc --noEmit`, ESLint de los archivos tocados, `npm test`, `npm run build`, revisión visual en navegador y generación del instalador.
+
+---
+
 # Cambios de la versión 0.4.4 (diciembre de 2026)
 
 ## App de escritorio: dictado por voz que funciona y zoom gradual

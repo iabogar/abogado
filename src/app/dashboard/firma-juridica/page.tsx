@@ -31,6 +31,7 @@ import {
 } from "@/lib/firma-juridica";
 import ChatEspecialista from "@/components/firma/ChatEspecialista";
 import IconoEspecialista from "@/components/firma/IconoEspecialista";
+import estilosIndice from "@/components/firma/IndiceEspecialistas.module.css";
 import {
   CLASE_BOTON_CRISTAL,
   CLASE_BOTON_DORADO,
@@ -102,66 +103,71 @@ function IndiceEspecialistas({
   return (
     <nav
       aria-label="Índice de especialidades"
-      className="mb-6 rounded-2xl p-4 lg:sticky lg:top-6 lg:mb-0"
-      style={ESTILO_CRISTAL}
+      className={`${estilosIndice.marco} mb-6 lg:sticky lg:top-6 lg:mb-0`}
     >
-      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
-        Índice de especialidades
-      </p>
-      <ul className="space-y-2">
-        {NUCLEOS_FIRMA.map((nucleo) => {
-          const lista = items.filter((esp) => esp.nucleo === nucleo.id);
-          if (lista.length === 0) return null;
-          const cerrado = Boolean(cerrados[nucleo.id]);
-          return (
-            <li key={nucleo.id}>
-              <button
-                type="button"
-                onClick={() => setCerrados((prev) => ({ ...prev, [nucleo.id]: !prev[nucleo.id] }))}
-                aria-expanded={!cerrado}
-                className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-white transition-colors hover:bg-white/10"
-              >
-                <span className="flex items-center gap-2">
-                  <IconoNucleo id={nucleo.id} />
-                  {nucleo.titulo} ({lista.length})
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 flex-shrink-0 transition-transform ${cerrado ? "" : "rotate-180"}`}
-                  aria-hidden="true"
-                />
-              </button>
-              {!cerrado && (
-                <ul className="mt-1 space-y-0.5 pl-2">
-                  {lista.map((esp) => {
-                    const activo = esp.id === seleccionadoId;
-                    return (
-                      <li key={esp.id}>
-                        <button
-                          type="button"
-                          onClick={() => onElegir(esp.id)}
-                          aria-current={activo ? "true" : undefined}
-                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12px] transition-colors ${
-                            activo
-                              ? "bg-[#DAA520]/20 font-semibold text-[#FDE68A]"
-                              : "text-white/75 hover:bg-white/10 hover:text-white"
-                          }`}
-                        >
-                          <span
-                            className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
-                            style={{ background: esp.color }}
-                            aria-hidden="true"
-                          />
-                          {esp.nombre}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <div className={estilosIndice.vidrio}>
+        <div className={estilosIndice.contenido}>
+          <p className={estilosIndice.titulo}>Índice de especialidades</p>
+          <ul className={estilosIndice.lista}>
+            {NUCLEOS_FIRMA.map((nucleo) => {
+              const lista = items.filter((esp) => esp.nucleo === nucleo.id);
+              if (lista.length === 0) return null;
+              const cerrado = Boolean(cerrados[nucleo.id]);
+              return (
+                <li key={nucleo.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCerrados((prev) => ({ ...prev, [nucleo.id]: !prev[nucleo.id] }))
+                    }
+                    aria-expanded={!cerrado}
+                    className={estilosIndice.grupoBoton}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className={estilosIndice.grupoIcono}>
+                        <IconoNucleo id={nucleo.id} />
+                      </span>
+                      {nucleo.titulo} ({lista.length})
+                    </span>
+                    <ChevronDown
+                      className={`${estilosIndice.chevron} ${
+                        cerrado ? "" : estilosIndice.chevronAbierto
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {!cerrado && (
+                    <ul className={estilosIndice.subLista}>
+                      {lista.map((esp) => {
+                        const activo = esp.id === seleccionadoId;
+                        return (
+                          <li key={esp.id}>
+                            <button
+                              type="button"
+                              onClick={() => onElegir(esp.id)}
+                              aria-current={activo ? "true" : undefined}
+                              className={`${estilosIndice.especialista} ${
+                                activo ? estilosIndice.especialistaActivo : ""
+                              }`}
+                            >
+                              <span
+                                className={estilosIndice.punto}
+                                style={{ background: esp.color, boxShadow: `0 0 8px ${esp.color}` }}
+                                aria-hidden="true"
+                              />
+                              {esp.nombre}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </nav>
   );
 }

@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, FolderOpen, Search, Megaphone, FileText, Sparkles,
-  ChevronLeft, ChevronDown, Crown, LogOut, User, Settings, Calculator,
+  ChevronDown, Crown, LogOut, User, Settings, Calculator,
   BookOpen, ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen,
   MoreHorizontal, Briefcase, Workflow, Scale,
 } from "lucide-react";
@@ -336,22 +336,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                 >
                   <PanelLeftClose className="w-[17px] h-[17px]" />
                 </button>
-                <span className={styles.railQuickDivider} />
-                {ACCESOS.map((item) => {
-                  const Icono = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAccesoClick(item)}
-                      className={styles.railQuick}
-                      title={item.label}
-                      aria-label={item.label}
-                    >
-                      <Icono className="w-[15px] h-[15px]" />
-                    </button>
-                  );
-                })}
               </div>
               <span className={styles.railLabel} aria-hidden="true">{etiquetaActiva}</span>
             </div>
@@ -372,15 +356,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                 <p className={styles.brandTitle}>IAbogados</p>
                 <p className={styles.brandSub}>Plataforma Jurídica</p>
               </div>
-              <button
-                type="button"
-                onClick={toggleExpandido}
-                className={styles.collapseBtn}
-                title="Colapsar menú"
-                aria-label="Colapsar menú"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
             </div>
 
             {/* ===== Buscador ===== */}
@@ -429,8 +404,17 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                       {grupoCasosAbierto && (
                         <div id="indice-gestion-casos" className={styles.groupPanel}>
                           <Link
-                            href="/dashboard"
-                            onClick={() => setIndiceActivo(idx)}
+                            href="/dashboard#expedientes"
+                            onClick={(e) => {
+                              setIndiceActivo(idx);
+                              if (pathname === "/dashboard") {
+                                e.preventDefault();
+                                document
+                                  .getElementById("expedientes")
+                                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                window.history.replaceState(null, "", "/dashboard#expedientes");
+                              }
+                            }}
                             aria-current={expedientesActivo ? "page" : undefined}
                             title="Mis expedientes"
                             className={`${styles.subItem} ${expedientesActivo ? styles.subItemActive : ""}`}
@@ -439,7 +423,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
                               <FolderOpen className="w-[14px] h-[14px]" strokeWidth={2.1} />
                             </span>
                             <span className={styles.subLabel}>Expedientes</span>
-                            <span className={styles.navBadge}>3</span>
                           </Link>
 
                           <div className={styles.cicloBlock}>

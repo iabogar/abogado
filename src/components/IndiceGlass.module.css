@@ -110,35 +110,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-.railQuickDivider {
-  width: 20px;
-  height: 1px;
-  background: rgba(148, 163, 184, 0.3);
-}
-
-.railQuick {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(100, 116, 139, 0.62);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.railQuick:hover {
-  background: rgba(15, 23, 42, 0.06);
-  color: #1d4ed8;
-  transform: scale(1.08);
-}
-
 .railLabel {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
@@ -200,31 +171,6 @@
   color: rgba(219, 234, 254, 0.82);
   line-height: 1.1;
   white-space: nowrap;
-}
-
-.collapseBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #e0edff;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 4px 10px rgba(2, 10, 28, 0.2);
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease;
-}
-
-.collapseBtn:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: scale(1.08);
 }
 
 /* ===== Buscador ===== */
@@ -1531,8 +1477,6 @@
 .accessItem:focus-visible,
 .orb:focus-visible,
 .railToggle:focus-visible,
-.railQuick:focus-visible,
-.collapseBtn:focus-visible,
 .upgradeBtn:focus-visible,
 .trialLink:focus-visible,
 .avatarBtn:focus-visible,
@@ -1551,9 +1495,7 @@
   .subToggle,
   .chevron,
   .orb,
-  .railToggle,
-  .railQuick,
-  .collapseBtn {
+  .railToggle {
     transition: none;
   }
 
