@@ -1,46 +1,79 @@
 /* Índice de especialistas de Firma Jurídica IA: panel de acrílico
-   transparente (casi vidrio) con marco metálico azul niquelado en 3D.
-   El marco exterior usa un gradiente de cromo azul y varios niveles de
-   sombra para dar grosor; el interior es una lámina de vidrio con blur,
-   reflejos diagonales y bordes claros. */
+   transparente (casi vidrio) en azul petróleo con marco metálico 3D
+   niquelado del mismo tono. El marco es un anillo de cromo azul petróleo
+   (máscara sobre ::before) para que el interior deje ver el fondo; la
+   lámina de vidrio aplica blur, reflejos diagonales y un tinte oscuro
+   transparente. */
 
 .marco {
   position: relative;
+  width: 100%;
   padding: 8px;
   border-radius: 30px;
-  background: linear-gradient(
+  background: transparent;
+  isolation: isolate;
+  box-shadow:
+    0 5px 0 rgba(13, 74, 93, 0.96),
+    0 9px 0 rgba(7, 51, 66, 0.96),
+    0 13px 0 rgba(4, 34, 46, 0.96),
+    0 24px 38px -12px rgba(1, 10, 16, 0.85),
+    0 0 38px -8px rgba(34, 211, 238, 0.35);
+}
+
+/* Anillo metálico azul petróleo en 3D: el relleno se recorta con una
+   máscara (content-box xor) para dejar el centro transparente. */
+.marco::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 8px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.5) 0%,
-      rgba(255, 255, 255, 0.08) 16%,
-      rgba(4, 20, 50, 0.1) 52%,
-      rgba(2, 12, 34, 0.5) 100%
+      rgba(240, 253, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.07) 16%,
+      rgba(3, 32, 42, 0.12) 52%,
+      rgba(2, 18, 26, 0.6) 100%
     ),
     linear-gradient(
       135deg,
-      #ffffff 0%,
-      #d5eaff 7%,
-      #86bdec 18%,
-      #3a7cc8 31%,
-      #123c7c 44%,
-      #082352 52%,
-      #1b4f97 60%,
-      #3d82ce 71%,
-      #8cc2f0 82%,
-      #dbeeff 91%,
+      #f4fdff 0%,
+      #cdf0f5 7%,
+      #7cc7d3 18%,
+      #2a8798 31%,
+      #0d4b5d 44%,
+      #052c3b 52%,
+      #0c4f63 60%,
+      #2f8ea1 71%,
+      #84cbd7 82%,
+      #d6f4f8 91%,
       #ffffff 100%
     );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
   box-shadow:
-    inset 0 3px 2px rgba(255, 255, 255, 0.98),
-    inset 0 -3px 3px rgba(2, 12, 34, 0.92),
-    inset 3px 0 2px rgba(255, 255, 255, 0.6),
-    inset -3px 0 3px rgba(2, 12, 34, 0.68),
-    0 1px 0 rgba(255, 255, 255, 0.4),
-    0 5px 0 #16458a,
-    0 9px 0 #0b2c60,
-    0 13px 0 #061d42,
-    0 24px 38px -12px rgba(2, 10, 28, 0.78),
-    0 0 38px -8px rgba(96, 165, 250, 0.62);
-  isolation: isolate;
+    inset 0 2px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 2px rgba(1, 18, 26, 0.94),
+    inset 2px 0 2px rgba(255, 255, 255, 0.6),
+    inset -2px 0 3px rgba(1, 18, 26, 0.72);
+}
+
+.marcoColapsado {
+  padding: 6px;
+  border-radius: 26px;
+}
+
+.marcoColapsado::before {
+  padding: 6px;
 }
 
 .vidrio {
@@ -48,32 +81,40 @@
   overflow: hidden;
   padding: 18px 15px 15px;
   border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(165, 243, 252, 0.34);
   background:
     radial-gradient(
-      140% 78% at 8% -6%,
-      rgba(255, 255, 255, 0.32) 0%,
-      rgba(255, 255, 255, 0.08) 30%,
-      rgba(255, 255, 255, 0) 58%
+      130% 70% at 10% -8%,
+      rgba(207, 250, 254, 0.15) 0%,
+      rgba(207, 250, 254, 0.045) 28%,
+      rgba(207, 250, 254, 0) 55%
     ),
     radial-gradient(
-      120% 85% at 100% 100%,
-      rgba(125, 211, 252, 0.16) 0%,
-      rgba(125, 211, 252, 0) 56%
+      120% 90% at 100% 105%,
+      rgba(34, 211, 238, 0.11) 0%,
+      rgba(34, 211, 238, 0) 58%
     ),
     linear-gradient(
-      148deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(186, 230, 253, 0.045) 44%,
-      rgba(4, 18, 44, 0.16) 100%
+      155deg,
+      rgba(9, 63, 79, 0.42) 0%,
+      rgba(5, 44, 57, 0.46) 48%,
+      rgba(2, 26, 36, 0.52) 100%
     );
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 32px rgba(147, 197, 253, 0.16),
-    inset 0 0 0 1px rgba(8, 30, 66, 0.18);
+    inset 0 1px 0 rgba(236, 254, 255, 0.42),
+    inset 0 -1px 0 rgba(207, 250, 254, 0.12),
+    inset 0 0 34px rgba(34, 211, 238, 0.08);
+}
+
+.vidrioColapsado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 20px;
 }
 
 /* Reflejo diagonal del acrílico, por encima del fondo y bajo el contenido. */
@@ -85,10 +126,10 @@
   background: linear-gradient(
     112deg,
     rgba(255, 255, 255, 0) 26%,
-    rgba(255, 255, 255, 0.24) 35%,
-    rgba(255, 255, 255, 0.05) 41%,
+    rgba(224, 252, 255, 0.14) 35%,
+    rgba(224, 252, 255, 0.03) 41%,
     rgba(255, 255, 255, 0) 47%,
-    rgba(255, 255, 255, 0.1) 77%,
+    rgba(224, 252, 255, 0.07) 77%,
     rgba(255, 255, 255, 0) 84%
   );
   z-index: 0;
@@ -99,17 +140,146 @@
   z-index: 1;
 }
 
-.titulo {
+.contenidoColapsado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
+}
+
+.titulo {
+  margin: 0;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.22em;
   line-height: 1.3;
   text-transform: uppercase;
-  color: #fde68a;
+  color: #cffafe;
   text-shadow:
-    0 1px 2px rgba(2, 10, 28, 0.95),
-    0 2px 8px rgba(2, 10, 28, 0.75);
+    0 1px 2px rgba(1, 20, 28, 0.95),
+    0 2px 8px rgba(1, 20, 28, 0.8);
+}
+
+.botonColapsar {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(
+        155deg,
+        rgba(13, 78, 95, 0.9) 0%,
+        rgba(4, 37, 49, 0.94) 100%
+      )
+      padding-box,
+    linear-gradient(
+        135deg,
+        #eefcff 0%,
+        #8ad0db 24%,
+        #1d7488 48%,
+        #062f3e 56%,
+        #3f97aa 74%,
+        #d5f3f7 100%
+      )
+      border-box;
+  color: #e6fbfd;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 0 rgba(4, 34, 46, 0.92),
+    0 5px 10px -4px rgba(1, 14, 22, 0.7);
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.botonColapsar:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 3px 0 rgba(4, 34, 46, 0.95),
+    0 7px 12px -4px rgba(1, 14, 22, 0.72),
+    0 0 14px -3px rgba(94, 234, 212, 0.5);
+}
+
+.botonColapsar:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 0 rgba(4, 34, 46, 0.92);
+}
+
+.botonExpandir {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(
+        150deg,
+        rgba(10, 66, 82, 0.86) 0%,
+        rgba(4, 34, 46, 0.92) 100%
+      )
+      padding-box,
+    linear-gradient(
+        135deg,
+        #eefcff 0%,
+        #86ccd8 18%,
+        #1f7b8e 44%,
+        #073443 54%,
+        #2d8a9d 71%,
+        #d3f3f7 100%
+      )
+      border-box;
+  color: #f0fdff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 3px 0 rgba(4, 34, 46, 0.94),
+    0 8px 14px -7px rgba(1, 14, 22, 0.72);
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.botonExpandir:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 4px 0 rgba(4, 34, 46, 0.96),
+    0 11px 16px -7px rgba(1, 14, 22, 0.75),
+    0 0 18px -4px rgba(94, 234, 212, 0.5);
+}
+
+.botonExpandir:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 0 rgba(4, 34, 46, 0.94);
+}
+
+.etiquetaVertical {
+  display: none;
 }
 
 .lista {
@@ -130,18 +300,18 @@
   background:
     linear-gradient(
         150deg,
-        rgba(255, 255, 255, 0.15) 0%,
-        rgba(96, 165, 250, 0.1) 100%
+        rgba(12, 74, 92, 0.9) 0%,
+        rgba(5, 38, 51, 0.94) 100%
       )
       padding-box,
     linear-gradient(
         135deg,
-        #f2f8ff 0%,
-        #8fc0ee 18%,
-        #2e6db8 44%,
-        #0b2b60 54%,
-        #3f81c8 71%,
-        #d9edff 100%
+        #f0fcff 0%,
+        #86ccd8 18%,
+        #1f7b8e 44%,
+        #073443 54%,
+        #2d8a9d 71%,
+        #d3f3f7 100%
       )
       border-box;
   color: #ffffff;
@@ -151,9 +321,9 @@
   text-align: left;
   cursor: pointer;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 4px 0 rgba(7, 28, 62, 0.95),
-    0 10px 16px -8px rgba(2, 10, 28, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 rgba(4, 32, 44, 0.95),
+    0 10px 16px -8px rgba(1, 14, 22, 0.68);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -162,19 +332,19 @@
 
 .grupoBoton:hover {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  filter: brightness(1.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    0 5px 0 rgba(7, 28, 62, 0.98),
-    0 14px 20px -8px rgba(2, 10, 28, 0.68),
-    0 0 22px -4px rgba(125, 211, 252, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 5px 0 rgba(4, 32, 44, 0.98),
+    0 14px 20px -8px rgba(1, 14, 22, 0.72),
+    0 0 22px -4px rgba(94, 234, 212, 0.45);
 }
 
 .grupoBoton:active {
   transform: translateY(1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 1px 0 rgba(9, 35, 76, 0.92);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 0 rgba(4, 32, 44, 0.95);
 }
 
 .grupoIcono {
@@ -185,16 +355,16 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  border: 1px solid rgba(191, 219, 254, 0.55);
+  border: 1px solid rgba(165, 243, 252, 0.5);
   background: linear-gradient(
     160deg,
-    rgba(219, 234, 254, 0.28) 0%,
-    rgba(59, 130, 246, 0.16) 100%
+    rgba(207, 250, 254, 0.18) 0%,
+    rgba(8, 56, 70, 0.36) 100%
   );
-  color: #eaf4ff;
+  color: #e6fbfd;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 2px 4px rgba(2, 10, 28, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 4px rgba(1, 16, 24, 0.45);
 }
 
 .chevron {
@@ -216,7 +386,7 @@
   margin-top: 8px;
   margin-left: 10px;
   padding-left: 8px;
-  border-left: 1px solid rgba(147, 197, 253, 0.28);
+  border-left: 1px solid rgba(103, 232, 249, 0.26);
 }
 
 .especialista {
@@ -226,20 +396,20 @@
   gap: 8px;
   padding: 6px 9px;
   border-radius: 11px;
-  border: 1px solid rgba(147, 197, 253, 0.4);
+  border: 1px solid rgba(125, 211, 214, 0.36);
   background: linear-gradient(
     140deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(8, 28, 60, 0.16) 100%
+    rgba(190, 245, 252, 0.07) 0%,
+    rgba(2, 24, 34, 0.3) 100%
   );
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.88);
   font-size: 12px;
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 2px 5px -2px rgba(2, 10, 28, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 5px -2px rgba(1, 14, 22, 0.5);
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
@@ -249,17 +419,17 @@
 }
 
 .especialista:hover {
-  border-color: rgba(191, 219, 254, 0.72);
+  border-color: rgba(165, 243, 252, 0.72);
   background: linear-gradient(
     140deg,
-    rgba(219, 234, 254, 0.2) 0%,
-    rgba(59, 130, 246, 0.16) 100%
+    rgba(165, 243, 252, 0.18) 0%,
+    rgba(20, 120, 138, 0.24) 100%
   );
   color: #ffffff;
   transform: translateX(2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 16px -5px rgba(125, 211, 252, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 16px -5px rgba(94, 234, 212, 0.45);
 }
 
 .especialistaActivo {
@@ -267,13 +437,13 @@
   background: linear-gradient(
     140deg,
     rgba(253, 230, 138, 0.26) 0%,
-    rgba(218, 165, 32, 0.14) 55%,
-    rgba(255, 255, 255, 0.08) 100%
+    rgba(218, 165, 32, 0.16) 55%,
+    rgba(6, 40, 52, 0.2) 100%
   );
   color: #fde68a;
   font-weight: 700;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
     0 0 18px -6px rgba(218, 165, 32, 0.65);
 }
 
@@ -290,15 +460,59 @@
 }
 
 .grupoBoton:focus-visible,
-.especialista:focus-visible {
+.especialista:focus-visible,
+.botonColapsar:focus-visible,
+.botonExpandir:focus-visible {
   outline: 2px solid rgba(253, 224, 71, 0.85);
   outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .marco {
+    width: 260px;
+    flex-shrink: 0;
+  }
+
+  .marcoColapsado {
+    width: 76px;
+  }
+
+  .vidrioColapsado {
+    justify-content: center;
+    min-height: 96px;
+    padding: 8px 5px;
+  }
+
+  .botonExpandir {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 11px;
+  }
+
+  .etiquetaVertical {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgba(207, 250, 254, 0.84);
+    text-shadow: 0 1px 4px rgba(1, 16, 24, 0.9);
+    user-select: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .grupoBoton,
   .chevron,
-  .especialista {
+  .especialista,
+  .botonColapsar,
+  .botonExpandir {
     transition: none;
   }
 }

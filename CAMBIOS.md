@@ -1,3 +1,14 @@
+# Cambios de la versión 0.4.6 (diciembre de 2026)
+
+## Índice de Firma Jurídica IA en azul petróleo acrílico y con botón de colapsar
+- **Color azul petróleo**: el marco metálico niquelado 3D y el tinte del vidrio pasan de azul a **azul petróleo** (tonos `#073B4C`, `#0D4A5D`, `#2A8798`).
+- **Acrílico transparente real**: el marco ahora es solo un anillo de cromo azul petróleo (recortado con máscara CSS) para no teñir el interior; la lámina central es vidrio con `backdrop-filter` (desenfoque 26 px, saturación 180 %), tinte oscuro transparente y reflejo diagonal tenue. Se ve el fondo difuminado a través del panel.
+- **Botón de colapsar**: en la cabecera del índice hay un botón con icono `PanelLeftClose` para plegarlo a una columna estrecha de 76 px con `PanelLeftOpen`, icono y etiqueta vertical «Especialidades»; en móvil se despliega a lo ancho. Se puede volver a expandir en cualquier momento.
+- **Instalador Windows 0.4.6**: `dist-escritorio/IAbogados-Setup-0.4.6.exe` (NSIS x64) con la app web actualizada.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build`, revisión visual en escritorio y móvil (expandido y colapsado) y generación del instalador.
+
+---
+
 # Cambios de la versión 0.4.5 (diciembre de 2026)
 
 ## Índice del dashboard reorganizado y acrílico niquelado en Firma Jurídica IA

@@ -13,6 +13,8 @@ import {
   Landmark,
   Library,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   ShieldCheck,
   Sparkles,
@@ -94,21 +96,59 @@ function IndiceEspecialistas({
   items,
   seleccionadoId,
   onElegir,
+  colapsado,
+  onToggleColapsado,
 }: {
   items: EspecialistaFirma[];
   seleccionadoId: string;
   onElegir: (id: string) => void;
+  colapsado: boolean;
+  onToggleColapsado: () => void;
 }) {
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
   return (
     <nav
       aria-label="Índice de especialidades"
-      className={`${estilosIndice.marco} mb-6 lg:sticky lg:top-6 lg:mb-0`}
+      className={`${estilosIndice.marco} ${
+        colapsado ? estilosIndice.marcoColapsado : ""
+      } lg:sticky lg:top-6`}
     >
-      <div className={estilosIndice.vidrio}>
-        <div className={estilosIndice.contenido}>
-          <p className={estilosIndice.titulo}>Índice de especialidades</p>
-          <ul className={estilosIndice.lista}>
+      <div
+        className={`${estilosIndice.vidrio} ${
+          colapsado ? estilosIndice.vidrioColapsado : ""
+        }`}
+      >
+        <div
+          className={`${estilosIndice.contenido} ${
+            colapsado ? estilosIndice.contenidoColapsado : ""
+          }`}
+        >
+          {colapsado ? (
+            <button
+              type="button"
+              onClick={onToggleColapsado}
+              aria-label="Expandir índice de especialidades"
+              aria-expanded={false}
+              className={estilosIndice.botonExpandir}
+            >
+              <PanelLeftOpen className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span className={estilosIndice.etiquetaVertical}>Especialidades</span>
+            </button>
+          ) : (
+            <>
+              <div className={estilosIndice.cabecera}>
+                <p className={estilosIndice.titulo}>Índice de especialidades</p>
+                <button
+                  type="button"
+                  onClick={onToggleColapsado}
+                  aria-label="Colapsar índice de especialidades"
+                  aria-expanded
+                  className={estilosIndice.botonColapsar}
+                >
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <ul className={estilosIndice.lista}>
             {NUCLEOS_FIRMA.map((nucleo) => {
               const lista = items.filter((esp) => esp.nucleo === nucleo.id);
               if (lista.length === 0) return null;
@@ -165,7 +205,9 @@ function IndiceEspecialistas({
                 </li>
               );
             })}
-          </ul>
+              </ul>
+            </>
+          )}
         </div>
       </div>
     </nav>
@@ -176,6 +218,7 @@ export default function FirmaJuridicaPage() {
   const [seleccionadoId, setSeleccionadoId] = useState(ESPECIALISTAS_FIRMA[0].id);
   const [filtroNucleo, setFiltroNucleo] = useState<FiltroNucleo>("todos");
   const [busqueda, setBusqueda] = useState("");
+  const [indiceColapsado, setIndiceColapsado] = useState(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
 
   const seleccionado = obtenerEspecialistaFirma(seleccionadoId) || ESPECIALISTAS_FIRMA[0];
@@ -456,9 +499,15 @@ export default function FirmaJuridicaPage() {
               </div>
             </div>
 
-          <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
-            <IndiceEspecialistas items={filtrados} seleccionadoId={seleccionado.id} onElegir={elegir} />
-            <div className="min-w-0">
+          <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+            <IndiceEspecialistas
+              items={filtrados}
+              seleccionadoId={seleccionado.id}
+              onElegir={elegir}
+              colapsado={indiceColapsado}
+              onToggleColapsado={() => setIndiceColapsado((prev) => !prev)}
+            />
+            <div className="min-w-0 flex-1">
             {nucleosVisibles.length === 0 ? (
               <div
                 className="mt-6 rounded-2xl p-8 text-center text-sm text-white/70"
