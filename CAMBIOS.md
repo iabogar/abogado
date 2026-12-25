@@ -1,3 +1,13 @@
+# Cambios de la versión 0.4.7 (diciembre de 2026)
+
+## Núcleo de especialistas ampliado a 15 y contorno del índice más delgado
+- **Núcleo de especialistas con 10 áreas nuevas**: se incorporan al núcleo principal **Tributario, Migratorio, Consumidor, Administrativo, Constitucional, Contratación Estatal, Seguridad Social, Salud, Ambiental y Propiedad Intelectual** (antes estaban en el núcleo de especialidades adicionales). El núcleo pasa de 5 a **15 especialistas**; el catálogo total sigue en 30 y el núcleo de adicionales queda con 11. Se actualiza la descripción del núcleo.
+- **Índice de Firma Jurídica IA con contorno plano y delgado**: se elimina el marco metálico 3D grueso (anillo con bisel y sombras escalonadas); ahora tiene un borde de **1 px** con degradado azul petróleo y sombra suave, al estilo de las tarjetas de especialistas. Se conserva el interior acrílico transparente con `backdrop-filter`, el tinte azul petróleo y el botón de colapsar.
+- **Instalador Windows 0.4.7**: `dist-escritorio/IAbogados-Setup-0.4.7.exe` (NSIS x64) con la app web actualizada.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build`, revisión visual del núcleo de 15 especialistas y del índice en escritorio, y generación del instalador.
+
+---
+
 # Cambios de la versión 0.4.6 (diciembre de 2026)
 
 ## Índice de Firma Jurídica IA en azul petróleo acrílico y con botón de colapsar
