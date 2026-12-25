@@ -4,6 +4,7 @@ export interface ResultadoCanje {
   ok: boolean;
   mensaje: string;
   dias?: number;
+  plan?: "pro" | "premium";
 }
 
 /**
@@ -38,14 +39,20 @@ export async function canjearCodigoBeta(codigoTexto: string, abogadoId: string):
   }
 
   const dias = Number(c.dias_acceso) || 90;
+  const plan: "pro" | "premium" = String(c.plan_id || "pro").toLowerCase() === "premium" ? "premium" : "pro";
   const fin = new Date();
   fin.setDate(fin.getDate() + dias);
   await db.execute({
-    sql: `UPDATE abogados SET plan_id = 'pro', plan_trial = 1, trial_ends_at = ?, beta_code = ?,
+    sql: `UPDATE abogados SET plan_id = ?, plan_trial = 1, trial_ends_at = ?, beta_code = ?,
             consultas_ia_usadas = 0, periodo_inicio = ?, updated_at = datetime('now')
           WHERE id = ?`,
-    args: [fin.toISOString(), codigo, new Date().toISOString(), abogadoId],
+    args: [plan, fin.toISOString(), codigo, new Date().toISOString(), abogadoId],
   });
 
-  return { ok: true, mensaje: `¡Código canjeado! Tienes ${dias} días de acceso PRO.`, dias };
+  return {
+    ok: true,
+    mensaje: `¡Código canjeado! Tienes ${dias} días de acceso ${plan.toUpperCase()}.`,
+    dias,
+    plan,
+  };
 }

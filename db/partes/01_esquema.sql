@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS abogados (
 CREATE TABLE IF NOT EXISTS codigos_beta (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo         TEXT NOT NULL UNIQUE,
+  plan_id        TEXT NOT NULL DEFAULT 'pro',       -- pro | premium
   dias_acceso    INTEGER NOT NULL DEFAULT 90,
   usos_maximos   INTEGER NOT NULL DEFAULT 1,
   usos_actuales  INTEGER NOT NULL DEFAULT 0,
