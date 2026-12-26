@@ -16,12 +16,17 @@ export interface UseDictadoReturn {
 type Motor = "navegador" | "servidor";
 
 /**
- * Duración de cada segmento grabado antes de enviarlo a transcribir.
- * Un dictado normal (pulsar, hablar y detener) consume una sola solicitud;
- * solo las grabaciones continuas largas se parten cada 60 s para no agotar
- * el límite diario de Groq (100 solicitudes por modelo).
+ * Duración máxima de cada segmento grabado antes de enviarlo a transcribir.
+ * Además, al detectar una pausa de voz (~0.9 s) se cierra el segmento para que
+ * el texto aparezca mientras se sigue dictando. Los silencios sin voz no se
+ * envían al servidor, para no agotar el límite diario de Groq.
  */
-const SEGMENTO_MS = 60000;
+const SEGMENTO_MS = 6000;
+/** Silencio continuo tras hablar que cierra el segmento y muestra el texto. */
+const SILENCIO_FIN_MS = 900;
+const INTERVALO_VOZ_MS = 100;
+/** Nivel RMS mínimo (0-1) para considerar que hay voz en el micrófono. */
+const UMBRAL_VOZ_RMS = 0.008;
 /** Los segmentos demasiado pequeños (silencios) no se envían. */
 const TAMANO_MINIMO_BYTES = 800;
 
@@ -108,6 +113,16 @@ export function useDictado(onResultado: (texto: string) => void): UseDictadoRetu
   const streamRef = useRef<MediaStream | null>(null);
   const grabadorRef = useRef<MediaRecorder | null>(null);
   const temporizadorRef = useRef<number | null>(null);
+  const analizadorVozRef = useRef<{
+    ctx: AudioContext;
+    fuente: MediaStreamAudioSourceNode;
+    analizador: AnalyserNode;
+    datos: Float32Array;
+  } | null>(null);
+  const vigilanciaVozRef = useRef<number | null>(null);
+  const vigilanciaActivaRef = useRef(false);
+  const vozDetectadaRef = useRef(false);
+  const silencioMsRef = useRef(0);
   const colaRef = useRef<Promise<void>>(Promise.resolve());
   const pendientesRef = useRef(0);
   const iniciarImplRef = useRef<() => void>(() => {});
@@ -128,8 +143,88 @@ export function useDictado(onResultado: (texto: string) => void): UseDictadoRetu
     }
   }
 
+  function detenerVigilanciaVoz() {
+    if (vigilanciaVozRef.current !== null) {
+      window.clearInterval(vigilanciaVozRef.current);
+      vigilanciaVozRef.current = null;
+    }
+    const analizador = analizadorVozRef.current;
+    analizadorVozRef.current = null;
+    vigilanciaActivaRef.current = false;
+    if (analizador) {
+      try {
+        analizador.fuente.disconnect();
+      } catch {
+        /* ignorar */
+      }
+      try {
+        void analizador.ctx.close();
+      } catch {
+        /* ignorar */
+      }
+    }
+  }
+
+  /**
+   * Mide el volumen del micrófono para dos cosas:
+   *  - cerrar el segmento en cuanto el usuario hace una pausa, para que el
+   *    texto aparezca durante el dictado y no solo al detener el micrófono;
+   *  - no enviar segmentos de puro silencio (ahorra el cupo diario de Groq).
+   */
+  function iniciarVigilanciaVoz(stream: MediaStream) {
+    detenerVigilanciaVoz();
+    try {
+      const ctx = new AudioContext();
+      const fuente = ctx.createMediaStreamSource(stream);
+      const analizador = ctx.createAnalyser();
+      analizador.fftSize = 1024;
+      fuente.connect(analizador);
+      const datos = new Float32Array(analizador.fftSize);
+      analizadorVozRef.current = { ctx, fuente, analizador, datos };
+      vigilanciaActivaRef.current = true;
+      vozDetectadaRef.current = false;
+      silencioMsRef.current = 0;
+      void ctx.resume?.().catch(() => {});
+      vigilanciaVozRef.current = window.setInterval(() => {
+        let rms = 0;
+        try {
+          analizador.getFloatTimeDomainData(datos);
+          let suma = 0;
+          for (let i = 0; i < datos.length; i++) {
+            suma += datos[i] * datos[i];
+          }
+          rms = Math.sqrt(suma / datos.length);
+        } catch {
+          return;
+        }
+        if (rms >= UMBRAL_VOZ_RMS) {
+          vozDetectadaRef.current = true;
+          silencioMsRef.current = 0;
+          return;
+        }
+        if (!vozDetectadaRef.current) return;
+        silencioMsRef.current += INTERVALO_VOZ_MS;
+        if (silencioMsRef.current >= SILENCIO_FIN_MS) {
+          silencioMsRef.current = 0;
+          const grabador = grabadorRef.current;
+          if (grabador && grabador.state === "recording") {
+            try {
+              grabador.stop();
+            } catch {
+              /* ignorar */
+            }
+          }
+        }
+      }, INTERVALO_VOZ_MS);
+    } catch {
+      // Sin análisis de voz disponible se envía el segmento completo.
+      detenerVigilanciaVoz();
+    }
+  }
+
   function liberarMicrofono() {
     limpiarTemporizador();
+    detenerVigilanciaVoz();
     const grabador = grabadorRef.current;
     grabadorRef.current = null;
     if (grabador && grabador.state !== "inactive") {
@@ -215,6 +310,8 @@ export function useDictado(onResultado: (texto: string) => void): UseDictadoRetu
 
   function grabarSegmento(stream: MediaStream, generacion: number) {
     if (!deseaRef.current || streamRef.current !== stream) return;
+    vozDetectadaRef.current = false;
+    silencioMsRef.current = 0;
     const tipo = tipoGrabacionDisponible();
     let grabador: MediaRecorder;
     try {
@@ -252,12 +349,18 @@ export function useDictado(onResultado: (texto: string) => void): UseDictadoRetu
       if (grabadorRef.current === grabador) grabadorRef.current = null;
       const tipoFinal = grabador.mimeType || "audio/webm";
       const blob = new Blob(partes, { type: tipoFinal });
-      if (blob.size >= TAMANO_MINIMO_BYTES && generacion === generacionRef.current) {
+      const conVoz = !vigilanciaActivaRef.current || vozDetectadaRef.current;
+      if (
+        conVoz &&
+        blob.size >= TAMANO_MINIMO_BYTES &&
+        generacion === generacionRef.current
+      ) {
         encolarTranscripcion(blob, generacion);
       }
       if (deseaRef.current && generacion === generacionRef.current && streamRef.current === stream) {
         grabarSegmento(stream, generacion);
       } else {
+        detenerVigilanciaVoz();
         if (streamRef.current === stream) streamRef.current = null;
         stream.getTracks().forEach((pista) => {
           try {
@@ -313,6 +416,7 @@ export function useDictado(onResultado: (texto: string) => void): UseDictadoRetu
       }
       streamRef.current = stream;
       setEscuchando(true);
+      iniciarVigilanciaVoz(stream);
       grabarSegmento(stream, generacion);
     } catch (err) {
       if (!montadoRef.current) return;

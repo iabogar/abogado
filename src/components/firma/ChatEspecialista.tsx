@@ -759,7 +759,7 @@ export default function ChatEspecialista({ especialista }: ChatEspecialistaProps
                   ? "Dictando… transcribiendo el audio."
                   : dictadoInterino
                     ? `Escuchando: ${dictadoInterino}`
-                    : "Escuchando… habla con calma y pulsa el micrófono para detener."}
+                    : "Escuchando… habla con calma (el texto se agrega al pausar); pulsa el micrófono para detener."}
               </p>
             )}
             {!dictando && transcribiendo && (
