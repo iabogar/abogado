@@ -97,7 +97,8 @@ Antes del primer `git push` confirma que `.env.local` **no** aparece en `git sta
 1. En Vercel: **Add New → Project → Import** tu repositorio.
 2. En **Environment Variables** pega las mismas variables de tu `.env.local`, con `NEXT_PUBLIC_APP_URL` igual a la URL que te asigne Vercel.
 3. **Deploy.**
-4. Si el despliegue falla porque `maxDuration` supera el límite de tu plan, baja el valor en `src/app/api/v1/ia/*/route.ts`.
+4. **Dictado por voz:** incluye `GROQ_API_KEY` (la misma de tu `.env.local`) en Vercel. Sin ella, el dictado de la app de escritorio y el respaldo del dictado web responden «El dictado por voz no está configurado en este servidor». Si agregas o cambias variables después del despliegue, haz **Redeploy** para que las tome.
+5. Si el despliegue falla porque `maxDuration` supera el límite de tu plan, baja el valor en `src/app/api/v1/ia/*/route.ts`.
 
 ### 8. Configurar Wompi
 - En el panel de Wompi registra la URL de eventos: `https://TU-APP.vercel.app/api/v1/wompi/webhook`

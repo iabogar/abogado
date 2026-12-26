@@ -70,3 +70,4 @@ Con `IABOGADOS_SMOKE=1` la app espera a que cargue la ventana, imprime `SMOKE_OK
 - **El dictado no inicia:** revisa en la configuración de Windows que el micrófono esté permitido para aplicaciones de escritorio. El dictado usa el reconocimiento del navegador y, si falla, el servicio de Groq configurado en Vercel.
 - **La página no se ve completa:** usa `Ctrl + -` (o `Ctrl` + rueda del ratón hacia abajo) para alejar en pasos de 10 %; el nivel queda guardado para las próximas aperturas. `Ctrl + 0` vuelve al 100 %.
 - **No se ve la barra de menús:** pulsa `Alt` para mostrarla temporalmente.
+- **El dictado dice «El dictado por voz no está configurado en este servidor»:** falta `GROQ_API_KEY` en las variables de entorno de Vercel. Agrega la misma clave de tu `.env.local` (producción) y haz **Redeploy**; no hace falta reinstalar la app de escritorio.

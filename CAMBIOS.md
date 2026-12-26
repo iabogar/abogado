@@ -6,6 +6,7 @@
 - **Menú y registros**: nueva opción **Archivo → Abrir IAbogados en el navegador** y **Abrir carpeta de datos**; el registro pasa a `%APPDATA%\IAbogados\logs\escritorio.log`.
 - **Instalador Windows 0.4.9** (`dist-escritorio/IAbogados-Setup-0.4.9.exe`) y **APK Android 0.4.9** (`dist-android/IAbogados-Android-0.4.9.apk`, versionCode 11).
 - **Seguridad**: los instaladores 0.4.8 y anteriores sí incluían `.env.local`; no deben compartirse y, si ya se distribuyeron, hay que rotar las claves expuestas.
+- **Requisito en Vercel**: para el dictado por voz (escritorio y respaldo web) debe estar configurada `GROQ_API_KEY` en las variables de entorno de Vercel y el despliegue se hace *Redeploy* después de agregarla.
 - **Verificación**: `tsc --noEmit`, ESLint, `npm test`, prueba de humo del ejecutable empaquetado contra la web publicada, revisión de que `resources` no contiene `env` ni `.env.local`, firma/alineación del APK y generación del instalador.
 
 ---
