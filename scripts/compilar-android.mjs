@@ -13,7 +13,7 @@
  *   npm run android:build
  *
  * Variables opcionales:
- *   ANDROID_VERSION_CODE   código de versión (por defecto 9)
+ *   ANDROID_VERSION_CODE   código de versión (por defecto 10)
  *   ANDROID_KEYSTORE_PASS  contraseña del keystore (por defecto la documentada)
  */
 import fs from "node:fs";
@@ -30,7 +30,7 @@ const dirSalida = path.join(raiz, "dist-android");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(raiz, "package.json"), "utf8"));
 const versionName = pkg.version;
-const versionCode = Number(process.env.ANDROID_VERSION_CODE || 9);
+const versionCode = Number(process.env.ANDROID_VERSION_CODE || 10);
 const KEY_ALIAS = "iabogados";
 const KEY_PASS = process.env.ANDROID_KEYSTORE_PASS || "iabogados-android";
 const keystore = path.join(dirAndroid, "keystore", "iabogados.keystore");

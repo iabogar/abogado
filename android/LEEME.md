@@ -4,16 +4,16 @@ APK nativo (Java + WebView) que instala IAbogados en un celular Android. Abre la
 
 | Dato | Valor |
 |---|---|
-| APK | `dist-android/IAbogados-Android-0.4.2.apk` (~1 MB) |
+| APK | `dist-android/IAbogados-Android-0.4.8.apk` (~1 MB) |
 | Nombre en el celular | IAbogados |
 | Paquete | `co.iabogados.app` |
-| Versión | 0.4.2 (versionCode 9) |
+| Versión | 0.4.8 (versionCode 10) |
 | Android mínimo | 7.0 (API 24); objetivo Android 14 (API 34) |
 | Firma | v2 + v3 (certificado propio, sin Play Store) |
 
 ## Instalar en el celular
 
-1. Copia `IAbogados-Android-0.2.2.apk` al celular (cable USB, Google Drive, WhatsApp, etc.).
+1. Copia `IAbogados-Android-0.4.8.apk` al celular (cable USB, Google Drive, WhatsApp, etc.).
 2. Ábrelo desde el explorador de archivos del celular.
 3. Si Android lo pide, activa **Instalar apps desconocidas** para la app desde la que lo abres (Archivos, Chrome…).
 4. Pulsa **Instalar** y luego **Abrir**. El ícono de IAbogados queda en la pantalla de inicio.
@@ -21,7 +21,7 @@ APK nativo (Java + WebView) que instala IAbogados en un celular Android. Abre la
 Con el celular conectado por USB y depuración USB activa también sirve:
 
 ```bash
-adb install -r dist-android/IAbogados-Android-0.2.2.apk
+adb install -r dist-android/IAbogados-Android-0.4.8.apk
 ```
 
 ## Qué hace la app

@@ -7,20 +7,15 @@ import {
   ArrowLeft,
   BadgeCheck,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Info,
   Landmark,
   Library,
   MessageSquareText,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
   ShieldCheck,
   Sparkles,
   Users,
   Workflow,
-  X,
 } from "lucide-react";
 import {
   ESPECIALISTAS_FIRMA,
@@ -28,18 +23,16 @@ import {
   NUCLEOS_FIRMA,
   RUTAS_TRABAJO_FIRMA,
   obtenerEspecialistaFirma,
-  type EspecialistaFirma,
   type NucleoFirmaId,
 } from "@/lib/firma-juridica";
 import ChatEspecialista from "@/components/firma/ChatEspecialista";
 import IconoEspecialista from "@/components/firma/IconoEspecialista";
-import estilosIndice from "@/components/firma/IndiceEspecialistas.module.css";
+import IndiceEspecialistas from "@/components/firma/IndiceEspecialistas";
 import {
   CLASE_BOTON_CRISTAL,
   CLASE_BOTON_DORADO,
   ESTILO_BOTON_CRISTAL,
   ESTILO_BOTON_DORADO,
-  ESTILO_CAMPO_CRISTAL,
   ESTILO_CRISTAL,
   ESTILO_CRISTAL_ACTIVO,
   ESTILO_CRISTAL_SUAVE,
@@ -92,128 +85,6 @@ function IconoNucleo({ id }: { id: NucleoFirmaId }) {
 const PILARES_FIRMA =
   "Cada abogado virtual va a ser construido sobre tres pilares: profundo conocimiento de la legislación colombiana en su área de especialidad, técnicas de razonamiento jurídico estructurado, y prompts de alta precisión que eliminan las respuestas genéricas y entregan análisis concretos y accionables.";
 
-function IndiceEspecialistas({
-  items,
-  seleccionadoId,
-  onElegir,
-  colapsado,
-  onToggleColapsado,
-}: {
-  items: EspecialistaFirma[];
-  seleccionadoId: string;
-  onElegir: (id: string) => void;
-  colapsado: boolean;
-  onToggleColapsado: () => void;
-}) {
-  const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
-  return (
-    <nav
-      aria-label="Índice de especialidades"
-      className={`${estilosIndice.marco} ${
-        colapsado ? estilosIndice.marcoColapsado : ""
-      } lg:sticky lg:top-6`}
-    >
-      <div
-        className={`${estilosIndice.vidrio} ${
-          colapsado ? estilosIndice.vidrioColapsado : ""
-        }`}
-      >
-        <div
-          className={`${estilosIndice.contenido} ${
-            colapsado ? estilosIndice.contenidoColapsado : ""
-          }`}
-        >
-          {colapsado ? (
-            <button
-              type="button"
-              onClick={onToggleColapsado}
-              aria-label="Expandir índice de especialidades"
-              aria-expanded={false}
-              className={estilosIndice.botonExpandir}
-            >
-              <PanelLeftOpen className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-              <span className={estilosIndice.etiquetaVertical}>Especialidades</span>
-            </button>
-          ) : (
-            <>
-              <div className={estilosIndice.cabecera}>
-                <p className={estilosIndice.titulo}>Índice de especialidades</p>
-                <button
-                  type="button"
-                  onClick={onToggleColapsado}
-                  aria-label="Colapsar índice de especialidades"
-                  aria-expanded
-                  className={estilosIndice.botonColapsar}
-                >
-                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-              <ul className={estilosIndice.lista}>
-            {NUCLEOS_FIRMA.map((nucleo) => {
-              const lista = items.filter((esp) => esp.nucleo === nucleo.id);
-              if (lista.length === 0) return null;
-              const cerrado = Boolean(cerrados[nucleo.id]);
-              return (
-                <li key={nucleo.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCerrados((prev) => ({ ...prev, [nucleo.id]: !prev[nucleo.id] }))
-                    }
-                    aria-expanded={!cerrado}
-                    className={estilosIndice.grupoBoton}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className={estilosIndice.grupoIcono}>
-                        <IconoNucleo id={nucleo.id} />
-                      </span>
-                      {nucleo.titulo} ({lista.length})
-                    </span>
-                    <ChevronDown
-                      className={`${estilosIndice.chevron} ${
-                        cerrado ? "" : estilosIndice.chevronAbierto
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {!cerrado && (
-                    <ul className={estilosIndice.subLista}>
-                      {lista.map((esp) => {
-                        const activo = esp.id === seleccionadoId;
-                        return (
-                          <li key={esp.id}>
-                            <button
-                              type="button"
-                              onClick={() => onElegir(esp.id)}
-                              aria-current={activo ? "true" : undefined}
-                              className={`${estilosIndice.especialista} ${
-                                activo ? estilosIndice.especialistaActivo : ""
-                              }`}
-                            >
-                              <span
-                                className={estilosIndice.punto}
-                                style={{ background: esp.color, boxShadow: `0 0 8px ${esp.color}` }}
-                                aria-hidden="true"
-                              />
-                              {esp.nombre}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-              </ul>
-            </>
-          )}
-        </div>
-      </div>
-    </nav>
-  );
-}
-
 export default function FirmaJuridicaPage() {
   const [seleccionadoId, setSeleccionadoId] = useState(ESPECIALISTAS_FIRMA[0].id);
   const [filtroNucleo, setFiltroNucleo] = useState<FiltroNucleo>("todos");
@@ -259,7 +130,7 @@ export default function FirmaJuridicaPage() {
   return (
     <main
       data-testid="firma-juridica"
-      className="relative min-h-screen overflow-x-hidden text-white"
+      className="relative min-h-screen overflow-x-clip text-white"
       style={{ background: "#07182B" }}
     >
       {/* Fondo de color atractivo, sin imagen */}
@@ -444,145 +315,120 @@ export default function FirmaJuridicaPage() {
               de referencia y preguntas guía; todos consultan la misma base de IAbogados.
             </p>
 
-            <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative w-full lg:max-w-sm">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Buscar especialista o materia…"
-                  aria-label="Buscar especialista o materia"
-                  className="w-full rounded-xl py-2.5 pl-10 pr-9 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
-                  style={ESTILO_CAMPO_CRISTAL}
-                />
-                {busqueda && (
+            <div
+              className="mt-5 flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Filtrar especialistas por núcleo"
+            >
+              {FILTROS.map((filtro) => {
+                const activo = filtroNucleo === filtro.id;
+                const total =
+                  filtro.id === "todos"
+                    ? ESPECIALISTAS_FIRMA.length
+                    : conteoNucleo(filtro.id as NucleoFirmaId);
+                return (
                   <button
+                    key={filtro.id}
                     type="button"
-                    onClick={() => setBusqueda("")}
-                    aria-label="Limpiar búsqueda"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+                    onClick={() => setFiltroNucleo(filtro.id)}
+                    aria-pressed={activo}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                      activo ? "text-[#07182B]" : "text-white/80 hover:bg-white/15"
+                    }`}
+                    style={activo ? ESTILO_BOTON_DORADO : ESTILO_BOTON_CRISTAL}
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    {filtro.label} ({total})
                   </button>
-                )}
-              </div>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="Filtrar especialistas por núcleo"
-              >
-                {FILTROS.map((filtro) => {
-                  const activo = filtroNucleo === filtro.id;
-                  const total =
-                    filtro.id === "todos"
-                      ? ESPECIALISTAS_FIRMA.length
-                      : conteoNucleo(filtro.id as NucleoFirmaId);
-                  return (
-                    <button
-                      key={filtro.id}
-                      type="button"
-                      onClick={() => setFiltroNucleo(filtro.id)}
-                      aria-pressed={activo}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                        activo ? "text-[#07182B]" : "text-white/80 hover:bg-white/15"
-                      }`}
-                      style={activo ? ESTILO_BOTON_DORADO : ESTILO_BOTON_CRISTAL}
-                    >
-                      {filtro.label} ({total})
-                    </button>
-                  );
-                })}
-              </div>
+                );
+              })}
             </div>
 
-          <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
-            <IndiceEspecialistas
-              items={filtrados}
-              seleccionadoId={seleccionado.id}
-              onElegir={elegir}
-              colapsado={indiceColapsado}
-              onToggleColapsado={() => setIndiceColapsado((prev) => !prev)}
-            />
-            <div className="min-w-0 flex-1">
-            {nucleosVisibles.length === 0 ? (
-              <div
-                className="mt-6 rounded-2xl p-8 text-center text-sm text-white/70"
-                style={ESTILO_CRISTAL}
-              >
-                No encontramos especialistas para «{busqueda}». Prueba con otra materia o limpia la
-                búsqueda.
-              </div>
-            ) : (
-              nucleosVisibles.map((nucleo) => (
-                <div key={nucleo.id} className="mt-8" data-nucleo={nucleo.id}>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-[#E4D2A4]">
-                      <IconoNucleo id={nucleo.id} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-serif text-lg font-bold text-white sm:text-xl">
-                        {nucleo.titulo}
-                      </h3>
-                      <p className="text-xs text-white/60">{nucleo.descripcion}</p>
-                    </div>
-                    <span className="rounded-full border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white/70">
-                      {nucleo.especialistas.length}{" "}
-                      {nucleo.especialistas.length === 1 ? "especialista" : "especialistas"}
-                    </span>
-                  </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {nucleo.especialistas.map((esp) => {
-                      const activo = esp.id === seleccionado.id;
-                      return (
-                        <button
-                          key={esp.id}
-                          type="button"
-                          data-especialista={esp.id}
-                          aria-pressed={activo}
-                          onClick={() => elegir(esp.id)}
-                          className="group flex h-full flex-col rounded-2xl p-5 text-left transition-all hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE68A]"
-                          style={activo ? ESTILO_CRISTAL_ACTIVO : ESTILO_CRISTAL}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <span
-                              className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border"
-                              style={{
-                                background: `${esp.color}1f`,
-                                borderColor: `${esp.color}66`,
-                                color: esp.color,
-                                boxShadow: `0 0 22px -6px ${esp.color}80`,
-                              }}
-                            >
-                              <IconoEspecialista icono={esp.icono} className="h-6 w-6" />
-                            </span>
-                            {activo && (
-                              <span className="rounded-full border border-[#FDE68A]/50 bg-[#DAA520]/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#FDE68A]">
-                                Seleccionado
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="mt-4 text-base font-bold text-white">{esp.nombre}</h4>
-                          <p className="text-xs font-semibold text-[#E4D2A4]">{esp.area}</p>
-                          <p className="mt-2 flex-1 text-xs leading-relaxed text-white/65">
-                            {esp.descripcion}
-                          </p>
-                          <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDE68A] transition-transform group-hover:translate-x-0.5">
-                            Hablar con {esp.nombreCorto}
-                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+            <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+              <IndiceEspecialistas
+                items={filtrados}
+                seleccionadoId={seleccionado.id}
+                onElegir={elegir}
+                busqueda={busqueda}
+                onBuscar={setBusqueda}
+                colapsado={indiceColapsado}
+                onToggleColapsado={() => setIndiceColapsado((prev) => !prev)}
+              />
+              <div className="min-w-0 flex-1">
+              {nucleosVisibles.length === 0 ? (
+                <div
+                  className="mt-6 rounded-2xl p-8 text-center text-sm text-white/70"
+                  style={ESTILO_CRISTAL}
+                >
+                  No encontramos especialistas para «{busqueda}». Prueba con otra materia o limpia la
+                  búsqueda.
                 </div>
-              ))
-            )}
+              ) : (
+                nucleosVisibles.map((nucleo) => (
+                  <div key={nucleo.id} className="mt-8" data-nucleo={nucleo.id}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-[#E4D2A4]">
+                        <IconoNucleo id={nucleo.id} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-serif text-lg font-bold text-white sm:text-xl">
+                          {nucleo.titulo}
+                        </h3>
+                        <p className="text-xs text-white/60">{nucleo.descripcion}</p>
+                      </div>
+                      <span className="rounded-full border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white/70">
+                        {nucleo.especialistas.length}{" "}
+                        {nucleo.especialistas.length === 1 ? "especialista" : "especialistas"}
+                      </span>
+                    </div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {nucleo.especialistas.map((esp) => {
+                        const activo = esp.id === seleccionado.id;
+                        return (
+                          <button
+                            key={esp.id}
+                            type="button"
+                            data-especialista={esp.id}
+                            aria-pressed={activo}
+                            onClick={() => elegir(esp.id)}
+                            className="group flex h-full flex-col rounded-2xl p-5 text-left transition-all hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE68A]"
+                            style={activo ? ESTILO_CRISTAL_ACTIVO : ESTILO_CRISTAL}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <span
+                                className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border"
+                                style={{
+                                  background: `${esp.color}1f`,
+                                  borderColor: `${esp.color}66`,
+                                  color: esp.color,
+                                  boxShadow: `0 0 22px -6px ${esp.color}80`,
+                                }}
+                              >
+                                <IconoEspecialista icono={esp.icono} className="h-6 w-6" />
+                              </span>
+                              {activo && (
+                                <span className="rounded-full border border-[#FDE68A]/50 bg-[#DAA520]/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#FDE68A]">
+                                  Seleccionado
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="mt-4 text-base font-bold text-white">{esp.nombre}</h4>
+                            <p className="text-xs font-semibold text-[#E4D2A4]">{esp.area}</p>
+                            <p className="mt-2 flex-1 text-xs leading-relaxed text-white/65">
+                              {esp.descripcion}
+                            </p>
+                            <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDE68A] transition-transform group-hover:translate-x-0.5">
+                              Hablar con {esp.nombreCorto}
+                              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+              </div>
             </div>
-          </div>
           </section>
 
           {/* Espacio de trabajo */}
@@ -690,7 +536,11 @@ export default function FirmaJuridicaPage() {
           </section>
 
           {/* Rutas de trabajo */}
-          <section className="mt-14" aria-labelledby="titulo-rutas">
+          <section
+            id="rutas-trabajo"
+            className="mt-14 scroll-mt-6"
+            aria-labelledby="titulo-rutas"
+          >
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
               Rutas de trabajo
             </p>
@@ -765,7 +615,11 @@ export default function FirmaJuridicaPage() {
           </section>
 
           {/* Cómo funciona */}
-          <section className="mt-14" aria-labelledby="titulo-como-funciona">
+          <section
+            id="como-funciona"
+            className="mt-14 scroll-mt-6"
+            aria-labelledby="titulo-como-funciona"
+          >
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E4D2A4]/85">
               Cómo funciona
             </p>

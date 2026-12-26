@@ -139,7 +139,7 @@ npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-bu
 npm run desktop:start        # abre la ventana de IAbogados
 
 # 2. Generar el instalador para Windows
-npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.7.exe
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.8.exe
 ```
 
 - **Dictado por voz en escritorio:** graba segmentos cortos y los transcribe con Groq Whisper en `/api/v1/ia/dictado` (requiere `GROQ_API_KEY` en `.env.local`). El dictado en la web (Chrome/Edge) sigue usando el reconocimiento de voz del navegador y, si falla, pasa al mismo servicio.
@@ -157,10 +157,10 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.7.exe
 IAbogados también se instala en celulares Android como un **APK nativo** que abre la versión publicada de la plataforma (`https://abogado-eight.vercel.app`) en una WebView, con **splash propio y el logo de IAbogados**, guardado de PDF/Word en Descargas, subida de documentos, portapapeles nativo y pantalla de «sin conexión».
 
 ```bash
-npm run android:build        # genera dist-android/IAbogados-Android-0.2.2.apk (~1 MB)
+npm run android:build        # genera dist-android/IAbogados-Android-0.4.8.apk (~1 MB)
 ```
 
-- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.2.2.apk`.
+- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.4.8.apk`.
 - **Requiere internet** y usa la versión web desplegada en Vercel: los cambios locales aparecen en el celular cuando se despliegan a producción.
 - El APK está firmado con un keystore propio (`android/keystore/`, ignorado por git). Consérvalo para poder publicar actualizaciones sin desinstalar la app.
 - Requisitos para recompilar (JDK 17 y Android SDK 34) y detalles completos en [`android/LEEME.md`](android/LEEME.md).

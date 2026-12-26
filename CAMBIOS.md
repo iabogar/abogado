@@ -1,3 +1,13 @@
+# Cambios de la versión 0.4.8 (diciembre de 2026)
+
+## Índice de Firma Jurídica IA con diseño Glass Sidebar y nuevas apps
+- **Índice de especialidades rediseñado (Glass Sidebar)**: panel de vidrio esmerilado con cabecera de marca y botón circular para colapsar, buscador propio con atajo **⌘K / Ctrl+K**, filas de núcleo con contador y árbol de especialistas con puntos de color y pastilla esmerilada en el activo, atajos a Espacio de trabajo, Rutas de trabajo y Cómo funciona, interruptor de **Modo noche** persistente en el dispositivo y pie de perfil «Asistente IAbogados». El índice se extrae a `src/components/firma/IndiceEspecialistas.tsx`, queda fijo (`sticky`) en escritorio y conserva el estado colapsado en riel vertical.
+- **Buscador unificado**: el campo de búsqueda sale de la sección de especialistas y ahora vive en el índice; los filtros por núcleo y la selección de especialistas se mantienen igual.
+- **Publicación y apps**: cambios en GitHub y desplegados en Vercel; instalador Windows 0.4.8 (`dist-escritorio/IAbogados-Setup-0.4.8.exe`, NSIS x64) y APK Android 0.4.8 (`dist-android/IAbogados-Android-0.4.8.apk`, versionCode 10) con la app web actualizada.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build`, revisión visual del índice en escritorio y móvil (día/noche, colapsado, búsqueda y selección) y firma/alineación de los paquetes.
+
+---
+
 # Cambios de la versión 0.4.7 (diciembre de 2026)
 
 ## Núcleo de especialistas ampliado a 15 y contorno del índice más delgado
