@@ -12,6 +12,13 @@
 - **Modo noche**: oscurece el velo de fondo y la imagen, refuerza el marco en oro y aclara los textos de acento.
 - **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build` y revisión visual en escritorio (día, noche y áreas desplegadas) y móvil.
 
+## Subpáginas de calculadoras como calculadoras reales
+- **Carcasa de calculadora**: las 11 subpáginas (`/dashboard/calculadoras/*`) usan ahora el componente compartido `MarcoCalculadora` y `Calculadora.module.css`: cabecera con área e icono, cuerpo tipo calculadora con barra de estado, **pantalla de resultado** (con indicador lateral púrpura) y zona de controles.
+- **Sin imagen de fondo**: se eliminó la imagen `/abogado5.jpeg` y el velo azul de todas las subpáginas; el fondo es negro casi puro con resplandores radiales púrpura/magenta y trama de puntos, en línea con la paleta de Estadísticas.
+- **Cajas y controles**: campos y selectores oscuros con foco púrpura, bloques de periodos con borde discontinuo, botón principal degradado púrpura → magenta, botones secundarios con relieve, mensajes de error en rosa y resultados con cifras destacadas en degradado claro.
+- **Resultados y flujos**: las pantallas muestran el total/conclusión principal, filas de conceptos, detalle por periodo o derecho y notas legales; se conservan los pasos de liquidación laboral (3), indemnización de vejez (2), prescripción laboral, prescripción penal, cuota alimentaria, indemnización por despido, auxilio de transporte, intereses moratorios, mora art. 65, IVA bimestral y retención de honorarios.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build` y revisión visual en escritorio (formulario y resultado) y móvil.
+
 ## Escritorio sin secretos: cliente de la web publicada
 - **La app de escritorio ya no empaqueta `.env.local`**: Electron carga directamente `https://abogado-eight.vercel.app` en una ventana nativa, igual que el APK de Android. Las claves de Turso, Anthropic, Wompi, Groq, Croma y correo quedan solo en las variables de entorno de Vercel; el instalador y la carpeta instalada ya no contienen secretos y se pueden compartir.
 - **Arranque directo**: se elimina el servidor Next.js local (standalone), su lanzador y el script `preparar-escritorio.mjs`; `npm run desktop:build` solo empaqueta Electron (`electron-builder`), sin recompilar la app web y con un instalador mucho más liviano. Se conservan la pantalla de carga con logo, la sesión persistente, el zoom gradual, el dictado, las descargas y la apertura de enlaces externos (Wompi) en el navegador; si no hay internet se muestra una pantalla para reintentar.
