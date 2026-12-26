@@ -3,41 +3,29 @@
 /**
  * IAbogados de escritorio (Windows).
  *
- * Este proceso principal de Electron:
- *  1. Carga las variables de entorno (.env.local) y las pasa al servidor.
- *  2. Levanta el servidor standalone de Next.js en un puerto local fijo
- *     (para que la sesión guardada en localStorage no se pierda entre
- *     aperturas; el origen http://127.0.0.1:<puerto> debe ser estable).
- *  3. Abre la app en una ventana nativa mientras el servidor arranca.
+ * La app de escritorio es un cliente de la versión web publicada en Vercel:
+ *  1. Configura la sesión (micrófono, descargas y enlaces externos).
+ *  2. Muestra una pantalla de carga con el logo mientras abre la web.
+ *  3. Abre https://abogado-eight.vercel.app en una ventana nativa.
  *
- * Los datos siguen viviendo en Turso y la IA en Anthropic: la app de
- * escritorio necesita internet para funcionar.
+ * Las claves (Turso, Anthropic, Wompi, Groq, etc.) viven solo en el servidor
+ * de Vercel: el instalador no incluye .env.local ni secretos de la plataforma.
  */
 
 const { app, BrowserWindow, Menu, dialog, shell, session } = require("electron");
-const { spawn } = require("node:child_process");
 const fs = require("node:fs");
-const http = require("node:http");
-const net = require("node:net");
 const path = require("node:path");
 
 const APP_NAME = "IAbogados";
-const DEFAULT_PORT = 47821;
-const MAX_PORT_ATTEMPTS = 25;
-const SERVER_TIMEOUT_MS = 60000;
+const APP_URL = (process.env.IABOGADOS_URL || "https://abogado-eight.vercel.app").replace(
+  /\/+$/,
+  ""
+);
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2;
 const ZOOM_PASO = 0.1;
 
 app.setName(APP_NAME);
-
-const ES_PACKAGED = app.isPackaged;
-
-// En desarrollo (`npm run desktop:start`) se usa la copia preparada en
-// desktop-build/app. Empaquetada, los recursos viven en resources/app.
-const APP_ROOT = ES_PACKAGED
-  ? path.join(process.resourcesPath, "app")
-  : path.join(__dirname, "..", "desktop-build", "app");
 
 const ICON_PATH = path.join(__dirname, "icon.png");
 const SMOKE = process.env.IABOGADOS_SMOKE === "1";
@@ -47,12 +35,9 @@ const SCREENSHOT_PATH = process.env.IABOGADOS_SCREENSHOT || "";
 let ventanaPrincipal = null;
 /** @type {BrowserWindow | null} */
 let ventanaCarga = null;
-/** @type {import("node:child_process").ChildProcess | null} */
-let servidor = null;
-let servidorDetenido = false;
-let urlApp = "";
 let saliendo = false;
 let zoomActual = 1;
+let smokeEjecutado = false;
 
 let flujoLog = null;
 const ultimasLineas = [];
@@ -73,199 +58,10 @@ function abrirLog() {
   try {
     const dir = path.join(app.getPath("userData"), "logs");
     fs.mkdirSync(dir, { recursive: true });
-    flujoLog = fs.createWriteStream(path.join(dir, "servidor.log"), { flags: "w" });
+    flujoLog = fs.createWriteStream(path.join(dir, "escritorio.log"), { flags: "w" });
   } catch {
     flujoLog = null;
   }
-}
-
-function parsearEnv(texto) {
-  const env = {};
-  const limpio = texto.replace(/^\uFEFF/, "");
-  for (const cruda of limpio.split(/\r?\n/)) {
-    const linea = cruda.trim();
-    if (!linea || linea.startsWith("#")) continue;
-    const m = linea.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!m) continue;
-    let valor = m[2].trim();
-    if (
-      (valor.startsWith('"') && valor.endsWith('"') && valor.length >= 2) ||
-      (valor.startsWith("'") && valor.endsWith("'") && valor.length >= 2)
-    ) {
-      valor = valor.slice(1, -1);
-    } else {
-      const comentario = valor.indexOf(" #");
-      if (comentario >= 0) valor = valor.slice(0, comentario).trim();
-    }
-    env[m[1]] = valor.replace(/\\n/g, "\n");
-  }
-  return env;
-}
-
-/**
- * Busca el archivo de configuración. En la app instalada el usuario puede
- * sobrescribir el archivo incluido creando %APPDATA%\IAbogados\.env.local.
- */
-function resolverConfiguracion() {
-  const candidatos = [];
-  const dirUsuario = path.join(app.getPath("userData"), ".env.local");
-  if (ES_PACKAGED) {
-    candidatos.push({ archivo: dirUsuario, origen: "usuario" });
-    candidatos.push({
-      archivo: path.join(process.resourcesPath, "env", ".env.local"),
-      origen: "incluido",
-    });
-  } else {
-    candidatos.push({ archivo: path.join(__dirname, "..", ".env.local"), origen: "proyecto" });
-  }
-
-  for (const c of candidatos) {
-    if (fs.existsSync(c.archivo)) {
-      try {
-        const env = parsearEnv(fs.readFileSync(c.archivo, "utf8"));
-        if (env.TURSO_DATABASE_URL && env.TURSO_AUTH_TOKEN && env.JWT_SECRET) {
-          return { archivo: c.archivo, origen: c.origen, env };
-        }
-        registrar(`Configuración ignorada (faltan claves esenciales): ${c.archivo}`);
-      } catch (err) {
-        registrar(`No se pudo leer ${c.archivo}: ${err.message}`);
-      }
-    }
-  }
-  return null;
-}
-
-function puertoLibre(puerto) {
-  return new Promise((resolve) => {
-    const srv = net.createServer();
-    srv.once("error", () => resolve(false));
-    srv.once("listening", () => srv.close(() => resolve(true)));
-    srv.listen(puerto, "127.0.0.1");
-  });
-}
-
-function puertoEfimero() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.once("error", reject);
-    srv.listen(0, "127.0.0.1", () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
-}
-
-async function elegirPuerto() {
-  const preferido = Number.parseInt(process.env.IABOGADOS_PORT || "", 10) || DEFAULT_PORT;
-  for (let p = preferido; p < preferido + MAX_PORT_ATTEMPTS && p <= 65535; p++) {
-    if (await puertoLibre(p)) return p;
-  }
-  // Todos los puertos de la ventana están ocupados: el sistema asigna uno libre.
-  // (No se puede usar 0: el servidor standalone lo interpreta como 3000).
-  return puertoEfimero();
-}
-
-function iniciarServidor(puerto, env) {
-  const entrada = path.join(APP_ROOT, "server.js");
-  const lanzador = path.join(APP_ROOT, "__launcher.cjs");
-  if (!fs.existsSync(entrada)) {
-    throw new Error(
-      `No se encontró el servidor de la app en:\n${entrada}\n\n` +
-        (ES_PACKAGED
-          ? "Reinstala IAbogados."
-          : "Ejecuta primero: npm run desktop:prepare")
-    );
-  }
-
-  const entorno = {
-    ...process.env,
-    ...env,
-    ELECTRON_RUN_AS_NODE: "1",
-    NODE_ENV: "production",
-    PORT: String(puerto),
-    HOSTNAME: "127.0.0.1",
-    NEXT_TELEMETRY_DISABLED: "1",
-    IABOGADOS_DESKTOP: "1",
-    IABOGADOS_SERVER_ENTRY: entrada,
-  };
-  // La URL pública configurada (p. ej. para Wompi) no debe apuntar al
-  // servidor local salvo que el usuario lo haya puesto a propósito.
-  delete entorno.ELECTRON_NO_ATTACH_CONSOLE;
-
-  registrar(`Iniciando servidor en 127.0.0.1:${puerto} (raíz: ${APP_ROOT})`);
-  const hijo = spawn(process.execPath, [fs.existsSync(lanzador) ? lanzador : entrada], {
-    cwd: APP_ROOT,
-    env: entorno,
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  });
-
-  hijo.stdout.on("data", (d) => registrar(`[next] ${d.toString().trimEnd()}`));
-  hijo.stderr.on("data", (d) => registrar(`[next:err] ${d.toString().trimEnd()}`));
-  hijo.on("error", (err) => registrar(`Error del proceso del servidor: ${err.message}`));
-  hijo.on("exit", (codigo, senal) => {
-    registrar(`Servidor terminó (código=${codigo}, señal=${senal})`);
-    servidor = null;
-    if (!saliendo && !SMOKE) {
-      dialog.showErrorBox(
-        "IAbogados",
-        "El servidor local de la aplicación se detuvo inesperadamente.\n\n" +
-          "Revisa el registro en:\n" +
-          path.join(app.getPath("userData"), "logs", "servidor.log")
-      );
-      app.quit();
-    }
-  });
-
-  return hijo;
-}
-
-function detenerServidor() {
-  if (!servidor || servidorDetenido) return;
-  servidorDetenido = true;
-  const pid = servidor.pid;
-  try {
-    servidor.kill();
-  } catch {
-    /* ignorar */
-  }
-  if (process.platform === "win32" && pid) {
-    try {
-      spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
-        stdio: "ignore",
-        windowsHide: true,
-      });
-    } catch {
-      /* ignorar */
-    }
-  }
-}
-
-function esperarServidor(url, timeoutMs) {
-  const limite = Date.now() + timeoutMs;
-  return new Promise((resolve, reject) => {
-    const intentar = () => {
-      if (saliendo) return reject(new Error("Aplicación cerrada"));
-      if (!servidor) return reject(new Error("El servidor local se detuvo antes de iniciar"));
-      const req = http.get(url, { timeout: 3000 }, (res) => {
-        res.resume();
-        resolve(res.statusCode || 200);
-      });
-      req.on("error", () => reintentar());
-      req.on("timeout", () => {
-        req.destroy();
-        reintentar();
-      });
-    };
-    const reintentar = () => {
-      if (Date.now() > limite) {
-        reject(new Error("El servidor local tardó demasiado en responder"));
-        return;
-      }
-      setTimeout(intentar, 400);
-    };
-    intentar();
-  });
 }
 
 // Logo del splash (esquinas redondeadas), incrustado en el HTML como data URL
@@ -325,6 +121,40 @@ function crearVentanaCarga() {
     if (!win.isDestroyed()) win.show();
   });
   return win;
+}
+
+function escaparHtml(texto) {
+  return String(texto)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Pantalla de reintento cuando no hay conexión o la web no responde.
+function htmlSinConexion(detalle) {
+  const html = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>IAbogados — sin conexión</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#1b3a63 0%,#0b1f3a 55%,#06121f 100%);color:#fff;font-family:"Segoe UI",system-ui,sans-serif}
+  .caja{display:flex;flex-direction:column;align-items:center;max-width:520px;padding:32px;text-align:center}
+  .logo{display:block;width:140px;height:140px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+  h1{margin:22px 0 0;font-size:21px;font-weight:700;color:#f7e08a}
+  p{margin:12px 0 0;color:#c7d6ea;font-size:14px;line-height:1.55}
+  .reintentar{display:inline-block;margin-top:24px;padding:11px 26px;border-radius:12px;background:linear-gradient(180deg,#f2ddb0,#daa520);color:#0b1f3a;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .reintentar:hover{filter:brightness(1.06)}
+  .detalle{margin-top:16px;color:#7f96b5;font-size:11px;word-break:break-word}
+</style></head>
+<body><div class="caja">
+  <img class="logo" src="${LOGO_SPLASH}" alt="IAbogados" draggable="false">
+  <h1>Sin conexión con IAbogados</h1>
+  <p>No pudimos cargar la plataforma. Revisa tu conexión a internet y vuelve a intentarlo.</p>
+  <a class="reintentar" href="${escaparHtml(APP_URL)}">Reintentar</a>
+  <div class="detalle">${escaparHtml(detalle)}</div>
+</div></body></html>`;
+  return "data:text/html;charset=utf-8," + encodeURIComponent(html);
 }
 
 function rutaPreferencias() {
@@ -407,7 +237,12 @@ function construirMenu() {
       label: "Archivo",
       submenu: [
         {
-          label: "Abrir carpeta de configuración",
+          label: "Abrir IAbogados en el navegador",
+          click: () => shell.openExternal(APP_URL),
+        },
+        { type: "separator" },
+        {
+          label: "Abrir carpeta de datos",
           click: () => shell.openPath(app.getPath("userData")),
         },
         { type: "separator" },
@@ -472,8 +307,8 @@ function construirMenu() {
               message: `IAbogados ${app.getVersion()}`,
               detail:
                 "Plataforma jurídica todo en uno para abogados en Colombia.\n\n" +
-                "La app de escritorio se conecta a internet para usar la base de datos, " +
-                "la IA y el monitoreo judicial.",
+                "La app de escritorio abre la versión publicada de la plataforma en una " +
+                "ventana nativa y necesita internet para funcionar.",
               buttons: ["Aceptar"],
             });
           },
@@ -484,18 +319,18 @@ function construirMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(plantilla));
 }
 
-function configurarSesion(origen) {
+function configurarSesion() {
   try {
-    const permiso = session.defaultSession;
+    const sesion = session.defaultSession;
     const permisosPermitidos = new Set(["media", "clipboard-sanitized-write"]);
-    permiso.setPermissionRequestHandler((_wc, permission, callback) => {
+    sesion.setPermissionRequestHandler((_wc, permission, callback) => {
       // Solo se permite el micrófono (dictado) dentro de la app.
       callback(permisosPermitidos.has(permission));
     });
-    permiso.setPermissionCheckHandler((_wc, permission) =>
+    sesion.setPermissionCheckHandler((_wc, permission) =>
       permisosPermitidos.has(permission)
     );
-    permiso.on("will-download", (_event, item) => {
+    sesion.on("will-download", (_event, item) => {
       try {
         const nombre = item.getFilename();
         item.setSaveDialogOptions({
@@ -509,7 +344,16 @@ function configurarSesion(origen) {
   } catch (err) {
     registrar(`No se pudo configurar la sesión: ${err.message}`);
   }
-  void origen;
+}
+
+function mostrarPrincipal() {
+  if (ventanaCarga && !ventanaCarga.isDestroyed()) ventanaCarga.close();
+  ventanaCarga = null;
+  const win = ventanaPrincipal;
+  if (win && !win.isDestroyed()) {
+    if (!win.isVisible()) win.show();
+    win.focus();
+  }
 }
 
 function crearVentanaPrincipal() {
@@ -531,7 +375,12 @@ function crearVentanaPrincipal() {
     },
   });
 
-  const origen = new URL(urlApp).origin;
+  const origen = new URL(APP_URL).origin;
+  let falloCarga = false;
+
+  win.webContents.on("did-start-navigation", (_evento, url, _enSitio, esPrincipal) => {
+    if (esPrincipal && !url.startsWith("data:")) falloCarga = false;
+  });
 
   // Zoom gradual y persistente: Ctrl + rueda del ratón, Ctrl + '+' / '-' / '0'
   // y el menú Ver. El factor se guarda en preferencias.json (userData).
@@ -571,21 +420,20 @@ function crearVentanaPrincipal() {
     }
   });
 
-  win.once("ready-to-show", () => {
-    if (ventanaCarga && !ventanaCarga.isDestroyed()) ventanaCarga.close();
-    ventanaCarga = null;
-    win.show();
-    win.focus();
-  });
+  win.once("ready-to-show", mostrarPrincipal);
 
   win.on("closed", () => {
     ventanaPrincipal = null;
   });
 
   win.webContents.on("did-finish-load", () => {
+    const url = win.webContents.getURL();
     aplicarZoom(zoomActual, { guardar: false });
-    registrar(`Ventana lista: ${win.webContents.getURL()} (zoom ${Math.round(zoomActual * 100)}%)`);
-    if (SMOKE) {
+    if (!url.startsWith("data:") && !falloCarga) {
+      registrar(`Ventana lista: ${url} (zoom ${Math.round(zoomActual * 100)}%)`);
+    }
+    if (SMOKE && !smokeEjecutado) {
+      smokeEjecutado = true;
       const espera = SCREENSHOT_PATH ? 3500 : 1500;
       setTimeout(async () => {
         try {
@@ -612,11 +460,17 @@ function crearVentanaPrincipal() {
     }
   });
 
-  win.webContents.on("did-fail-load", (_e, code, desc, url) => {
-    registrar(`Fallo de carga (${code} ${desc}) en ${url}`);
+  win.webContents.on("did-fail-load", (_evento, codigo, descripcion, url, esPrincipal) => {
+    if (!esPrincipal || codigo === -3 || saliendo) return;
+    if (url.startsWith("data:")) return;
+    falloCarga = true;
+    registrar(`Fallo de carga (${codigo} ${descripcion}) en ${url}`);
+    if (win.isDestroyed()) return;
+    mostrarPrincipal();
+    win.loadURL(htmlSinConexion(`${codigo} ${descripcion}`));
   });
 
-  win.loadURL(urlApp);
+  win.loadURL(APP_URL);
   return win;
 }
 
@@ -638,30 +492,11 @@ async function iniciar() {
     }
   });
 
-  const config = resolverConfiguracion();
-  if (!config) {
-    dialog.showErrorBox(
-      "IAbogados — falta configuración",
-      "No se encontró un archivo .env.local con las claves de la app " +
-        "(TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, JWT_SECRET, ANTHROPIC_API_KEY, etc.).\n\n" +
-        (ES_PACKAGED
-          ? `Coloca el archivo en:\n${path.join(app.getPath("userData"), ".env.local")}\n\ny vuelve a abrir IAbogados.`
-          : "Ejecuta la app desde la carpeta del proyecto o crea el archivo .env.local.")
-    );
-    app.quit();
-    return;
-  }
-  registrar(`Configuración cargada (${config.origen}): ${config.archivo}`);
-
+  configurarSesion();
   ventanaCarga = crearVentanaCarga();
 
   try {
-    const puerto = await elegirPuerto();
-    urlApp = `http://127.0.0.1:${puerto}`;
-    servidor = iniciarServidor(puerto, config.env);
-    configurarSesion(urlApp);
-    await esperarServidor(`${urlApp}/login`, SERVER_TIMEOUT_MS);
-    registrar(`Servidor listo en ${urlApp}`);
+    registrar(`Abriendo ${APP_URL}`);
     ventanaPrincipal = crearVentanaPrincipal();
   } catch (err) {
     registrar(`No se pudo iniciar: ${err.stack || err.message}`);
@@ -669,8 +504,11 @@ async function iniciar() {
     if (!SMOKE) {
       dialog.showErrorBox(
         "IAbogados — error al iniciar",
-        `${err.message}\n\nÚltimas líneas del registro:\n${ultimasLineas.slice(-8).join("\n")}\n\n` +
-          `Registro completo:\n${path.join(app.getPath("userData"), "logs", "servidor.log")}`
+        `${err.message}\n\nRegistro completo:\n${path.join(
+          app.getPath("userData"),
+          "logs",
+          "escritorio.log"
+        )}`
       );
     } else {
       console.error("SMOKE_ERROR " + err.message);
@@ -684,7 +522,6 @@ app.whenReady().then(iniciar);
 
 app.on("before-quit", () => {
   saliendo = true;
-  detenerServidor();
 });
 
 app.on("window-all-closed", () => {

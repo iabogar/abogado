@@ -1,6 +1,6 @@
 {
   "name": "iabogados",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "private": true,
   "description": "IAbogados: plataforma jurídica todo en uno para abogados en Colombia",
   "author": "IAbogados",
@@ -11,10 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "desktop:prepare": "node scripts/preparar-escritorio.mjs",
-    "desktop:start": "node scripts/preparar-escritorio.mjs --sin-build && electron .",
-    "desktop:build": "node scripts/preparar-escritorio.mjs && electron-builder --win",
-    "desktop:build:rapido": "node scripts/preparar-escritorio.mjs --sin-build && electron-builder --win",
+    "desktop:start": "electron .",
+    "desktop:build": "electron-builder --win",
     "android:build": "node scripts/compilar-android.mjs",
     "db:init": "tsx scripts/db-init.ts",
     "cargar:normas": "tsx scripts/cargar-normas.ts",
@@ -83,20 +81,6 @@
       "electron/splash-logo.png",
       "package.json",
       "!node_modules/**/*"
-    ],
-    "extraResources": [
-      {
-        "from": "desktop-build/app",
-        "to": "app"
-      },
-      {
-        "from": "desktop-build/node_modules",
-        "to": "app/node_modules"
-      },
-      {
-        "from": "desktop-build/env",
-        "to": "env"
-      }
     ],
     "asar": true,
     "npmRebuild": false,

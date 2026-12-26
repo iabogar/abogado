@@ -15,7 +15,7 @@ IAbogados combina una **base propia de normas y jurisprudencia tomada de fuentes
 | IA | Anthropic Claude (Sonnet para análisis, Haiku para marketing) con herramientas y caché de prompts |
 | Pagos | Wompi (Web Checkout con firma de integridad + webhook firmado) |
 | Despliegue | Vercel |
-| App de escritorio | Electron 45 (Windows x64) + servidor standalone de Next.js |
+| App de escritorio | Electron 45 (Windows x64) como cliente de la web publicada en Vercel |
 | App Android | WebView nativa en Java + APK firmado (Android 7.0 o superior) |
 
 ---
@@ -129,26 +129,31 @@ El **Dashboard → Prompts** (`/dashboard/prompts`) agrupa los prompts en 15 ár
 
 ---
 
-## 💻 App de escritorio para Windows (todo en uno)
+## 💻 App de escritorio para Windows (cliente de la web)
 
-IAbogados también se instala como **aplicación de escritorio** con todas sus secciones (dashboard, expedientes, IA, calculadoras, plantillas, monitoreo, etc.). La app abre su propia ventana, sin navegador, y levanta el servidor de Next.js en `http://127.0.0.1:47821` (puerto local fijo para que la sesión iniciada se conserve entre aperturas). **Necesita internet**: la base de datos sigue en Turso, la IA en Anthropic y el monitoreo en la Rama Judicial.
+IAbogados también se instala como **aplicación de escritorio** con todas sus secciones (dashboard, expedientes, IA, calculadoras, plantillas, monitoreo, etc.). La app abre su propia ventana nativa de Electron, sin navegador, y carga la versión publicada de la plataforma (`https://abogado-eight.vercel.app`), igual que la app de Android.
+
+**No incluye claves ni `.env.local`**: la base de datos (Turso), la IA (Anthropic), los pagos (Wompi), el dictado (Groq) y el monitoreo siguen en el servidor de Vercel. El instalador se puede compartir sin riesgo de filtrar secretos. **Necesita internet** para funcionar.
 
 ```bash
-# 1. Abrir la app en modo escritorio (compila si hace falta)
-npm run desktop:prepare      # compila Next.js (standalone) y prepara desktop-build/
-npm run desktop:start        # abre la ventana de IAbogados
+# 1. Abrir la ventana de escritorio (sin compilar nada)
+npm run desktop:start
 
 # 2. Generar el instalador para Windows
-npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.8.exe
+npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.9.exe
 ```
 
-- **Dictado por voz en escritorio:** graba segmentos cortos y los transcribe con Groq Whisper en `/api/v1/ia/dictado` (requiere `GROQ_API_KEY` en `.env.local`). El dictado en la web (Chrome/Edge) sigue usando el reconocimiento de voz del navegador y, si falla, pasa al mismo servicio.
+- **Sesión y preferencias:** se guardan en `%APPDATA%\IAbogados` (origen fijo de Vercel y `preferencias.json`), por lo que la sesión se conserva entre aperturas.
 - **Zoom gradual:** `Ctrl` + rueda del ratón, `Ctrl + =`/`+`, `Ctrl + -` y `Ctrl + 0`, o el menú **Ver**; el nivel se guarda en `%APPDATA%\IAbogados\preferencias.json`.
-- El instalador **incluye tu `.env.local`** (carpeta `resources/env`). No compartas el `.exe` con nadie: quien lo tenga usa tus claves y tu base de datos.
-- En el PC instalado puedes cambiar la configuración creando `%APPDATA%\IAbogados\.env.local` (tiene prioridad sobre el archivo incluido).
-- Registros del servidor local: `%APPDATA%\IAbogados\logs\servidor.log` (también se abren desde el menú **Ayuda**).
+- **Enlaces externos y pagos:** los enlaces fuera de la plataforma (por ejemplo, el checkout de Wompi) se abren en el navegador del sistema.
+- **Sin conexión:** si la web no responde, la ventana muestra una pantalla para reintentar.
+- **Registros:** `%APPDATA%\IAbogados\logs\escritorio.log` (también se abren desde el menú **Ayuda**).
+- **Menú Archivo:** incluye «Abrir IAbogados en el navegador» y «Abrir carpeta de datos».
 - El instalador no está firmado con certificado de código: Windows SmartScreen puede pedir confirmación («Más información» → «Ejecutar de todas formas»).
+- Para apuntar la ventana a otra URL (pruebas), define la variable de entorno `IABOGADOS_URL`.
 - Detalles técnicos y solución de problemas en [`electron/LEEME.md`](electron/LEEME.md).
+
+> **Importante:** los instaladores **0.4.8 y anteriores** sí empaquetaban tu `.env.local`. No los compartas y, si ya lo hiciste, rota las claves (`TURSO_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `JWT_SECRET`, Wompi, Groq, etc.).
 
 ---
 
@@ -157,10 +162,10 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.8.exe
 IAbogados también se instala en celulares Android como un **APK nativo** que abre la versión publicada de la plataforma (`https://abogado-eight.vercel.app`) en una WebView, con **splash propio y el logo de IAbogados**, guardado de PDF/Word en Descargas, subida de documentos, portapapeles nativo y pantalla de «sin conexión».
 
 ```bash
-npm run android:build        # genera dist-android/IAbogados-Android-0.4.8.apk (~1 MB)
+npm run android:build        # genera dist-android/IAbogados-Android-0.4.9.apk (~1 MB)
 ```
 
-- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.4.8.apk`.
+- **Instalar:** copia el APK al celular, ábrelo y acepta «Instalar apps desconocidas». También sirve `adb install -r dist-android/IAbogados-Android-0.4.9.apk`.
 - **Requiere internet** y usa la versión web desplegada en Vercel: los cambios locales aparecen en el celular cuando se despliegan a producción.
 - El APK está firmado con un keystore propio (`android/keystore/`, ignorado por git). Consérvalo para poder publicar actualizaciones sin desinstalar la app.
 - Requisitos para recompilar (JDK 17 y Android SDK 34) y detalles completos en [`android/LEEME.md`](android/LEEME.md).
@@ -176,12 +181,11 @@ db/
 data/
   sentencias-cc.txt        Lista de sentencias de la Corte Constitucional para cargar
 scripts/                   Carga de normas y sentencias, inicialización de la base, códigos beta, reportes
-  preparar-escritorio.mjs  Compila y prepara el servidor standalone para la app de escritorio
   compilar-android.mjs     Compila y firma el APK de Android sin Gradle (aapt2, javac, d8, apksigner)
 electron/
-  main.cjs                 Proceso principal de Electron: ventana, servidor local, menú, descargas
-  server-launcher.cjs      Arranca el servidor standalone y lo cierra si Electron muere
+  main.cjs                 Proceso principal de Electron: ventana hacia la web publicada, menú, zoom y descargas
   icon.ico / icon.png      Icono de la app de escritorio
+  splash-logo.png          Logo de la pantalla de carga
 android/
   app/src/main/            Proyecto Android: MainActivity.java, WebView, splash con logo, recursos e íconos
   LEEME.md                 Instalación, firma, herramientas y limitaciones de la app Android

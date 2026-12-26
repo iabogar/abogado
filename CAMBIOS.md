@@ -1,3 +1,15 @@
+# Cambios de la versión 0.4.9 (diciembre de 2026)
+
+## Escritorio sin secretos: cliente de la web publicada
+- **La app de escritorio ya no empaqueta `.env.local`**: Electron carga directamente `https://abogado-eight.vercel.app` en una ventana nativa, igual que el APK de Android. Las claves de Turso, Anthropic, Wompi, Groq, Croma y correo quedan solo en las variables de entorno de Vercel; el instalador y la carpeta instalada ya no contienen secretos y se pueden compartir.
+- **Arranque directo**: se elimina el servidor Next.js local (standalone), su lanzador y el script `preparar-escritorio.mjs`; `npm run desktop:build` solo empaqueta Electron (`electron-builder`), sin recompilar la app web y con un instalador mucho más liviano. Se conservan la pantalla de carga con logo, la sesión persistente, el zoom gradual, el dictado, las descargas y la apertura de enlaces externos (Wompi) en el navegador; si no hay internet se muestra una pantalla para reintentar.
+- **Menú y registros**: nueva opción **Archivo → Abrir IAbogados en el navegador** y **Abrir carpeta de datos**; el registro pasa a `%APPDATA%\IAbogados\logs\escritorio.log`.
+- **Instalador Windows 0.4.9** (`dist-escritorio/IAbogados-Setup-0.4.9.exe`) y **APK Android 0.4.9** (`dist-android/IAbogados-Android-0.4.9.apk`, versionCode 11).
+- **Seguridad**: los instaladores 0.4.8 y anteriores sí incluían `.env.local`; no deben compartirse y, si ya se distribuyeron, hay que rotar las claves expuestas.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, prueba de humo del ejecutable empaquetado contra la web publicada, revisión de que `resources` no contiene `env` ni `.env.local`, firma/alineación del APK y generación del instalador.
+
+---
+
 # Cambios de la versión 0.4.8 (diciembre de 2026)
 
 ## Índice de Firma Jurídica IA con diseño Glass Sidebar y nuevas apps
