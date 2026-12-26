@@ -1,5 +1,10 @@
 # Cambios de la versión 0.4.9 (diciembre de 2026)
 
+## Estadísticas con estilo neón (formato Regent) y tarjetas de acciones
+- **Nuevo diseño de Estadísticas** (aplica a `/dashboard/estadisticas` y `/dashboard/expediente/estadisticas`, ahora sobre un componente compartido): fondo oscuro con resplandores púrpura/rosa, tarjetas suaves tipo neumórfico, héroe con el total de expedientes y líquido degradado según la tasa de cierre, pastilla para ir a los expedientes, indicadores con barras neón de actividad mensual, anillo de tasa de cierre, medidor vertical de avance de fases, ingresos estimados y cartera activa; las cuatro gráficas (estado, tipo de documento, tiempo por fase y por mes) usan la paleta neón y tooltips oscuros.
+- **Tarjetas de acciones rápidas**: 14 accesos al flujo jurídico (Atención inicial, Investigación, Análisis, Redacción, Revisión, Presentación, Seguimiento y cierre, Consulta con IAbogados, Firma Jurídica, Calculadoras, Plantillas, Prompts, Marketing y Glosario) más **Exportar CSV** de las métricas y **Imprimir reporte**; el botón de exportar también está en la cabecera.
+- **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build` y revisión visual en escritorio y móvil.
+
 ## Escritorio sin secretos: cliente de la web publicada
 - **La app de escritorio ya no empaqueta `.env.local`**: Electron carga directamente `https://abogado-eight.vercel.app` en una ventana nativa, igual que el APK de Android. Las claves de Turso, Anthropic, Wompi, Groq, Croma y correo quedan solo en las variables de entorno de Vercel; el instalador y la carpeta instalada ya no contienen secretos y se pueden compartir.
 - **Arranque directo**: se elimina el servidor Next.js local (standalone), su lanzador y el script `preparar-escritorio.mjs`; `npm run desktop:build` solo empaqueta Electron (`electron-builder`), sin recompilar la app web y con un instalador mucho más liviano. Se conservan la pantalla de carga con logo, la sesión persistente, el zoom gradual, el dictado, las descargas y la apertura de enlaces externos (Wompi) en el navegador; si no hay internet se muestra una pantalla para reintentar.
