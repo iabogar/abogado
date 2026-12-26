@@ -1,0 +1,997 @@
+/* Índice de Calculadoras Jurídicas con la estructura del índice de Firma
+   Jurídica (vidrio, buscador ⌘K, grupos desplegables, atajos, modo noche y
+   perfil). Paleta azul petróleo de la página y acentos en oro laminado 3D;
+   sin colores neón. */
+
+.marco {
+  --color-fondo: #07182b;
+  --color-superficie: #0a1f3d;
+  --color-superficie-hover: #0e2850;
+  --color-degradado-medio: #102b4e;
+  --fondo: var(--color-fondo);
+  --superficie: var(--color-superficie);
+  --superficie-hover: var(--color-superficie-hover);
+  --medio: var(--color-degradado-medio);
+  --oro-claro: #ffe985;
+  --oro: #f3d46a;
+  --oro-medio: #dda632;
+  --oro-oscuro: #b97f16;
+  --oro-borde: #7a5210;
+  --oro-sombra: #6b4509;
+  --oro-profundo: #5c3d08;
+  --texto: #ffffff;
+  --texto-suave: rgba(255, 255, 255, 0.62);
+  --linea-oro: rgba(228, 210, 164, 0.24);
+  --crema: #f5e6c8;
+
+  position: relative;
+  width: 100%;
+  padding: 1px;
+  border-radius: 30px;
+  background: linear-gradient(
+    150deg,
+    rgba(243, 212, 106, 0.85) 0%,
+    rgba(255, 255, 255, 0.28) 22%,
+    rgba(185, 127, 22, 0.5) 48%,
+    rgba(228, 210, 164, 0.42) 72%,
+    rgba(122, 82, 16, 0.7) 100%
+  );
+  box-shadow:
+    0 28px 60px -24px rgba(2, 8, 23, 0.78),
+    0 10px 24px -14px rgba(2, 8, 23, 0.55),
+    inset 0 1px 0 rgba(255, 245, 200, 0.45);
+  transition:
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.marcoColapsado {
+  border-radius: 30px;
+}
+
+/* Modo noche: el marco pasa a oro laminado 3D más marcado. */
+.marcoNoche {
+  background: linear-gradient(
+    145deg,
+    #f7dd7a 0%,
+    #c99424 16%,
+    #7a5210 34%,
+    #f3d46a 52%,
+    #b97f16 72%,
+    #5c3d08 100%
+  );
+  box-shadow:
+    0 28px 64px -22px rgba(0, 0, 0, 0.82),
+    0 10px 26px -14px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 245, 200, 0.65);
+}
+
+.vidrio {
+  position: relative;
+  overflow: hidden;
+  border-radius: 29px;
+  background:
+    radial-gradient(
+      120% 62% at 14% -4%,
+      rgba(228, 210, 164, 0.18) 0%,
+      rgba(228, 210, 164, 0.04) 34%,
+      rgba(228, 210, 164, 0) 60%
+    ),
+    radial-gradient(
+      100% 68% at 100% 104%,
+      rgba(16, 43, 78, 0.55) 0%,
+      rgba(16, 43, 78, 0) 58%
+    ),
+    linear-gradient(
+      158deg,
+      rgba(16, 43, 78, 0.86) 0%,
+      rgba(10, 31, 61, 0.9) 46%,
+      rgba(7, 24, 43, 0.94) 100%
+    );
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 215, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition:
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+/* Reflejo diagonal tenue sobre el vidrio, por debajo del contenido. */
+.vidrio::before {
+  content: "";
+  position: absolute;
+  inset: -30% -18%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    114deg,
+    rgba(255, 255, 255, 0) 24%,
+    rgba(255, 255, 255, 0.08) 34%,
+    rgba(255, 255, 255, 0.02) 40%,
+    rgba(255, 255, 255, 0) 47%,
+    rgba(255, 255, 255, 0.05) 76%,
+    rgba(255, 255, 255, 0) 84%
+  );
+}
+
+.vidrioNoche {
+  background:
+    radial-gradient(
+      120% 62% at 14% -4%,
+      rgba(228, 210, 164, 0.14) 0%,
+      rgba(228, 210, 164, 0.035) 34%,
+      rgba(228, 210, 164, 0) 60%
+    ),
+    radial-gradient(
+      100% 70% at 100% 104%,
+      rgba(16, 43, 78, 0.7) 0%,
+      rgba(16, 43, 78, 0) 58%
+    ),
+    linear-gradient(
+      158deg,
+      rgba(10, 31, 61, 0.96) 0%,
+      rgba(7, 24, 43, 0.98) 48%,
+      rgba(3, 12, 25, 0.99) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(243, 212, 106, 0.32),
+    inset 0 -1px 0 rgba(122, 82, 16, 0.18),
+    inset 0 0 60px rgba(5, 18, 38, 0.55);
+}
+
+.vidrioColapsado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border-radius: 29px;
+}
+
+.contenido {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 12px;
+}
+
+.contenidoColapsado {
+  align-items: center;
+  padding: 0;
+}
+
+/* ===== Cabecera de marca ===== */
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.logoMarca {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffffff 0%, #f5e6c8 100%);
+  border: 1px solid var(--oro-medio);
+  box-shadow:
+    0 4px 10px rgba(2, 8, 23, 0.4),
+    0 0 0 2px rgba(122, 82, 16, 0.3),
+    inset 0 1px 0 #ffffff;
+  transition:
+    box-shadow 0.35s ease,
+    transform 0.25s ease;
+}
+
+.vidrioNoche .logoMarca {
+  border-color: var(--oro);
+  box-shadow:
+    0 5px 12px rgba(2, 8, 23, 0.5),
+    0 0 0 2px rgba(243, 212, 106, 0.25),
+    inset 0 1px 0 #ffffff;
+}
+
+.marcaTexto {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.marcaTitulo {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 8px rgba(2, 8, 23, 0.4);
+  transition: color 0.35s ease;
+}
+
+.vidrioNoche .marcaTitulo {
+  color: #fdf0c9;
+}
+
+.marcaSub {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Botones circulares en oro laminado 3D */
+.botonColapsar,
+.expandirCirculo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--oro-borde);
+  background: linear-gradient(
+    180deg,
+    #ffe985 0%,
+    #f3d46a 28%,
+    #dda632 56%,
+    #b97f16 100%
+  );
+  color: #2b1b03;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(92, 61, 8, 0.5),
+    0 3px 0 var(--oro-sombra),
+    0 5px 10px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+}
+
+.botonColapsar {
+  width: 28px;
+  height: 28px;
+}
+
+.botonColapsar:hover,
+.botonExpandir:hover .expandirCirculo {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(92, 61, 8, 0.45),
+    0 4px 0 var(--oro-sombra),
+    0 7px 14px rgba(0, 0, 0, 0.4);
+}
+
+.botonColapsar:active,
+.botonExpandir:active .expandirCirculo {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(92, 61, 8, 0.7),
+    0 1px 0 var(--oro-sombra);
+}
+
+/* ===== Buscador ===== */
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 14px;
+  padding: 0 10px;
+  border-radius: 15px;
+  border: 1px solid var(--linea-oro);
+  background: linear-gradient(
+    180deg,
+    rgba(14, 40, 80, 0.85) 0%,
+    rgba(10, 31, 61, 0.9) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 10px -4px rgba(2, 8, 23, 0.5);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.buscador:focus-within {
+  border-color: rgba(243, 212, 106, 0.78);
+  background: linear-gradient(
+    180deg,
+    rgba(16, 43, 78, 0.95) 0%,
+    rgba(10, 31, 61, 0.95) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 215, 0.2),
+    0 0 0 3px rgba(218, 165, 32, 0.18);
+}
+
+.buscadorIcono {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.buscadorCampo {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.buscadorCampo::placeholder {
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.buscadorCampo::-webkit-search-cancel-button {
+  display: none;
+}
+
+.kbd {
+  flex-shrink: 0;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 7px;
+  color: var(--crema);
+  background: linear-gradient(
+    180deg,
+    rgba(228, 210, 164, 0.2) 0%,
+    rgba(185, 127, 22, 0.14) 100%
+  );
+  border: 1px solid rgba(228, 210, 164, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.28);
+}
+
+.limpiar {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--linea-oro);
+  background: var(--superficie);
+  color: var(--crema);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.limpiar:hover {
+  background: var(--superficie-hover);
+  border-color: rgba(243, 212, 106, 0.5);
+  color: #ffffff;
+}
+
+.iconoMini {
+  width: 13px;
+  height: 13px;
+}
+
+/* ===== Lista desplazable de áreas ===== */
+.desplazable {
+  flex-shrink: 1;
+  min-height: 0;
+  margin-top: 2px;
+  padding-right: 2px;
+  max-height: min(40vh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(228, 210, 164, 0.3) transparent;
+}
+
+.desplazable::-webkit-scrollbar {
+  width: 4px;
+}
+
+.desplazable::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.desplazable::-webkit-scrollbar-thumb {
+  background: rgba(228, 210, 164, 0.28);
+  border-radius: 999px;
+}
+
+.seccion {
+  margin: 14px 4px 7px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: rgba(228, 210, 164, 0.62);
+  user-select: none;
+}
+
+.desplazable > .seccion:first-child {
+  margin-top: 10px;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grupoBoton {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.grupoBoton:hover {
+  background: var(--superficie-hover);
+  border-color: rgba(228, 210, 164, 0.22);
+  color: #ffffff;
+}
+
+.grupoBotonActivo {
+  color: #ffffff;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 43, 78, 0.92) 0%,
+    rgba(10, 31, 61, 0.92) 100%
+  );
+  border-color: rgba(228, 210, 164, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.2);
+}
+
+.grupoIcono {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4d2a4;
+}
+
+.icono {
+  width: 17px;
+  height: 17px;
+}
+
+.grupoLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grupoBadge {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--crema);
+  background: linear-gradient(
+    180deg,
+    rgba(228, 210, 164, 0.26) 0%,
+    rgba(185, 127, 22, 0.18) 100%
+  );
+  border: 1px solid rgba(228, 210, 164, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.36),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.62;
+  transition:
+    transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.2s ease;
+}
+
+.grupoBoton:hover .chevron {
+  opacity: 0.92;
+}
+
+.chevronAbierto {
+  transform: rotate(180deg);
+}
+
+/* ===== Árbol de calculadoras ===== */
+.subLista {
+  position: relative;
+  list-style: none;
+  margin: 2px 0 4px 18px;
+  padding: 0 0 0 13px;
+  border-left: 1px solid rgba(228, 210, 164, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.subLista li {
+  position: relative;
+}
+
+.subLista li::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  width: 10px;
+  height: 1px;
+  background: rgba(228, 210, 164, 0.2);
+  pointer-events: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin: 1px 0;
+  padding: 6px 9px 6px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.item:hover {
+  color: #ffffff;
+  background: var(--superficie-hover);
+  border-color: rgba(228, 210, 164, 0.18);
+  transform: translateX(2px);
+}
+
+.itemActivo {
+  color: #ffffff;
+  font-weight: 700;
+  background: linear-gradient(
+    180deg,
+    rgba(243, 212, 106, 0.22) 0%,
+    rgba(185, 127, 22, 0.12) 100%
+  );
+  border-color: rgba(228, 210, 164, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.32),
+    0 2px 0 rgba(92, 61, 8, 0.35);
+}
+
+.itemActivo:hover {
+  transform: none;
+}
+
+/* Punto de oro laminado (sin brillo neón) */
+.punto {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe985 0%, #dda632 55%, #b97f16 100%);
+  border: 1px solid #7a5210;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.itemNombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vacio {
+  margin: 4px 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+/* ===== Atajos, modo noche y perfil ===== */
+.inferior {
+  flex-shrink: 0;
+}
+
+.atajos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atajo {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.atajo:hover {
+  background: var(--superficie-hover);
+  border-color: rgba(228, 210, 164, 0.18);
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.atajoIcono {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4d2a4;
+}
+
+.atajoLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modoFila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--linea-oro);
+  background: linear-gradient(
+    180deg,
+    rgba(14, 40, 80, 0.78) 0%,
+    rgba(10, 31, 61, 0.86) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.18);
+}
+
+.modoIcono {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4d2a4;
+}
+
+.modoLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(228, 210, 164, 0.28);
+  background: linear-gradient(180deg, #0e2850 0%, #0a1f3d 100%);
+  cursor: pointer;
+  box-shadow: inset 0 2px 4px rgba(2, 8, 23, 0.55);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.switchPerilla {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #f5e6c8 100%);
+  border: 1px solid rgba(122, 82, 16, 0.35);
+  box-shadow: 0 2px 4px rgba(2, 8, 23, 0.45);
+  transform: translateY(-50%);
+  transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Switch activo en oro laminado 3D */
+.switchActivo {
+  background: linear-gradient(
+    180deg,
+    #ffe985 0%,
+    #f3d46a 25%,
+    #dda632 58%,
+    #b97f16 100%
+  );
+  border-color: var(--oro-borde);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 0 var(--oro-sombra);
+}
+
+.switchActivo .switchPerilla {
+  left: 18px;
+}
+
+.pie {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(228, 210, 164, 0.18);
+}
+
+.perfil {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 7px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.perfil:hover {
+  background: var(--superficie-hover);
+  border-color: rgba(228, 210, 164, 0.18);
+}
+
+.avatar {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffffff 0%, #f5e6c8 100%);
+  border: 1.5px solid var(--oro-medio);
+  box-shadow: 0 4px 9px rgba(2, 8, 23, 0.4);
+  transition: box-shadow 0.35s ease;
+}
+
+.vidrioNoche .avatar {
+  border-color: var(--oro);
+  box-shadow:
+    0 4px 10px rgba(2, 8, 23, 0.45),
+    0 0 0 2px rgba(243, 212, 106, 0.22);
+}
+
+.estado {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe985 0%, #dda632 100%);
+  border: 2px solid #07182b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.perfilTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.perfilNombre {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perfilRol {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perfilChevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ===== Estado colapsado ===== */
+.botonExpandir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.expandirCirculo {
+  width: 34px;
+  height: 34px;
+}
+
+.etiquetaVertical {
+  display: none;
+}
+
+/* ===== Accesibilidad ===== */
+.grupoBoton:focus-visible,
+.item:focus-visible,
+.atajo:focus-visible,
+.perfil:focus-visible,
+.botonColapsar:focus-visible,
+.botonExpandir:focus-visible,
+.switch:focus-visible,
+.limpiar:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .marco {
+    position: sticky;
+    top: 24px;
+    align-self: flex-start;
+    width: 296px;
+    flex-shrink: 0;
+  }
+
+  .marcoColapsado {
+    width: 74px;
+  }
+
+  .vidrioColapsado {
+    justify-content: flex-start;
+    min-height: 150px;
+    padding: 14px 6px;
+  }
+
+  .etiquetaVertical {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgba(245, 230, 200, 0.85);
+    user-select: none;
+  }
+
+  .desplazable {
+    max-height: clamp(180px, calc(100vh - 452px), 560px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marco,
+  .vidrio,
+  .botonColapsar,
+  .botonExpandir,
+  .expandirCirculo,
+  .grupoBoton,
+  .chevron,
+  .item,
+  .atajo,
+  .switch,
+  .switchPerilla {
+    transition: none;
+  }
+}

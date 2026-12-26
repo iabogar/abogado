@@ -1,20 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, Receipt, Scale, Gavel, Users, Calculator, Search, ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { Briefcase, Receipt, Scale, Gavel, Users, Layers } from "lucide-react";
+import IndiceCalculadoras, {
+  type AreaCalculadora,
+  type CalculadoraIndice,
+} from "@/components/calculadoras/IndiceCalculadoras";
+import estilos from "@/components/calculadoras/PaginaCalculadoras.module.css";
 
-const ESTILO_ORO_3D = {
-  background: "linear-gradient(180deg, #F3D46A 0%, #DDA632 50%, #B97F16 100%)",
-  border: "1px solid #7A5210",
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 0 #6B4509, 0 6px 12px rgba(0,0,0,0.35)",
-  textShadow: "0 1px 2px rgba(0,0,0,0.45)",
-};
-const CLASES_BOTON_3D = "font-semibold text-white transition-all hover:scale-105 active:translate-y-0.5 disabled:opacity-50 disabled:hover:scale-100";
-const AZUL_ACRILICO = "rgba(59, 89, 152, 0.88)";
-const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
+const CLAVE_MODO_NOCHE = "calculadoras_modo_noche";
 
-const AREAS = [
+const AREAS: AreaCalculadora[] = [
   { id: "laboral", titulo: "Laboral", icono: Briefcase },
   { id: "tributaria", titulo: "Tributaria", icono: Receipt },
   { id: "civil", titulo: "Civil", icono: Scale },
@@ -22,7 +19,7 @@ const AREAS = [
   { id: "familia", titulo: "Familia", icono: Users },
 ];
 
-const CALCULADORAS = [
+const CALCULADORAS: CalculadoraIndice[] = [
   {
     area: "laboral",
     href: "/dashboard/calculadoras/auxilio-transporte",
@@ -107,10 +104,36 @@ const CAPAS_VISIBLES = 4;
 
 export default function CalculadorasPage() {
   const [busqueda, setBusqueda] = useState("");
-  const [indiceAbierto, setIndiceAbierto] = useState(true);
+  const [indiceColapsado, setIndiceColapsado] = useState(false);
+  const [modoNoche, setModoNoche] = useState(false);
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
   const termino = busqueda.trim().toLowerCase();
   const filtradas = CALCULADORAS.filter((c) => c.titulo.toLowerCase().includes(termino));
+
+  // Preferencia de modo noche guardada en este dispositivo. Se lee después de
+  // montar (fuera del primer render) para no romper la hidratación.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        setModoNoche(window.localStorage.getItem(CLAVE_MODO_NOCHE) === "1");
+      } catch {
+        /* almacenamiento no disponible: se queda en modo día */
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const alternarModoNoche = () => {
+    setModoNoche((previo) => {
+      const siguiente = !previo;
+      try {
+        window.localStorage.setItem(CLAVE_MODO_NOCHE, siguiente ? "1" : "0");
+      } catch {
+        /* sin persistencia */
+      }
+      return siguiente;
+    });
+  };
 
   const areasConItems = AREAS.filter((a) => filtradas.some((c) => c.area === a.id));
   const todasAbiertas = areasConItems.length > 0 && areasConItems.every((a) => abiertas[a.id]);
@@ -123,108 +146,59 @@ export default function CalculadorasPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-white">
+    <div
+      className={`${estilos.pagina} ${modoNoche ? estilos.paginaNoche : ""} relative min-h-screen overflow-x-clip text-white`}
+    >
       <style>{`
         @keyframes girar-aro { to { transform: translate(-50%, -50%) rotate(360deg); } }
         .borde-tarjeta .aro {
-          background: conic-gradient(from 0deg, transparent 0deg, transparent 250deg, #ffffff 320deg, #ffffff 340deg, transparent 360deg);
+          background: conic-gradient(from 0deg, transparent 0deg, transparent 245deg, #B97F16 285deg, #F3D46A 322deg, #FFF3C4 342deg, #DDA632 350deg, transparent 360deg);
         }
         .borde-tarjeta:hover .aro {
           animation: girar-aro 2.4s linear infinite;
         }
         .pila-carta:hover { transform: translateY(-4px) rotate(0deg) !important; }
       `}</style>
-      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/justicia2.jpeg')", opacity: 0.96 }} />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/60 via-[#102B4E]/50 to-[#07182B]/70" />
+      <div
+        className={`absolute inset-0 bg-cover bg-center bg-no-repeat ${estilos.imagenFondo} ${
+          modoNoche ? estilos.imagenFondoNoche : ""
+        }`}
+        style={{ backgroundImage: "url('/justicia2.jpeg')" }}
+      />
+      <div className={`absolute inset-0 ${estilos.velo} ${modoNoche ? estilos.veloNoche : ""}`} />
 
-      <div className="relative z-10 flex gap-6 p-6 md:p-10 max-w-7xl mx-auto">
-        {indiceAbierto && (
-          <aside
-            className="hidden md:flex flex-col w-72 shrink-0 self-start sticky top-6 rounded-2xl p-4 gap-4"
-            style={{
-              background: `linear-gradient(180deg, ${AZUL_ACRILICO} 0%, ${AZUL_ACRILICO_OSCURO} 100%)`,
-              backdropFilter: "blur(20px) saturate(1.4)",
-              WebkitBackdropFilter: "blur(20px) saturate(1.4)",
-              border: "1px solid rgba(147,197,253,0.25)",
-              boxShadow: "8px 0 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-3 px-1">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                  <Calculator size={20} />
-                </div>
-                <div>
-                  <p className="font-bold leading-tight">Calculadoras</p>
-                  <p className="text-xs text-white/60">Plataforma jurídica</p>
-                </div>
-              </div>
-              <button onClick={() => setIndiceAbierto(false)} className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center" aria-label="Plegar índice">
-                <ChevronLeft size={18} />
-              </button>
-            </div>
+      <div className="relative z-10 mx-auto flex max-w-7xl flex-col gap-6 p-6 md:p-10 lg:flex-row lg:items-start">
+        <IndiceCalculadoras
+          areas={AREAS}
+          items={filtradas}
+          total={CALCULADORAS.length}
+          busqueda={busqueda}
+          onBuscar={setBusqueda}
+          colapsado={indiceColapsado}
+          onToggleColapsado={() => setIndiceColapsado((prev) => !prev)}
+          modoNoche={modoNoche}
+          onAlternarModoNoche={alternarModoNoche}
+        />
 
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
-              <input
-                type="text"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar calculadora..."
-                className="w-full rounded-xl bg-white/10 border border-white/15 pl-9 pr-3 py-2 text-sm outline-none focus:border-amber-400 placeholder:text-white/50"
-              />
-            </div>
-
-            <div className="overflow-y-auto max-h-[55vh] space-y-4 pr-1">
-              {AREAS.map((area) => {
-                const items = filtradas.filter((c) => c.area === area.id);
-                if (items.length === 0) return null;
-                const Icono = area.icono;
-                return (
-                  <div key={area.id} className="space-y-2">
-                    <p className="text-[11px] uppercase tracking-wider text-white/60 px-1">{area.titulo}</p>
-                    {items.map((c) => (
-                      <Link
-                        key={c.href}
-                        href={c.href}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 px-3 py-2 text-sm transition-colors"
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <Calculator size={15} className="shrink-0 text-white/80" />
-                          <span className="truncate">{c.titulo}</span>
-                        </span>
-                        <span className="w-7 h-7 shrink-0 rounded-lg bg-white/15 flex items-center justify-center">
-                          <Icono size={14} />
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                );
-              })}
-              {filtradas.length === 0 && <p className="text-xs text-white/60 px-1">No hay calculadoras con ese nombre.</p>}
-            </div>
-
-            <Link href="/dashboard" className={`mt-auto text-center px-4 py-2 rounded-xl text-sm ${CLASES_BOTON_3D}`} style={ESTILO_ORO_3D}>← Dashboard</Link>
-          </aside>
-        )}
-
-        <main className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-4 mb-8">
-            <div className="flex items-start gap-3">
-              {!indiceAbierto && (
-                <button onClick={() => setIndiceAbierto(true)} className="hidden md:flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm" aria-label="Desplegar índice">
-                  <ChevronRight size={16} /> Índice
-                </button>
-              )}
-              <div>
-                <h1 className="text-2xl font-bold">Calculadoras jurídicas</h1>
-                <p className="text-sm text-white/60 mt-1">Herramientas para liquidaciones y cálculos del ejercicio profesional.</p>
-              </div>
+        <main className="min-w-0 flex-1">
+          <div className="mb-8 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold">Calculadoras jurídicas</h1>
+              <p className="mt-1 text-sm text-white/60">Herramientas para liquidaciones y cálculos del ejercicio profesional.</p>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <Link href="/dashboard" className={`px-4 py-2 rounded-xl text-sm whitespace-nowrap ${CLASES_BOTON_3D}`} style={ESTILO_ORO_3D}>← Dashboard</Link>
+              <Link
+                href="/dashboard"
+                className={`${estilos.botonOro} whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold`}
+              >
+                ← Dashboard
+              </Link>
               {areasConItems.length > 0 && (
-                <button onClick={alternarTodas} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs">
+                <button
+                  type="button"
+                  onClick={alternarTodas}
+                  className={`${estilos.botonSecundario} flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs`}
+                >
                   <Layers size={14} /> {todasAbiertas ? "Apilar todas" : "Desplegar todas"}
                 </button>
               )}
@@ -243,31 +217,42 @@ export default function CalculadorasPage() {
                 const top = items[0];
                 return (
                   <div key={area.id} className="w-[18rem]">
-                    <p className="text-sm uppercase tracking-wider text-amber-300 mb-3 flex items-center gap-2"><Icono size={15} /> {area.titulo}</p>
-                    <button onClick={() => alternarArea(area.id)} className="group relative block w-full h-48 text-left" aria-label={`Desplegar ${area.titulo}`}>
+                    <p className={`mb-3 flex items-center gap-2 text-sm uppercase tracking-wider ${estilos.tituloArea}`}>
+                      <Icono size={15} /> {area.titulo}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => alternarArea(area.id)}
+                      className="group relative block h-48 w-full text-left"
+                      aria-label={`Desplegar ${area.titulo}`}
+                    >
                       {capas.map((_, i) => {
                         const k = capas.length - 1 - i;
                         return (
                           <div
                             key={i}
-                            className="pila-carta absolute left-0 top-0 w-full h-40 rounded-2xl border border-white/20 transition-transform duration-300"
+                            className={`pila-carta ${estilos.pilaCarta} absolute left-0 top-0 h-40 w-full rounded-2xl transition-transform duration-300`}
                             style={{
                               transform: `translate(${k * 8}px, ${k * 8}px) rotate(${k * 1.2 * (k % 2 === 0 ? 1 : -1)}deg)`,
                               zIndex: capas.length - k,
-                              background: k === 0 ? "#0A1F3D" : "linear-gradient(180deg, #123160 0%, #0A1F3D 100%)",
-                              boxShadow: "0 8px 18px rgba(0,0,0,0.35)",
+                              background:
+                                k === 0
+                                  ? "var(--color-superficie)"
+                                  : "linear-gradient(180deg, var(--color-degradado-medio) 0%, var(--color-superficie) 100%)",
                             }}
                           >
                             {k === 0 && (
-                              <div className="p-5 h-full flex flex-col">
+                              <div className="flex h-full flex-col p-5">
                                 <p className="font-semibold leading-snug">{top.titulo}</p>
-                                <p className="text-xs text-amber-300 mt-auto">{top.norma}</p>
+                                <p className={`mt-auto text-xs ${estilos.norma}`}>{top.norma}</p>
                               </div>
                             )}
                           </div>
                         );
                       })}
-                      <span className="absolute -bottom-1 right-2 z-[60] text-xs px-2 py-1 rounded-lg bg-white/15 group-hover:bg-white/25">
+                      <span
+                        className={`${estilos.insigniaPila} absolute -bottom-1 right-2 z-[60] rounded-lg px-2 py-1 text-xs`}
+                      >
                         {items.length} calc. · Desplegar
                       </span>
                     </button>
@@ -277,18 +262,34 @@ export default function CalculadorasPage() {
 
               return (
                 <section key={area.id} className="w-full">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-sm uppercase tracking-wider text-amber-300 flex items-center gap-2"><Icono size={15} /> {area.titulo}</h2>
-                    <button onClick={() => alternarArea(area.id)} className="text-xs px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20">Apilar</button>
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className={`flex items-center gap-2 text-sm uppercase tracking-wider ${estilos.tituloArea}`}>
+                      <Icono size={15} /> {area.titulo}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => alternarArea(area.id)}
+                      className={`${estilos.botonSecundario} rounded-lg px-3 py-1 text-xs`}
+                    >
+                      Apilar
+                    </button>
                   </div>
                   <div className="grid gap-4 md:grid-cols-2">
                     {items.map((c) => (
-                      <div key={c.href} className="borde-tarjeta group relative overflow-hidden rounded-2xl p-[1.5px] bg-white/10">
+                      <div
+                        key={c.href}
+                        className={`borde-tarjeta group relative overflow-hidden rounded-2xl p-[1.5px] ${
+                          modoNoche ? estilos.bordeTarjetaNoche : estilos.bordeTarjeta
+                        }`}
+                      >
                         <span className="aro pointer-events-none absolute left-1/2 top-1/2 h-[220%] w-[220%] -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                        <Link href={c.href} className="relative z-10 block h-full rounded-[14px] bg-[#0A1F3D] p-6 transition-colors hover:bg-[#0E2850]">
-                          <h3 className="text-lg font-semibold mb-2">{c.titulo}</h3>
-                          <p className="text-sm text-white/70 mb-3">{c.descripcion}</p>
-                          <p className="text-xs text-amber-300">{c.norma}</p>
+                        <Link
+                          href={c.href}
+                          className={`${estilos.tarjeta} relative z-10 block h-full rounded-[14px] p-6`}
+                        >
+                          <h3 className="mb-2 text-lg font-semibold">{c.titulo}</h3>
+                          <p className="mb-3 text-sm text-white/70">{c.descripcion}</p>
+                          <p className={`text-xs ${estilos.norma}`}>{c.norma}</p>
                         </Link>
                       </div>
                     ))}
@@ -298,7 +299,7 @@ export default function CalculadorasPage() {
             })}
           </div>
 
-          <p className="text-xs text-white/50 mt-8">
+          <p className="mt-8 text-xs text-white/50">
             Los resultados son orientativos. Verifique siempre los valores vigentes y el caso concreto antes de usarlos en un documento oficial.
           </p>
         </main>

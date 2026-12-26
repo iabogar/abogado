@@ -1,0 +1,197 @@
+/* Paleta y acabados de la página de Calculadoras Jurídicas. Se usan los
+   colores solicitados para fondo, superficie, superficie hover y degradado
+   medio; los acentos van en oro laminado 3D, sin colores neón. */
+
+.pagina {
+  --color-fondo: #07182b;
+  --color-superficie: #0a1f3d;
+  --color-superficie-hover: #0e2850;
+  --color-degradado-medio: #102b4e;
+  --oro-claro: #ffe985;
+  --oro: #f3d46a;
+  --oro-medio: #dda632;
+  --oro-oscuro: #b97f16;
+  --oro-borde: #7a5210;
+  --oro-sombra: #6b4509;
+  --crema: #f5e6c8;
+
+  background: var(--color-fondo);
+}
+
+.paginaNoche {
+  background: var(--color-fondo);
+}
+
+/* ===== Fondo de la página ===== */
+.imagenFondo {
+  opacity: 0.96;
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+.imagenFondoNoche {
+  opacity: 0.26;
+  filter: brightness(0.7) saturate(0.82);
+}
+
+.velo {
+  background: linear-gradient(
+    135deg,
+    rgba(7, 24, 43, 0.62) 0%,
+    rgba(16, 43, 78, 0.5) 50%,
+    rgba(7, 24, 43, 0.72) 100%
+  );
+  transition: background 0.35s ease;
+}
+
+.veloNoche {
+  background: linear-gradient(
+    145deg,
+    rgba(4, 14, 28, 0.9) 0%,
+    rgba(7, 24, 43, 0.86) 48%,
+    rgba(10, 31, 61, 0.9) 100%
+  );
+}
+
+/* ===== Títulos y textos de acento ===== */
+.tituloArea {
+  color: var(--crema);
+  text-shadow: 0 1px 2px rgba(2, 8, 23, 0.55);
+}
+
+.norma {
+  color: var(--oro-medio);
+}
+
+.paginaNoche .norma {
+  color: var(--oro);
+}
+
+/* ===== Tarjetas de calculadora ===== */
+.bordeTarjeta {
+  background: rgba(228, 210, 164, 0.22);
+}
+
+.bordeTarjetaNoche {
+  background: rgba(228, 210, 164, 0.36);
+}
+
+.tarjeta {
+  background: var(--color-superficie);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.tarjeta:hover {
+  background: var(--color-superficie-hover);
+}
+
+/* ===== Pilas de cartas (áreas cerradas) ===== */
+.pilaCarta {
+  border: 1px solid rgba(228, 210, 164, 0.24);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.3s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.pilaCarta:hover {
+  border-color: rgba(243, 212, 106, 0.55);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+.insigniaPila {
+  background: rgba(10, 31, 61, 0.92);
+  border: 1px solid rgba(228, 210, 164, 0.3);
+  color: var(--crema);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.22);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+:global(.group):hover .insigniaPila {
+  background: var(--color-superficie-hover);
+  border-color: rgba(243, 212, 106, 0.55);
+}
+
+/* ===== Botones ===== */
+.botonOro {
+  background: linear-gradient(
+    180deg,
+    var(--oro-claro) 0%,
+    var(--oro) 22%,
+    var(--oro-medio) 58%,
+    var(--oro-oscuro) 100%
+  );
+  border: 1px solid var(--oro-borde);
+  color: #2b1b03;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(92, 61, 8, 0.45),
+    0 4px 0 var(--oro-sombra),
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+}
+
+.botonOro:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(92, 61, 8, 0.45),
+    0 5px 0 var(--oro-sombra),
+    0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.botonOro:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(92, 61, 8, 0.7),
+    0 1px 0 var(--oro-sombra);
+}
+
+.botonOro:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.botonSecundario {
+  border: 1px solid rgba(228, 210, 164, 0.28);
+  background: var(--color-superficie);
+  color: var(--crema);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.14);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.botonSecundario:hover {
+  background: var(--color-superficie-hover);
+  border-color: rgba(243, 212, 106, 0.5);
+  color: #ffffff;
+}
+
+.botonSecundario:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imagenFondo,
+  .velo,
+  .tarjeta,
+  .pilaCarta,
+  .insigniaPila,
+  .botonOro,
+  .botonSecundario {
+    transition: none;
+  }
+}
