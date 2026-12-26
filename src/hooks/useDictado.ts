@@ -15,8 +15,13 @@ export interface UseDictadoReturn {
 
 type Motor = "navegador" | "servidor";
 
-/** Duración de cada segmento grabado antes de enviarlo a transcribir. */
-const SEGMENTO_MS = 6000;
+/**
+ * Duración de cada segmento grabado antes de enviarlo a transcribir.
+ * Un dictado normal (pulsar, hablar y detener) consume una sola solicitud;
+ * solo las grabaciones continuas largas se parten cada 60 s para no agotar
+ * el límite diario de Groq (100 solicitudes por modelo).
+ */
+const SEGMENTO_MS = 60000;
 /** Los segmentos demasiado pequeños (silencios) no se envían. */
 const TAMANO_MINIMO_BYTES = 800;
 

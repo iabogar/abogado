@@ -7,6 +7,7 @@
 - **Instalador Windows 0.4.9** (`dist-escritorio/IAbogados-Setup-0.4.9.exe`) y **APK Android 0.4.9** (`dist-android/IAbogados-Android-0.4.9.apk`, versionCode 11).
 - **Seguridad**: los instaladores 0.4.8 y anteriores sí incluían `.env.local`; no deben compartirse y, si ya se distribuyeron, hay que rotar las claves expuestas.
 - **Requisito en Vercel**: para el dictado por voz (escritorio y respaldo web) debe estar configurada `GROQ_API_KEY` en las variables de entorno de Vercel y el despliegue se hace *Redeploy* después de agregarla.
+- **Dictado por voz (ajuste web 0.4.9)**: un dictado normal consume una sola solicitud a Groq (antes se enviaba un segmento cada 6 s y se agotaba el cupo diario de 100 solicitudes fácilmente); los segmentos continuos se envían cada 60 s. Si `whisper-large-v3-turbo` agota su cupo diario, se reintenta automáticamente con `whisper-large-v3` (cupo independiente); si ambos se agotan, se muestra un mensaje claro de límite diario en lugar del error genérico. Aplica a la web publicada sin recompilar la app de escritorio.
 - **Verificación**: `tsc --noEmit`, ESLint, `npm test`, prueba de humo del ejecutable empaquetado contra la web publicada, revisión de que `resources` no contiene `env` ni `.env.local`, firma/alineación del APK y generación del instalador.
 
 ---

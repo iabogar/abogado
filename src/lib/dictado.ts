@@ -11,6 +11,8 @@
 
 export const GROQ_TRANSCRIPCION_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 export const GROQ_MODELO_DICTADO_POR_DEFECTO = "whisper-large-v3-turbo";
+/** Modelo de respaldo cuando el principal agota su límite diario en Groq. */
+export const GROQ_MODELO_RESPALDO_DICTADO = "whisper-large-v3";
 
 /** Tamaño máximo de cada segmento de audio (el cliente envía segmentos de ~6 s). */
 export const MAX_BYTES_AUDIO_DICTADO = 10 * 1024 * 1024; // 10 MB
@@ -61,6 +63,24 @@ export function __usarTranscriptorDePrueba(transcriptor: TranscriptorDictado | n
   transcriptorDePrueba = transcriptor;
 }
 
+function formularioTranscripcion(audio: File, modelo: string): FormData {
+  const formulario = new FormData();
+  formulario.append("file", audio, audio.name || "dictado.webm");
+  formulario.append("model", modelo);
+  formulario.append("language", "es");
+  formulario.append("response_format", "json");
+  formulario.append("temperature", "0");
+  return formulario;
+}
+
+function solicitarTranscripcionGroq(apiKey: string, modelo: string, audio: File): Promise<Response> {
+  return fetch(GROQ_TRANSCRIPCION_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: formularioTranscripcion(audio, modelo),
+  });
+}
+
 /**
  * Transcribe un segmento de audio a texto en español.
  * Lanza ErrorDictado con código y estado HTTP cuando falla.
@@ -78,20 +98,24 @@ export async function transcribirAudio(audio: File): Promise<ResultadoTranscripc
   }
 
   const modelo = process.env.GROQ_MODELO_DICTADO || GROQ_MODELO_DICTADO_POR_DEFECTO;
-  const formulario = new FormData();
-  formulario.append("file", audio, audio.name || "dictado.webm");
-  formulario.append("model", modelo);
-  formulario.append("language", "es");
-  formulario.append("response_format", "json");
-  formulario.append("temperature", "0");
-
+  let modeloUsado = modelo;
   let respuesta: Response;
   try {
-    respuesta = await fetch(GROQ_TRANSCRIPCION_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: formulario,
-    });
+    respuesta = await solicitarTranscripcionGroq(apiKey, modelo, audio);
+    // Cada modelo de Groq tiene su propio cupo diario: si el principal lo agotó,
+    // se intenta con el modelo de respaldo antes de mostrar un error.
+    if (respuesta.status === 429 && modelo !== GROQ_MODELO_RESPALDO_DICTADO) {
+      try {
+        await respuesta.text();
+      } catch {
+        /* sin detalle */
+      }
+      console.error(
+        `Dictado: ${modelo} alcanzó el límite de Groq; se intenta con ${GROQ_MODELO_RESPALDO_DICTADO}`
+      );
+      respuesta = await solicitarTranscripcionGroq(apiKey, GROQ_MODELO_RESPALDO_DICTADO, audio);
+      modeloUsado = GROQ_MODELO_RESPALDO_DICTADO;
+    }
   } catch {
     throw new ErrorDictado(
       "DICTADO_ERROR",
@@ -107,12 +131,22 @@ export async function transcribirAudio(audio: File): Promise<ResultadoTranscripc
     } catch {
       /* sin detalle */
     }
-    console.error(`Dictado: Groq respondió ${respuesta.status}`, detalle);
+    console.error(`Dictado: Groq respondió ${respuesta.status} (${modeloUsado})`, detalle);
     if (respuesta.status === 401 || respuesta.status === 403) {
       throw new ErrorDictado(
         "DICTADO_NO_DISPONIBLE",
         "El servicio de dictado por voz no está disponible en este momento. Puedes escribir manualmente.",
         503
+      );
+    }
+    if (respuesta.status === 429) {
+      const limiteDiario = /per day|\bRPD\b/i.test(detalle);
+      throw new ErrorDictado(
+        "DICTADO_LIMITE",
+        limiteDiario
+          ? "Se alcanzó el límite diario del dictado por voz. Intenta de nuevo más tarde o escribe manualmente."
+          : "El servicio de dictado por voz está saturado. Espera unos minutos e intenta de nuevo o escribe manualmente.",
+        429
       );
     }
     throw new ErrorDictado(
@@ -133,5 +167,5 @@ export async function transcribirAudio(audio: File): Promise<ResultadoTranscripc
     );
   }
 
-  return { texto: String(datos?.text || "").trim(), modelo };
+  return { texto: String(datos?.text || "").trim(), modelo: modeloUsado };
 }

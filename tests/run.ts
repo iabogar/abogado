@@ -981,6 +981,77 @@ async function main() {
     "dictado: sin GROQ_API_KEY devuelve DICTADO_NO_DISPONIBLE (503)"
   );
 
+  // Respaldo entre modelos de Groq y mensaje claro al agotar el límite diario.
+  const fetchOriginal = globalThis.fetch;
+  const modelosLlamados: string[] = [];
+  const respuestaGroq = (status: number, cuerpo: any) =>
+    new Response(JSON.stringify(cuerpo), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+  const consoleErrorDictado = console.error;
+  console.error = () => {};
+  try {
+    process.env.GROQ_API_KEY = "clave-prueba-dictado";
+    globalThis.fetch = (async (input: any, init?: any) => {
+      if (String(input).includes("api.groq.com/openai/v1/audio/transcriptions")) {
+        const modelo = String((init?.body as FormData | undefined)?.get("model") || "");
+        modelosLlamados.push(modelo);
+        if (modelo === "whisper-large-v3-turbo") {
+          return respuestaGroq(429, {
+            error: { message: "Rate limit reached for requests per day (RPD)" },
+          });
+        }
+        return respuestaGroq(200, { text: "Hola desde el respaldo" });
+      }
+      return fetchOriginal(input, init);
+    }) as typeof fetch;
+
+    const rDictRespaldo = await transcribirAudio(
+      new File([new Uint8Array(900)], "dictado.webm", { type: "audio/webm" })
+    );
+    ok(
+      rDictRespaldo.texto === "Hola desde el respaldo" &&
+        rDictRespaldo.modelo === "whisper-large-v3" &&
+        modelosLlamados.join(",") === "whisper-large-v3-turbo,whisper-large-v3",
+      "dictado: si el modelo principal agota su cupo diario usa el modelo de respaldo"
+    );
+
+    modelosLlamados.length = 0;
+    globalThis.fetch = (async (input: any, init?: any) => {
+      if (String(input).includes("api.groq.com/openai/v1/audio/transcriptions")) {
+        const modelo = String((init?.body as FormData | undefined)?.get("model") || "");
+        modelosLlamados.push(modelo);
+        return respuestaGroq(429, {
+          error: { message: "Rate limit reached for requests per day (RPD)" },
+        });
+      }
+      return fetchOriginal(input, init);
+    }) as typeof fetch;
+
+    let errorLimite: any = null;
+    try {
+      await transcribirAudio(
+        new File([new Uint8Array(900)], "dictado.webm", { type: "audio/webm" })
+      );
+    } catch (err) {
+      errorLimite = err;
+    }
+    ok(
+      errorLimite instanceof ErrorDictado &&
+        errorLimite.codigo === "DICTADO_LIMITE" &&
+        errorLimite.status === 429 &&
+        /límite diario/i.test(errorLimite.message) &&
+        modelosLlamados.length === 2,
+      "dictado: informa el límite diario cuando ambos modelos lo alcanzan"
+    );
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    console.error = consoleErrorDictado;
+    if (groqOriginal !== undefined) process.env.GROQ_API_KEY = groqOriginal;
+    else delete process.env.GROQ_API_KEY;
+  }
+
   // Gestión de Casos: atención inicial (consulta y aceptación) y cierre de expedientes
   const { GET: listarAtenciones, POST: crearAtencion } = await import(
     "../src/app/api/v1/atenciones-iniciales/route"

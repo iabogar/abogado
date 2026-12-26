@@ -147,6 +147,7 @@ npm run desktop:build        # deja dist-escritorio/IAbogados-Setup-0.4.9.exe
 - **Sesión y preferencias:** se guardan en `%APPDATA%\IAbogados` (origen fijo de Vercel y `preferencias.json`), por lo que la sesión se conserva entre aperturas.
 - **Zoom gradual:** `Ctrl` + rueda del ratón, `Ctrl + =`/`+`, `Ctrl + -` y `Ctrl + 0`, o el menú **Ver**; el nivel se guarda en `%APPDATA%\IAbogados\preferencias.json`.
 - **Enlaces externos y pagos:** los enlaces fuera de la plataforma (por ejemplo, el checkout de Wompi) se abren en el navegador del sistema.
+- **Dictado por voz:** graba y transcribe con Groq Whisper en `/api/v1/ia/dictado` (requiere `GROQ_API_KEY` en Vercel). Un dictado normal consume una sola solicitud; en grabaciones continuas se envía cada 60 s y, si `whisper-large-v3-turbo` agota su cupo diario, se usa automáticamente `whisper-large-v3` como respaldo.
 - **Sin conexión:** si la web no responde, la ventana muestra una pantalla para reintentar.
 - **Registros:** `%APPDATA%\IAbogados\logs\escritorio.log` (también se abren desde el menú **Ayuda**).
 - **Menú Archivo:** incluye «Abrir IAbogados en el navegador» y «Abrir carpeta de datos».
