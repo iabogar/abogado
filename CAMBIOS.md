@@ -13,9 +13,9 @@
 - **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build` y revisión visual en escritorio (día, noche y áreas desplegadas) y móvil.
 
 ## Subpáginas de calculadoras como calculadoras reales
-- **Carcasa de calculadora**: las 11 subpáginas (`/dashboard/calculadoras/*`) usan ahora el componente compartido `MarcoCalculadora` y `Calculadora.module.css`: cabecera con área e icono, cuerpo tipo calculadora con barra de estado, **pantalla de resultado** (con indicador lateral púrpura) y zona de controles.
-- **Sin imagen de fondo**: se eliminó la imagen `/abogado5.jpeg` y el velo azul de todas las subpáginas; el fondo es negro casi puro con resplandores radiales púrpura/magenta y trama de puntos, en línea con la paleta de Estadísticas.
-- **Cajas y controles**: campos y selectores oscuros con foco púrpura, bloques de periodos con borde discontinuo, botón principal degradado púrpura → magenta, botones secundarios con relieve, mensajes de error en rosa y resultados con cifras destacadas en degradado claro.
+- **Carcasa de calculadora**: las 11 subpáginas (`/dashboard/calculadoras/*`) usan ahora el componente compartido `MarcoCalculadora` y `Calculadora.module.css`: cabecera con área e icono, cuerpo tipo calculadora con barra de estado, **pantalla de resultado** (con indicador lateral dorado) y zona de controles.
+- **Sin imagen de fondo**: se eliminó la imagen `/abogado5.jpeg` y el velo azul de todas las subpáginas; el fondo es negro casi puro con resplandores radiales dorados tenues y trama de puntos.
+- **Cajas y controles en oro**: campos y selectores oscuros con foco dorado, bloques de periodos con borde discontinuo, botón principal con degradado dorado vertical (#CC9817 → #B9870C, borde #8B6914) y texto oscuro, botones secundarios con relieve, mensajes de error en rosa y resultados con cifras destacadas en degradado dorado claro.
 - **Resultados y flujos**: las pantallas muestran el total/conclusión principal, filas de conceptos, detalle por periodo o derecho y notas legales; se conservan los pasos de liquidación laboral (3), indemnización de vejez (2), prescripción laboral, prescripción penal, cuota alimentaria, indemnización por despido, auxilio de transporte, intereses moratorios, mora art. 65, IVA bimestral y retención de honorarios.
 - **Verificación**: `tsc --noEmit`, ESLint, `npm test`, `npm run build` y revisión visual en escritorio (formulario y resultado) y móvil.
 
