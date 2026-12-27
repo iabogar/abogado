@@ -127,7 +127,7 @@ const HERRAMIENTAS_CONSULTA: CalculadoraIndice[] = [
     href: "/dashboard/calculadoras/directorio-judicial",
     titulo: "Directorio judicial",
     descripcion:
-      "Accesos directos a corporaciones judiciales, entidades de justicia y fuentes oficiales de consulta en Colombia.",
+      "Busca y copia correos oficiales de juzgados, tribunales y altas cortes, y consulta enlaces a entidades de justicia.",
     norma: "Rama Judicial · Altas cortes · Entidades de justicia",
   },
   {
