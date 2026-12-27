@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FolderOpen, Search, Megaphone, FileText, Sparkles,
   ChevronDown, Crown, LogOut, User, Settings, Calculator,
   BookOpen, ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen,
-  MoreHorizontal, Briefcase, Workflow, Scale, Landmark,
+  MoreHorizontal, Briefcase, Workflow, Scale, Landmark, ClipboardList,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -95,6 +95,7 @@ const esGrupoCasos = (item: NavItem) => item.id === GRUPO_CASOS_ID;
 const ACCESOS: NavItem[] = [
   { id: "calculadoras", label: "Calculadoras", href: "/dashboard/calculadoras", icon: Calculator, color: "#F59E0B" },
   { id: "directorio", label: "Directorio Judicial", href: "/dashboard/calculadoras/directorio-judicial", icon: Landmark, color: "#F3D46A" },
+  { id: "reporte", label: "Reporte", href: "/dashboard/reporte", icon: ClipboardList, color: "#F3D46A" },
   { id: "glosario", label: "Glosario", href: "#", icon: BookOpen, color: "#10B981" },
   { id: "terminos", label: "Términos procesales", href: "#", icon: ScrollText, color: "#EC4899" },
 ];
@@ -242,7 +243,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
       router.push("/dashboard/glosario");
     } else if (item.id === "terminos") {
       setMostrarTerminos(true);
-    } else if (item.id === "calculadoras" || item.id === "directorio") {
+    } else if (item.id === "calculadoras" || item.id === "directorio" || item.id === "reporte") {
       router.push(item.href);
     }
   };
