@@ -608,6 +608,8 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
   const [generando, setGenerando] = useState(false);
   const [errorIA, setErrorIA] = useState("");
   const [exportando, setExportando] = useState(false);
+  const faltantes = faltantesExpediente(fases);
+  const listo = faltantes.length === 0;
 
 
   const generarResumenIA = async () => {
@@ -650,6 +652,7 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
   };
 
   const handleExportarPDF = async () => {
+    if (faltantes.length > 0) { addToast("Faltan etapas para exportar", "warning", 3500); return; }
     setExportando(true);
     try {
       const fasesData = prepararFasesParaExportar();
@@ -660,6 +663,7 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
   };
 
   const handleExportarWord = async () => {
+    if (faltantes.length > 0) { addToast("Faltan etapas para exportar", "warning", 3500); return; }
     setExportando(true);
     try {
       const fasesData = prepararFasesParaExportar();
@@ -722,15 +726,19 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
           placeholder="El resumen ejecutivo generado por la IA aparecerá aquí." accentColor="#FCA5A5" />
       </div>
 
+      <div className={`mb-4 rounded-xl p-4 text-sm ${listo ? "bg-[#10B981]/20 border border-[#10B981]/40 text-[#A7F3D0]" : "bg-amber-500/15 border border-amber-400/40 text-[#FDE68A]"}`}>
+          <p className="font-semibold mb-1">{listo ? "Expediente completo: listo para exportar" : "Faltan etapas para exportar"}</p>
+          {!listo && <ul className="list-disc pl-5 space-y-1">{faltantes.map((f) => <li key={f}>{f}</li>)}</ul>}
+        </div>
       <div className="pt-4 border-t border-white/10">
         <label className="block text-sm font-medium text-[#E4D2A4] mb-3">📥 Exportar expediente completo</label>
         <div className="flex gap-3 justify-center">
-          <button type="button" onClick={handleExportarPDF} disabled={exportando}
+          <button type="button" onClick={handleExportarPDF} disabled={exportando || !listo}
             className={`group relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm uppercase tracking-wide ${CLASES_BOTON_3D}`}
             style={ESTILO_ORO_3D}>
             <span className="text-lg">📄</span><span>{exportando ? "Exportando..." : "PDF"}</span>
           </button>
-          <button type="button" onClick={handleExportarWord} disabled={exportando}
+          <button type="button" onClick={handleExportarWord} disabled={exportando || !listo}
             className={`group relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm uppercase tracking-wide ${CLASES_BOTON_3D}`}
             style={ESTILO_AZUL_3D}>
             <span className="text-lg">📝</span><span>{exportando ? "Exportando..." : "Word"}</span>
@@ -767,6 +775,32 @@ function puntoDePartida(faseId: string, fases: Record<string, Fase>): any {
   const texto = d?.[regla.campoOrigen];
   if (typeof texto !== "string" || !texto.trim()) return {};
   return { [regla.campoDestino]: texto };
+}
+
+function leerCampoFase(fases: Record<string, Fase>, id: string, campo: string): any {
+  const fila = fases[id];
+  if (!fila) return undefined;
+  try {
+    const d = typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos;
+    return d?.[campo];
+  } catch { return undefined; }
+}
+
+// Lo que falta para que el expediente este completo y se pueda exportar. Usa solo lo guardado.
+function faltantesExpediente(fases: Record<string, Fase>): string[] {
+  const falta: string[] = [];
+  const tieneTexto = (id: string, campo: string) => {
+    const v = leerCampoFase(fases, id, campo);
+    return typeof v === "string" && v.trim().length > 0;
+  };
+  if (!tieneTexto("investigacion", "contenido")) falta.push("Investigaci\u00f3n: falta guardar el contenido");
+  if (!tieneTexto("analisis", "contenido")) falta.push("An\u00e1lisis: falta guardar el an\u00e1lisis");
+  if (!tieneTexto("redaccion", "cuerpo")) falta.push("Redacci\u00f3n: falta guardar el documento");
+  const items = leerCampoFase(fases, "revision", "items");
+  const completados = Array.isArray(items) ? items.filter((i: any) => i?.completado).length : 0;
+  if (completados < CHECKLIST_REVISION.length) falta.push(`Revisi\u00f3n: ${completados} de ${CHECKLIST_REVISION.length} puntos del checklist completados`);
+  if (!tieneTexto("presentacion", "resumenEjecutivo")) falta.push("Presentaci\u00f3n: falta guardar el resumen ejecutivo");
+  return falta;
 }
 
 // ========== COMPONENTE PRINCIPAL ==========
