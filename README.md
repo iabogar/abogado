@@ -210,7 +210,7 @@ tests/                     Pruebas automáticas y de seguridad
 - [ ] Completar los datos entre corchetes en `/terminos` y `/privacidad` y hacerlos revisar por un abogado.
 - [ ] Cargar y revisar al menos las normas de las tres áreas piloto: laboral, administrativo y civil.
 - [ ] Revisar uno por uno los **términos procesales** (tabla `terminos_procesales`) y activarlos con `activo = 1, verificado = 1`. Quedaron inactivos porque los heredados tenían errores de artículo y plazo.
-- [ ] Revisar el glosario y las plantillas (marcados con `verificado = 0`).
+- [x] Glosario verificado en todas las areas (pendientes en 0). Revisar las plantillas (marcadas con `verificado = 0`).
 - [ ] Probar pagos en el sandbox de Wompi.
 - [ ] Crear el banco de preguntas de evaluación (ver `CAMBIOS.md`).
 

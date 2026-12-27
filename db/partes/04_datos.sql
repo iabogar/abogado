@@ -1,5 +1,5 @@
 -- Datos base de IAbogados (actualizados desde la base anterior, diciembre 2026).
--- Glosario, términos procesales, plantillas, prompts y kits de marketing quedan con verificado = 0:
+-- términos procesales, plantillas, prompts y kits de marketing quedan con verificado = 0:
 -- deben ser revisados por un abogado antes de presentarlos como confiables.
 
 INSERT INTO planes (id,nombre,descripcion,precio_mensual,max_expedientes,max_llamadas_ia,max_fases_ia,features,activo) VALUES
