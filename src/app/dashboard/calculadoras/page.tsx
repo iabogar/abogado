@@ -2,12 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, Receipt, Scale, Gavel, Users, Layers } from "lucide-react";
+import {
+  Briefcase,
+  Receipt,
+  Scale,
+  Gavel,
+  Users,
+  Layers,
+  Calendar,
+  FileText,
+  Landmark,
+} from "lucide-react";
 import IndiceCalculadoras, {
   type AreaCalculadora,
   type CalculadoraIndice,
 } from "@/components/calculadoras/IndiceCalculadoras";
 import estilos from "@/components/calculadoras/PaginaCalculadoras.module.css";
+import { HERRAMIENTAS } from "@/lib/calculos/herramientas/registro";
 
 const CLAVE_MODO_NOCHE = "calculadoras_modo_noche";
 
@@ -17,9 +28,12 @@ const AREAS: AreaCalculadora[] = [
   { id: "civil", titulo: "Civil", icono: Scale },
   { id: "penal", titulo: "Penal", icono: Gavel },
   { id: "familia", titulo: "Familia", icono: Users },
+  { id: "procesal", titulo: "Procesal", icono: Calendar },
+  { id: "generadores", titulo: "Generadores", icono: FileText },
+  { id: "consulta", titulo: "Consulta", icono: Landmark },
 ];
 
-const CALCULADORAS: CalculadoraIndice[] = [
+const CALCULADORAS_BASE: CalculadoraIndice[] = [
   {
     area: "laboral",
     href: "/dashboard/calculadoras/auxilio-transporte",
@@ -97,6 +111,39 @@ const CALCULADORAS: CalculadoraIndice[] = [
     descripcion: "Calcula la cuota mensual con el porcentaje que fije el juez o el acuerdo, y proyecta el reajuste con el IPC.",
     norma: "Ley 1098 de 2006, arts. 24 y 129",
   },
+];
+
+const CALCULADORAS_HERRAMIENTAS: CalculadoraIndice[] = HERRAMIENTAS.map((h) => ({
+  area: h.area,
+  href: `/dashboard/calculadoras/${h.id}`,
+  titulo: h.titulo,
+  descripcion: h.descripcion,
+  norma: h.norma,
+}));
+
+const HERRAMIENTAS_CONSULTA: CalculadoraIndice[] = [
+  {
+    area: "consulta",
+    href: "/dashboard/calculadoras/directorio-judicial",
+    titulo: "Directorio judicial",
+    descripcion:
+      "Accesos directos a corporaciones judiciales, entidades de justicia y fuentes oficiales de consulta en Colombia.",
+    norma: "Rama Judicial · Altas cortes · Entidades de justicia",
+  },
+  {
+    area: "consulta",
+    href: "/dashboard/glosario",
+    titulo: "Glosario jurídico",
+    descripcion:
+      "Consulta términos jurídicos con definiciones y fuentes organizadas por áreas del derecho.",
+    norma: "Glosario jurídico IAbogados",
+  },
+];
+
+const CALCULADORAS: CalculadoraIndice[] = [
+  ...CALCULADORAS_BASE,
+  ...CALCULADORAS_HERRAMIENTAS,
+  ...HERRAMIENTAS_CONSULTA,
 ];
 
 // Capas visibles de cada pila: cuántas tarjetas se dibujan debajo de la de arriba.

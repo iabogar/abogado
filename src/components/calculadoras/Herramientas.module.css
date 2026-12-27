@@ -1,0 +1,225 @@
+/* Estilos adicionales para las herramientas dinámicas, generadores y
+   calendario. Mantienen la paleta oro/carbón del módulo de calculadoras. */
+
+.camposRejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campoAncho {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .camposRejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fieldset {
+  margin: 0;
+  min-width: 0;
+}
+
+.listaItems {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listaItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.listaItem input {
+  flex: 1;
+  min-width: 0;
+}
+
+.listaItem .quitarLista {
+  flex: none;
+  margin-top: 11px;
+}
+
+.bloqueResultado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(204, 152, 23, 0.18);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.bloqueResultadoTitulo {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e9c15c;
+}
+
+.bloqueResultado .filasResultado {
+  margin-top: 0;
+}
+
+.documentoArea {
+  width: 100%;
+  min-height: 430px;
+  resize: vertical;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, #0a0a10, #0d0d14);
+  color: #f5f5f7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  outline: none;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.documentoArea:focus {
+  border-color: rgba(204, 152, 23, 0.8);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.5),
+    0 0 0 3px rgba(204, 152, 23, 0.18);
+}
+
+.accionesDoc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.accionesDoc button {
+  flex: 1 1 150px;
+  width: auto;
+}
+
+.contadorDocumento {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.38);
+  text-align: right;
+}
+
+.notasHerramienta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.notasHerramienta p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.panelCalendario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.panelTitulo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e9c15c;
+}
+
+.panelTexto {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.listaFestivos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listaFestivos li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  background: rgba(255, 255, 255, 0.018);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.listaFestivos span {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+@media (max-width: 560px) {
+  .listaFestivos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.enlaceBoton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(204, 152, 23, 0.35);
+  background: linear-gradient(180deg, #22222a, #16161d);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.14s ease;
+}
+
+.enlaceBoton:hover {
+  color: #ffffff;
+  border-color: rgba(204, 152, 23, 0.7);
+  background: linear-gradient(180deg, #282832, #191921);
+  transform: translateY(-1px);
+}
+
+.enlaceBoton:focus-visible {
+  outline: 2px solid #d9a520;
+  outline-offset: 3px;
+}
