@@ -91,7 +91,7 @@ Propón el glosario del expediente en formato JSON.`,
     });
 
     // Glosario general: si un término ya está ahí, se usa su definición verificada.
-    const generales = await db.execute("SELECT termino, definicion FROM glosario");
+    const generales = await db.execute("SELECT termino, definicion FROM glosario WHERE verificado = 1");
     const mapaGeneral = new Map<string, string>();
     for (const g of generales.rows) {
       mapaGeneral.set(normalizar(String(g.termino)), String(g.definicion));
