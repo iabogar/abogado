@@ -94,7 +94,7 @@ const esGrupoCasos = (item: NavItem) => item.id === GRUPO_CASOS_ID;
 
 const ACCESOS: NavItem[] = [
   { id: "calculadoras", label: "Calculadoras", href: "/dashboard/calculadoras", icon: Calculator, color: "#F59E0B" },
-  { id: "directorio", label: "Directorio Judicial", href: "/dashboard/calculadoras/directorio-judicial", icon: Landmark, color: "#A855F7" },
+  { id: "directorio", label: "Directorio Judicial", href: "/dashboard/calculadoras/directorio-judicial", icon: Landmark, color: "#F3D46A" },
   { id: "glosario", label: "Glosario", href: "#", icon: BookOpen, color: "#10B981" },
   { id: "terminos", label: "Términos procesales", href: "#", icon: ScrollText, color: "#EC4899" },
 ];
