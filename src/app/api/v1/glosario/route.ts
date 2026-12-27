@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/turso";
 
+/** Quita tildes y pasa a minusculas para comparar "accion" con "acción". */
+function sinTildes(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export async function GET(req: NextRequest) {
   try {
     const db = getDb();
@@ -11,11 +16,6 @@ export async function GET(req: NextRequest) {
     let sql = "SELECT * FROM glosario WHERE 1=1";
     const args: any[] = [];
 
-    if (q.trim()) {
-      sql += " AND (termino LIKE ? OR definicion LIKE ? OR sinonimos LIKE ?)";
-      args.push(`%${q}%`, `%${q}%`, `%${q}%`);
-    }
-
     if (area.trim()) {
       sql += " AND area LIKE ?";
       args.push(`%${area}%`);
@@ -25,8 +25,21 @@ export async function GET(req: NextRequest) {
 
     const result = await db.execute({ sql, args });
 
+    // Cada palabra de la búsqueda debe aparecer en término, definición o sinónimos, sin importar tildes.
+    // Las palabras de menos de 3 letras (de, la, y) se ignoran.
+    const palabras = sinTildes(q)
+      .split(/\s+/)
+      .filter((p) => p.length >= 3);
+
+    const filas = palabras.length === 0
+      ? result.rows
+      : result.rows.filter((row: any) => {
+          const texto = sinTildes(`${row.termino || ""} ${row.definicion || ""} ${row.sinonimos || ""}`);
+          return palabras.every((p) => texto.includes(p));
+        });
+
     return NextResponse.json(
-      { success: true, total: result.rows.length, terminos: result.rows },
+      { success: true, total: filas.length, terminos: filas },
       { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
   } catch (error: any) {
