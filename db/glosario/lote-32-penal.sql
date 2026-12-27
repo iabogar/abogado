@@ -1,0 +1,3 @@
+-- Lote 32 (Penal): verificado = 1. Fuente: Ley 906 de 2004 (Código de Procedimiento Penal); descripción doctrinal de la audiencia preliminar de formulación de imputación y solicitud de medida de aseguramiento.
+INSERT INTO glosario (id, termino, definicion, area, sinonimos, ejemplo, verificado) VALUES
+('glo-l32-01', 'Audiencia Preliminar', 'Audiencia del proceso penal acusatorio de la Ley 906 de 2004 en la que se hace la formulación de imputación y, cuando corresponde, se solicita la medida de aseguramiento, antes de la acusación.', 'Penal', 'Audiencia preliminar de formulación de imputación', NULL, 1);
