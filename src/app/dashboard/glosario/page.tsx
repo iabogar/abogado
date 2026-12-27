@@ -24,7 +24,7 @@ const CLASES_BOTON_3D = "font-semibold text-white transition-all hover:scale-105
 
 const AREAS = [
   { id: "", nombre: "Todas" },
-  { id: "procedimental", nombre: "Procesal" },
+  { id: "procesal", nombre: "Procesal" },
   { id: "constitucional", nombre: "Constitucional" },
   { id: "laboral", nombre: "Laboral" },
   { id: "civil", nombre: "Civil" },
