@@ -190,24 +190,36 @@ export async function obtenerSentencia(numero: string): Promise<SentenciaEncontr
 export async function buscarGlosario(consulta: string, limite = 5) {
   const terminos = (construirConsultaFTS(consulta, 6) || "")
     .split(" OR ")
-    .map((t) => t.replace(/["*]/g, ""))
+    .map((t) => quitarTildes(t.replace(/["*]/g, "")))
     .filter(Boolean);
   if (terminos.length === 0) return [];
+  const consultaNorm = terminos.join(" ");
   const db = getDb();
-  const cond = terminos.map(() => "(termino LIKE ? OR sinonimos LIKE ?)").join(" OR ");
-  const args = terminos.flatMap((t) => [`%${t}%`, `%${t}%`]);
   try {
-    const r = await db.execute({
-      sql: `SELECT termino, definicion, area FROM glosario WHERE verificado = 1 AND (${cond}) LIMIT ?`,
-      args: [...args, limite],
-    });
-    return r.rows as any[];
+    // El glosario es pequeño: se trae lo verificado y se filtra en memoria para ignorar tildes.
+    const r = await db.execute(
+      "SELECT termino, definicion, area, sinonimos FROM glosario WHERE verificado = 1"
+    );
+    const puntuados = (r.rows as any[])
+      .map((row) => {
+        const term = quitarTildes(String(row.termino || "").toLowerCase());
+        const sin = quitarTildes(String(row.sinonimos || "").toLowerCase());
+        const aciertosTermino = terminos.filter((t) => term.includes(t)).length;
+        const aciertosSinonimos = terminos.filter((t) => sin.includes(t)).length;
+        const exacto = term === consultaNorm ? 100 : 0;
+        const score = exacto + aciertosTermino * 2 + aciertosSinonimos;
+        return { score, fila: { termino: row.termino, definicion: row.definicion, area: row.area } };
+      })
+      .filter((p) => p.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limite)
+      .map((p) => p.fila);
+    return puntuados;
   } catch (e) {
     console.error("Error en glosario:", e);
     return [];
   }
 }
-
 export async function totalesBase() {
   const db = getDb();
   const [n, s] = await Promise.all([
