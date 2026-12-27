@@ -14,6 +14,12 @@ const STOPWORDS = new Set(
   ).split(/\s+/)
 );
 
+/** Coincidencia por palabra completa; tolera plural ("tutela" ~ "tutelas"). */
+function coincideEnPalabras(texto: string, t: string) {
+  const palabras = new Set(texto.split(/[^a-z0-9]+/));
+  return palabras.has(t) || palabras.has(t + "s") || palabras.has(t + "es");
+}
+
 function quitarTildes(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
@@ -204,8 +210,8 @@ export async function buscarGlosario(consulta: string, limite = 5) {
       .map((row) => {
         const term = quitarTildes(String(row.termino || "").toLowerCase());
         const sin = quitarTildes(String(row.sinonimos || "").toLowerCase());
-        const aciertosTermino = terminos.filter((t) => term.includes(t)).length;
-        const aciertosSinonimos = terminos.filter((t) => sin.includes(t)).length;
+        const aciertosTermino = terminos.filter((t) => coincideEnPalabras(term, t)).length;
+        const aciertosSinonimos = terminos.filter((t) => coincideEnPalabras(sin, t)).length;
         const exacto = term === consultaNorm ? 100 : 0;
         const score = exacto + aciertosTermino * 2 + aciertosSinonimos;
         return { score, fila: { termino: row.termino, definicion: row.definicion, area: row.area } };
