@@ -750,6 +750,25 @@ function FormPresentacion({ datos, onChange, expediente, expedienteId, fases, ad
   );
 }
 
+// Cada etapa parte de lo guardado en la anterior, sin bloquear el flujo.
+// Solo aplica si la etapa todavia no tiene datos guardados.
+const PUNTO_DE_PARTIDA: Record<string, { desde: string; campoOrigen: string; campoDestino: string }> = {
+  analisis: { desde: "investigacion", campoOrigen: "contenido", campoDestino: "contenido" },
+  redaccion: { desde: "analisis", campoOrigen: "contenido", campoDestino: "cuerpo" },
+};
+
+function puntoDePartida(faseId: string, fases: Record<string, Fase>): any {
+  const regla = PUNTO_DE_PARTIDA[faseId];
+  if (!regla) return {};
+  const origen = fases[regla.desde];
+  if (!origen) return {};
+  let d: any;
+  try { d = JSON.parse(origen.datos); } catch { return {}; }
+  const texto = d?.[regla.campoOrigen];
+  if (typeof texto !== "string" || !texto.trim()) return {};
+  return { [regla.campoDestino]: texto };
+}
+
 // ========== COMPONENTE PRINCIPAL ==========
 function ExpedienteContent() {
   const params = useParams();
@@ -769,6 +788,12 @@ function ExpedienteContent() {
   const [modalPlantillas, setModalPlantillas] = useState(false);
   const [mostrarRecordatorios, setMostrarRecordatorios] = useState(false);
   const cargado = useRef(false);
+  // Borradores sin guardar por etapa: se conservan al cambiar de pestana.
+  const [borradores, setBorradores] = useState<Record<string, any>>({});
+  const cambiarFase = (nueva: string) => {
+    setBorradores((b) => ({ ...b, [faseActiva]: datosFase }));
+    setFaseActiva(nueva);
+  };
 
   const { toasts, addToast, removeToast } = useToast();
 
@@ -781,9 +806,10 @@ function ExpedienteContent() {
   }, [id]);
 
   useEffect(() => {
+    if (borradores[faseActiva] !== undefined) { setDatosFase(borradores[faseActiva]); return; }
     if (fases[faseActiva]) {
       try { setDatosFase(JSON.parse(fases[faseActiva].datos)); } catch { setDatosFase({}); }
-    } else { setDatosFase({}); }
+    } else { setDatosFase(puntoDePartida(faseActiva, fases)); }
   }, [faseActiva, fases]);
 
   const cargarDatos = async () => {
@@ -828,7 +854,7 @@ function ExpedienteContent() {
         headers: { "Content-Type": "application/json; charset=utf-8", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ fase: faseActiva, datos: datosFase }),
       });
-      if (res.ok) { addToast("✅ Fase guardada correctamente", "success", 3000); await cargarDatos(); }
+      if (res.ok) { addToast("✅ Fase guardada correctamente", "success", 3000); setBorradores((b) => { const c = { ...b }; delete c[faseActiva]; return c; }); await cargarDatos(); }
       else { addToast("❌ Error al guardar la fase", "error", 4000); }
     } catch (err) { console.error("Error guardando:", err); addToast("❌ Error de conexión al guardar", "error", 4000); }
     finally { setGuardando(false); }
@@ -842,7 +868,7 @@ function ExpedienteContent() {
     onNuevaFase: () => {
       const idx = fasesConfig.findIndex((f) => f.id === faseActiva);
       if (idx < fasesConfig.length - 1) {
-        setFaseActiva(fasesConfig[idx + 1].id);
+        cambiarFase(fasesConfig[idx + 1].id);
         addToast(`📍 Fase cambiada a: ${fasesConfig[idx + 1].nombre}`, "info", 2500);
       } else { addToast("📍 Ya estás en la última fase", "info", 2500); }
     },
@@ -951,7 +977,7 @@ function ExpedienteContent() {
               const tieneDatos = fases[fase.id];
               const activa = fase.id === faseActiva;
               return (
-                <button key={fase.id} onClick={() => setFaseActiva(fase.id)}
+                <button key={fase.id} onClick={() => cambiarFase(fase.id)}
                   className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm whitespace-nowrap ${CLASES_BOTON_3D} ${activa ? "" : "opacity-80"}`}
                   style={activa ? ESTILO_ORO_3D : ESTILO_AZUL_3D}>
                   <span>{fase.icono}</span><span>{fase.nombre}</span>
