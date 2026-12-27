@@ -15,6 +15,10 @@ interface Plantilla {
   area: string;
   campos_requeridos?: string;
   usuario_id?: string | null;
+  verificado?: number;
+  fuentes_revisadas?: number;
+  verificado_por?: string | null;
+  verificado_at?: string | null;
 }
 
 const TIPOS = [
@@ -91,6 +95,32 @@ export default function PlantillasPage() {
       addToast("No se pudo copiar. Selecciona el texto y copialo manualmente.", "error", 4000);
     }
   };
+  const estadoPlantilla = (p: Plantilla) => {
+    if (p.verificado === 1) return { texto: "Verificada", clase: "bg-green-500/20 text-green-300 border-green-400/40" };
+    if (p.fuentes_revisadas === 1) return { texto: "Fuentes revisadas", clase: "bg-blue-500/20 text-blue-200 border-blue-400/40" };
+    return { texto: "Pendiente", clase: "bg-white/10 text-white/60 border-white/20" };
+  };
+
+  const cambiarVerificacion = async (p: Plantilla) => {
+    const quitar = p.verificado === 1;
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${p.id}/verificar`, {
+        method: quitar ? "DELETE" : "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(quitar ? "Verificacion quitada" : "Plantilla verificada", "success", 3000);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudo actualizar", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    }
+  };
+
   const abrirCrear = () => {
     setEditando(null);
     setForm({
@@ -302,6 +332,10 @@ export default function PlantillasPage() {
                       )}
                     </div>
                     <p className="text-sm text-white/60 mb-4 line-clamp-2">{p.descripcion || "Sin descripción"}</p>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs border ${estadoPlantilla(p).clase}`}>{estadoPlantilla(p).texto}</span>
+                      <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">{p.verificado === 1 ? "Quitar verificacion" : "Marcar verificada"}</button>
+                    </div>
                     <button type="button" onClick={() => setVerPlantilla(p)} className="mb-4 w-full px-3 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Ver plantilla</button>
                     <div className="flex flex-wrap gap-1 mb-4">
                       {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo: string, i: number) => (
