@@ -1,0 +1,3 @@
+-- Lote 30 (Procesal): verificado = 1. Fuente: Diccionario panhispánico del español jurídico (RAE); Código General del Proceso (Ley 1564 de 2012) art. 117.
+INSERT INTO glosario (id, termino, definicion, area, sinonimos, ejemplo, verificado) VALUES
+('glo-l30-01', 'Preclusión', 'Pérdida de la oportunidad de realizar un acto procesal cuando se intenta fuera del plazo señalado. En el Código General del Proceso los términos para los actos de las partes y los auxiliares de la justicia son perentorios e improrrogables, salvo disposición en contrario. En materia penal, la preclusión también es una decisión que pone fin a la actuación por las causales que la ley establece.', 'Procesal', 'Pérdida de oportunidad procesal, Extemporaneidad', NULL, 1);

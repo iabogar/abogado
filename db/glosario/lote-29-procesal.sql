@@ -1,0 +1,3 @@
+-- Lote 29 (Procesal): verificado = 1. Fuente: Código General del Proceso (Ley 1564 de 2012) arts. 164 y 165.
+INSERT INTO glosario (id, termino, definicion, area, sinonimos, ejemplo, verificado) VALUES
+('glo-l29-01', 'Prueba', 'Medio por el cual se demuestran los hechos dentro de un proceso judicial. Las decisiones del juez deben fundarse en las pruebas aportadas y practicadas dentro de las oportunidades legales, y las obtenidas con violación del debido proceso son nulas de pleno derecho. Entre los medios que reconoce el Código General del Proceso están la declaración de parte, la confesión, el juramento, el testimonio, el dictamen pericial, la inspección judicial, los documentos y los indicios.', 'Procesal', 'Medio probatorio, Elemento probatorio', NULL, 1);
