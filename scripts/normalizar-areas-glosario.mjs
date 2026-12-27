@@ -11,6 +11,7 @@ const MAPA = {
   penal: 'Penal',
   procesal: 'Procesal',
   procedimental: 'Procesal',
+  mercantil: 'Comercial',
 };
 const ejecutar = process.argv.includes('--ejecutar');
 const db = createClient({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN });

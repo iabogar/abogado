@@ -32,6 +32,9 @@ const AREAS = [
   { id: "administrativo", nombre: "Administrativo" },
   { id: "comercial", nombre: "Comercial" },
   { id: "familia", nombre: "Familia" },
+  { id: "consumidor", nombre: "Consumidor" },
+  { id: "propiedad horizontal", nombre: "Propiedad horizontal" },
+  { id: "tributario", nombre: "Tributario" },
 ];
 
 export default function GlosarioPage() {
