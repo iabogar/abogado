@@ -45,6 +45,7 @@ export default function PlantillasPage() {
   const [filtroArea, setFiltroArea] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [loading, setLoading] = useState(true);
+  const [verPlantilla, setVerPlantilla] = useState<Plantilla | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Plantilla | null>(null);
@@ -82,6 +83,14 @@ export default function PlantillasPage() {
     }
   };
 
+  const copiarPlantilla = async (contenido: string) => {
+    try {
+      await navigator.clipboard.writeText(contenido);
+      addToast("Plantilla copiada. Pegala donde la necesites.", "success", 2500);
+    } catch {
+      addToast("No se pudo copiar. Selecciona el texto y copialo manualmente.", "error", 4000);
+    }
+  };
   const abrirCrear = () => {
     setEditando(null);
     setForm({
@@ -293,6 +302,7 @@ export default function PlantillasPage() {
                       )}
                     </div>
                     <p className="text-sm text-white/60 mb-4 line-clamp-2">{p.descripcion || "Sin descripción"}</p>
+                    <button type="button" onClick={() => setVerPlantilla(p)} className="mb-4 w-full px-3 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Ver plantilla</button>
                     <div className="flex flex-wrap gap-1 mb-4">
                       {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo: string, i: number) => (
                         <span key={i} className="px-2 py-0.5 rounded-full text-xs bg-white/5 text-white/40">
@@ -439,6 +449,23 @@ export default function PlantillasPage() {
         </div>
       )}
 
+      {verPlantilla && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setVerPlantilla(null)}>
+          <div className="rounded-2xl border border-white/30 w-full max-w-3xl max-h-[90vh] flex flex-col" style={{ background: "rgba(7,24,43,0.98)" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/20">
+              <div>
+                <h2 className="text-xl font-bold text-white">{verPlantilla.nombre}</h2>
+                <p className="text-xs text-white/50">{verPlantilla.area}</p>
+              </div>
+              <button type="button" onClick={() => copiarPlantilla(verPlantilla.contenido)} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#07182B] mr-2" style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 100%)" }}>Copiar</button>
+              <button onClick={() => setVerPlantilla(null)} className="text-white/60 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              <pre className="whitespace-pre-wrap text-sm text-white/85 font-mono">{verPlantilla.contenido}</pre>
+            </div>
+          </div>
+        </div>
+      )}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
     </main>
   );
