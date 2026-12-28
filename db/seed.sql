@@ -2224,6 +2224,10 @@ insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "c
 1. El recurso de apelación fue interpuesto en tiempo y forma.
 2. El juez inferior lo negó indebidamente.
 
+## FUNDAMENTOS DE DERECHO
+
+- Artículo 352 del Código General del Proceso
+
 ## PRETENSIONES
 
 **PRIMERA:** Conceder el recurso de apelación.
@@ -2270,7 +2274,7 @@ Con base en lo expuesto, solicito al Señor [JUEZ/MAGISTRADO]:
 ## FUNDAMENTOS DE DERECHO
 
 - Artículo 31 de la Constitución Política (doble instancia)
-- Artículo 309 del Código General del Proceso
+- Artículo 318 del Código General del Proceso
 - [Normas específicas aplicables al caso]
 
 ## PRUEBAS
