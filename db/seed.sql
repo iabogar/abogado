@@ -1551,8 +1551,7 @@ Decretar el divorcio de mutuo acuerdo y aprobar el acuerdo presentado.
 
 ## FUNDAMENTOS
 
-- Artículo 154 del Código Civil
-- Ley 25 de 1992
+- Artículo 154, numeral 9, del Código Civil, modificado por el artículo 6 de la Ley 25 de 1992
 
 Atentamente,
 
@@ -5092,7 +5091,6 @@ Yo, **[NOMBRE COMPLETO]**, identificado con la cédula de ciudadanía No. **[NÚ
 - Artículos 67, 25 y 53 de la Constitución Política
 - Ley 115 de 1994 (Ley General de Educación)
 - Estatuto Docente (Decreto 1278 de 2002)
-- Sentencia T-402 de 1992
 
 ## ANEXOS
 
@@ -5364,8 +5362,7 @@ Decretar el divorcio de mutuo acuerdo y aprobar el acuerdo presentado.
 
 ## FUNDAMENTOS
 
-- Artículo 154 del Código Civil
-- Ley 25 de 1992
+- Artículo 154, numeral 9, del Código Civil, modificado por el artículo 6 de la Ley 25 de 1992
 
 Atentamente,
 
