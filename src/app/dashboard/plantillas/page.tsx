@@ -50,6 +50,7 @@ export default function PlantillasPage() {
   const [busqueda, setBusqueda] = useState("");
   const [loading, setLoading] = useState(true);
   const [verPlantilla, setVerPlantilla] = useState<Plantilla | null>(null);
+  const [puedeCertificar, setPuedeCertificar] = useState<boolean | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Plantilla | null>(null);
@@ -65,6 +66,18 @@ export default function PlantillasPage() {
   useEffect(() => {
     cargarPlantillas();
   }, [filtroTipo, filtroArea]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("iabogar_token");
+    if (!token) {
+      setPuedeCertificar(false);
+      return;
+    }
+    fetch("/api/v1/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setPuedeCertificar(Boolean(data?.abogado?.tarjeta_verificada)))
+      .catch(() => setPuedeCertificar(false));
+  }, []);
 
   const cargarPlantillas = async () => {
     setLoading(true);
@@ -112,6 +125,29 @@ export default function PlantillasPage() {
       const data = await res.json();
       if (res.ok) {
         addToast(quitar ? "Verificacion quitada" : "Plantilla verificada", "success", 3000);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudo actualizar", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    }
+  };
+
+  const cambiarFuentes = async (p: Plantilla, revisadas: boolean) => {
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${p.id}/verificar`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ fuentes_revisadas: revisadas ? 1 : 0 }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(revisadas ? "Fuentes marcadas como revisadas" : "Revisión de fuentes retirada", "success", 3000);
         await cargarPlantillas();
       } else {
         addToast(data.message || "No se pudo actualizar", "error", 4000);
@@ -291,6 +327,12 @@ export default function PlantillasPage() {
             </div>
           </div>
 
+          {puedeCertificar === false && (
+            <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+              Solo abogados con tarjeta profesional verificada pueden marcar fuentes como revisadas y certificar plantillas.
+            </div>
+          )}
+
           {loading ? (
             <div className="text-center py-12 text-white">⏳ Cargando plantillas...</div>
           ) : plantillasFiltradas.length === 0 ? (
@@ -334,7 +376,20 @@ export default function PlantillasPage() {
                     <p className="text-sm text-white/60 mb-4 line-clamp-2">{p.descripcion || "Sin descripción"}</p>
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <span className={`px-2 py-0.5 rounded-full text-xs border ${estadoPlantilla(p).clase}`}>{estadoPlantilla(p).texto}</span>
-                      <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">{p.verificado === 1 ? "Quitar verificacion" : "Marcar verificada"}</button>
+                      {puedeCertificar === true && (
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {p.verificado !== 1 && p.fuentes_revisadas === 1 && (
+                            <button type="button" onClick={() => cambiarFuentes(p, false)} className="px-2 py-1 rounded-lg text-[11px] font-medium text-white/70 bg-white/5 hover:bg-white/10 transition-all">Quitar fuentes</button>
+                          )}
+                          {p.verificado === 1 ? (
+                            <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Quitar verificación</button>
+                          ) : p.fuentes_revisadas === 1 ? (
+                            <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Marcar verificada</button>
+                          ) : (
+                            <button type="button" onClick={() => cambiarFuentes(p, true)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Marcar fuentes revisadas</button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <button type="button" onClick={() => setVerPlantilla(p)} className="mb-4 w-full px-3 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Ver plantilla</button>
                     <div className="flex flex-wrap gap-1 mb-4">
