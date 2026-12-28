@@ -1,0 +1,241 @@
+/* Rediseño visual del expediente: badge circular con el código, pestañas de
+   etapas con chips redondeados y panel glass. Solo estilos: no altera la
+   lógica, el guardado ni el flujo de fases. */
+
+.badgeExpediente {
+  width: 74px;
+  height: 74px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 9px;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  color: #2b1b03;
+  background: radial-gradient(circle at 32% 24%, #ffe985, #f3d46a 42%, #dda632 76%, #b97f16);
+  border: 2px solid rgba(255, 240, 190, 0.85);
+  box-shadow:
+    0 0 0 4px rgba(243, 212, 106, 0.16),
+    0 8px 24px rgba(218, 165, 32, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 4px rgba(122, 82, 0, 0.4);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+  padding: 0.35rem 0.25rem 0.75rem;
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 1rem 0.5rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  background: linear-gradient(160deg, rgba(37, 99, 235, 0.22), rgba(7, 24, 43, 0.42));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: rgba(226, 238, 255, 0.82);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 16px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.tab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(243, 212, 106, 0.55);
+  color: #ffffff;
+}
+
+.tab:focus-visible {
+  outline: 2px solid rgba(243, 212, 106, 0.85);
+  outline-offset: 2px;
+}
+
+.tabActiva,
+.tabActiva:hover {
+  color: #2b1b03;
+  border-color: rgba(255, 240, 190, 0.85);
+  background: linear-gradient(135deg, #ffe985, #f3d46a 45%, #dda632 78%, #b97f16);
+  box-shadow:
+    0 8px 22px rgba(218, 165, 32, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.tabIcono {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  background: var(--fase-color, #25618a);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.tabActiva .tabIcono {
+  color: #ffe985;
+  background: rgba(7, 24, 43, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.tabPunto {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.panel {
+  position: relative;
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid rgba(148, 197, 255, 0.22);
+  background:
+    radial-gradient(700px 180px at 8% 0%, rgba(243, 212, 106, 0.1), transparent 65%),
+    linear-gradient(160deg, rgba(16, 43, 78, 0.78), rgba(7, 24, 43, 0.88) 60%, rgba(7, 24, 43, 0.94));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.panelCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.panelTitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.panelIcono {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  background: linear-gradient(160deg, var(--fase-color, #25618a), rgba(7, 24, 43, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.panelNombre {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.panelEstado {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.panelEstadoPunto {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+
+.panelEstadoVacio {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+}
+
+.atajos {
+  display: none;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.atajo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tecla {
+  padding: 0.22rem 0.5rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e4d2a4;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.68rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+@media (min-width: 768px) {
+  .atajos {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .badgeExpediente {
+    width: 60px;
+    height: 60px;
+    font-size: 9px;
+    padding: 7px;
+  }
+
+  .panel {
+    padding: 1.1rem;
+  }
+}

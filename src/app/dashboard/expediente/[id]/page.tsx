@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState, useEffect, useRef, Suspense } from "react";
+import type { CSSProperties } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Search, Brain, PenLine, Scale, Presentation } from "lucide-react";
 import { exportarAPDF, exportarAWord } from "@/lib/exportar";
+import styles from "./expediente.module.css";
 import { fetchWithRetry } from "@/lib/fetch-retry";
 import MarkdownViewer from "@/components/MarkdownViewer";
 import ModalGlosario from "@/components/ModalGlosario";
@@ -46,6 +49,15 @@ const fasesConfig = [
   { id: "revision", nombre: "Revisión", icono: "⚖️", color: "#F59E0B" },
   { id: "presentacion", nombre: "Presentación", icono: "📊", color: "#EF4444" },
 ];
+
+// Iconos de las etapas para las pestañas y la cabecera del panel.
+const ICONOS_FASE: Record<string, typeof Search> = {
+  investigacion: Search,
+  analisis: Brain,
+  redaccion: PenLine,
+  revision: Scale,
+  presentacion: Presentation,
+};
 
 // Estilos de botón: oro acrílico y azul acrílico, ambos en 3D
 const ESTILO_ORO_3D = {
@@ -895,6 +907,7 @@ function ExpedienteContent() {
   };
 
   const faseActual = fasesConfig.find((f) => f.id === faseActiva)!;
+  const IconoFaseActual = ICONOS_FASE[faseActual.id] ?? Search;
 
   useAtajos({
     onGlosario: () => setModalGlosarioExp(true),
@@ -970,9 +983,18 @@ function ExpedienteContent() {
               >
                 ← Dashboard
               </Link>
-              <div>
-                <h1 className="text-xl font-serif font-bold text-white">{expediente.numero}</h1>
-                <p className="text-sm text-[#E4D2A4]">{expediente.cliente}</p>
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={styles.badgeExpediente}
+                  title={`Expediente ${expediente.numero}`}
+                  aria-label={`Expediente ${expediente.numero}`}
+                >
+                  {expediente.numero}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-white/45">Expediente</p>
+                  <h1 className="text-lg sm:text-xl font-serif font-bold text-[#E4D2A4] truncate">{expediente.cliente}</h1>
+                </div>
               </div>
             </div>
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-500/20 text-green-300 border border-green-500/30">{expediente.estado}</span>
@@ -1006,36 +1028,48 @@ function ExpedienteContent() {
             consentimientoFecha={expediente.consentimiento_fecha}
           />
 
-          <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+          <div className={styles.tabs} role="tablist" aria-label="Etapas del expediente">
             {fasesConfig.map((fase) => {
               const tieneDatos = fases[fase.id];
               const activa = fase.id === faseActiva;
+              const IconoFase = ICONOS_FASE[fase.id] ?? Search;
               return (
-                <button key={fase.id} onClick={() => cambiarFase(fase.id)}
-                  className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm whitespace-nowrap ${CLASES_BOTON_3D} ${activa ? "" : "opacity-80"}`}
-                  style={activa ? ESTILO_ORO_3D : ESTILO_AZUL_3D}>
-                  <span>{fase.icono}</span><span>{fase.nombre}</span>
-                  {tieneDatos && <span className="w-2 h-2 rounded-full bg-white/80"></span>}
+                <button
+                  key={fase.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  onClick={() => cambiarFase(fase.id)}
+                  className={`${styles.tab} ${activa ? styles.tabActiva : ""}`}
+                >
+                  <span className={styles.tabIcono} style={{ "--fase-color": fase.color } as CSSProperties}>
+                    <IconoFase size={16} strokeWidth={2.2} />
+                  </span>
+                  <span>{fase.nombre}</span>
+                  {tieneDatos && <span className={styles.tabPunto} aria-label="Datos guardados"></span>}
                 </button>
               );
             })}
           </div>
 
-          <div className="rounded-2xl border border-white/20 backdrop-blur-md p-6" style={{ background: "rgba(255, 255, 255, 0.05)" }}>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{faseActual.icono}</span>
+          <div className={styles.panel}>
+            <div className={styles.panelCabecera}>
+              <div className={styles.panelTitulo}>
+                <span className={styles.panelIcono} style={{ "--fase-color": faseActual.color } as CSSProperties}>
+                  <IconoFaseActual size={22} strokeWidth={2.2} />
+                </span>
                 <div>
-                  <h2 className="text-xl font-bold text-white">{faseActual.nombre}</h2>
-                  <p className="text-sm text-white/60">{fases[faseActiva] ? "Datos guardados" : "Sin datos guardados"}</p>
+                  <h2 className={styles.panelNombre}>{faseActual.nombre}</h2>
+                  <p className={styles.panelEstado}>
+                    <span className={`${styles.panelEstadoPunto} ${fases[faseActiva] ? "" : styles.panelEstadoVacio}`}></span>
+                    {fases[faseActiva] ? "Datos guardados" : "Sin datos guardados"}
+                  </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="hidden md:flex items-center gap-2 text-xs text-white/40">
-                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10">Ctrl+K</span><span>Glosario</span>
-                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10 ml-2">Ctrl+S</span><span>Guardar</span>
-                  <span className="px-2 py-1 rounded bg-white/5 border border-white/10 ml-2">Ctrl+N</span><span>Siguiente</span>
-                </div>
+              <div className={styles.atajos}>
+                <span className={styles.atajo}><kbd className={styles.tecla}>Ctrl+K</kbd><span>Glosario</span></span>
+                <span className={styles.atajo}><kbd className={styles.tecla}>Ctrl+S</kbd><span>Guardar</span></span>
+                <span className={styles.atajo}><kbd className={styles.tecla}>Ctrl+N</kbd><span>Siguiente</span></span>
               </div>
             </div>
 
