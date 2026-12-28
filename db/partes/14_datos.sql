@@ -280,9 +280,9 @@ Atentamente,
 C.C. No. [NÚMERO] de [LUGAR]
 Teléfono: [TELÉFONO]
 Correo: [EMAIL]', 'peticionario,entidad,peticion', 'constitucional', '1', '2026-12-06 23:23:36', null);
-insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('poder-001', 'poder', 'Poder General para Apoderado Judicial', 'Plantilla de poder general para apoderar abogado en procesos judiciales', '**PODER GENERAL**
+insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('poder-001', 'poder', 'Poder Especial para Apoderado Judicial', 'Plantilla de poder especial para apoderar abogado en un proceso judicial', '**PODER ESPECIAL**
 
-Yo, **[NOMBRE COMPLETO DEL PODERDANTE]**, mayor de edad, identificado con la cédula de ciudadanía No. **[NÚMERO]** expedida en [LUGAR], en mi calidad de [CALIDAD: accionante/demandante/apoderado], por medio del presente documento confiero **PODER GENERAL, AMPLIO Y SUFICIENTE** al abogado **[NOMBRE DEL APODERADO]**, identificado con la cédula de ciudadanía No. **[NÚMERO]** y portador de la Tarjeta Profesional No. **[NÚMERO]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en el proceso de la referencia.
+Yo, **[NOMBRE COMPLETO DEL PODERDANTE]**, mayor de edad, identificado con la cédula de ciudadanía No. **[NÚMERO]** expedida en [LUGAR], en mi calidad de [CALIDAD: accionante/demandante/apoderado], por medio del presente documento confiero **PODER ESPECIAL** al abogado **[NOMBRE DEL APODERADO]**, identificado con la cédula de ciudadanía No. **[NÚMERO]** y portador de la Tarjeta Profesional No. **[NÚMERO]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en el proceso de la referencia.
 
 ## FACULTADES
 
@@ -297,7 +297,7 @@ El apoderado queda facultado para:
 7. **Transigir** y conciliar en los términos que estime pertinentes.
 8. **Recibir pagos** y otorgar recibos a satisfacción.
 9. **Sustituir** el presente poder, total o parcialmente.
-10. **Revoar** la sustitución que hubiere hecho.
+10. **Revocar** la sustitución que hubiere hecho.
 11. Ejercer en general todas las facultades necesarias para la defensa de mis intereses.
 
 ## PROCESO DE LA REFERENCIA

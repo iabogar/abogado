@@ -220,9 +220,9 @@ Atentamente,
 
 **[NOMBRE_DEL_ACCIONANTE]**
 C.C. No. **[NÚMERO_DE_CÉDULA]**', 'NOMBRE_DEL_ACCIONANTE,NÚMERO_DE_CÉDULA,NOMBRE_DEL_FONDO_DE_PENSIONES,MONTO,CIUDAD', 'constitucional', '1', '2026-12-09 21:06:04', null);
-insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('4ecc267a-47f5-490c-a582-88191f16383b', 'poder', 'Poder general para actuaciones judiciales', 'Poder general para que un abogado represente a su cliente en todas las actuaciones judiciales.', '**PODER GENERAL**
+insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('4ecc267a-47f5-490c-a582-88191f16383b', 'poder', 'Poder especial para actuaciones judiciales', 'Poder especial para que un abogado represente a su cliente en un proceso judicial determinado.', '**PODER ESPECIAL**
 
-Yo, **[NOMBRE_DEL_PODERDANTE]**, identificado con cédula de ciudadanía No. **[NÚMERO_DE_CÉDULA]** expedida en **[LUGAR_DE_EXPEDICIÓN]**, por medio del presente documento confiero **PODER GENERAL, AMPLIO Y SUFICIENTE** al abogado **[NOMBRE_DEL_ABOGADO]**, identificado con cédula de ciudadanía No. **[NÚMERO_DE_CÉDULA_DEL_ABOGADO]** y tarjeta profesional No. **[NÚMERO_DE_TARJETA_PROFESIONAL]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en todos los procesos judiciales, administrativos y arbitrales en los que sea parte.
+Yo, **[NOMBRE_DEL_PODERDANTE]**, identificado con cédula de ciudadanía No. **[NÚMERO_DE_CÉDULA]** expedida en **[LUGAR_DE_EXPEDICIÓN]**, por medio del presente documento confiero **PODER ESPECIAL** al abogado **[NOMBRE_DEL_ABOGADO]**, identificado con cédula de ciudadanía No. **[NÚMERO_DE_CÉDULA_DEL_ABOGADO]** y tarjeta profesional No. **[NÚMERO_DE_TARJETA_PROFESIONAL]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en el proceso **[TIPO_DE_PROCESO]** que se sigue ante el **[JUZGADO]** de **[CIUDAD]**, bajo el radicado No. **[NÚMERO_DE_RADICADO]**.
 
 ### FACULTADES
 
@@ -2034,9 +2034,9 @@ Atentamente,
 C.C. No. [NÚMERO] de [LUGAR]
 Teléfono: [TELÉFONO]
 Correo: [EMAIL]', 'peticionario,entidad,peticion', 'constitucional', '1', '2026-12-06 23:23:36', null);
-insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('poder-001', 'poder', 'Poder General para Apoderado Judicial', 'Plantilla de poder general para apoderar abogado en procesos judiciales', '**PODER GENERAL**
+insert into "plantillas" ("id", "tipo", "nombre", "descripcion", "contenido", "campos_requeridos", "area", "activo", "created_at", "usuario_id") values ('poder-001', 'poder', 'Poder Especial para Apoderado Judicial', 'Plantilla de poder especial para apoderar abogado en un proceso judicial', '**PODER ESPECIAL**
 
-Yo, **[NOMBRE COMPLETO DEL PODERDANTE]**, mayor de edad, identificado con la cédula de ciudadanía No. **[NÚMERO]** expedida en [LUGAR], en mi calidad de [CALIDAD: accionante/demandante/apoderado], por medio del presente documento confiero **PODER GENERAL, AMPLIO Y SUFICIENTE** al abogado **[NOMBRE DEL APODERADO]**, identificado con la cédula de ciudadanía No. **[NÚMERO]** y portador de la Tarjeta Profesional No. **[NÚMERO]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en el proceso de la referencia.
+Yo, **[NOMBRE COMPLETO DEL PODERDANTE]**, mayor de edad, identificado con la cédula de ciudadanía No. **[NÚMERO]** expedida en [LUGAR], en mi calidad de [CALIDAD: accionante/demandante/apoderado], por medio del presente documento confiero **PODER ESPECIAL** al abogado **[NOMBRE DEL APODERADO]**, identificado con la cédula de ciudadanía No. **[NÚMERO]** y portador de la Tarjeta Profesional No. **[NÚMERO]** del Consejo Superior de la Judicatura, para que en mi nombre y representación actúe en el proceso de la referencia.
 
 ## FACULTADES
 
@@ -2051,7 +2051,7 @@ El apoderado queda facultado para:
 7. **Transigir** y conciliar en los términos que estime pertinentes.
 8. **Recibir pagos** y otorgar recibos a satisfacción.
 9. **Sustituir** el presente poder, total o parcialmente.
-10. **Revoar** la sustitución que hubiere hecho.
+10. **Revocar** la sustitución que hubiere hecho.
 11. Ejercer en general todas las facultades necesarias para la defensa de mis intereses.
 
 ## PROCESO DE LA REFERENCIA
