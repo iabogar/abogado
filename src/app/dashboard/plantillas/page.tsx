@@ -21,6 +21,54 @@ interface Plantilla {
   verificado_at?: string | null;
 }
 
+interface CitaFuente {
+  texto: string;
+  tipo: string;
+  referencia: string;
+  estado: "verificada" | "no_encontrada" | "no_verificable";
+  url_fuente?: string;
+  vigencia?: string;
+  detalle?: string;
+}
+
+interface VerificacionFuentes {
+  citas: CitaFuente[];
+  total: number;
+  verificadas: number;
+  no_encontradas: number;
+  no_verificables: number;
+  marcadores?: number;
+  alertas?: { tipo: string; fragmento: string; referencias: string[] }[];
+  sinCitas?: boolean;
+  puedeVerificar?: boolean;
+  motivo?: string | null;
+}
+
+interface ResultadoVerificacionModal {
+  nombre: string;
+  ok: boolean;
+  sinCitas?: boolean;
+  mensaje?: string;
+  verificacion?: VerificacionFuentes | null;
+}
+
+interface ResultadoLote {
+  resumen: { total: number; verificadas: number; sin_citas: number; no_verificadas: number };
+  resultados: {
+    id: string;
+    nombre: string;
+    estado: "verificada" | "sin_citas" | "no_verificada";
+    motivo?: string | null;
+    total: number;
+    verificadas: number;
+    no_encontradas: number;
+    no_verificables: number;
+    marcadores?: number;
+    alertas?: { tipo: string; fragmento: string; referencias: string[] }[];
+    citas_sin_verificar: { tipo: string; referencia: string; estado: string; detalle?: string; url_fuente?: string }[];
+  }[];
+}
+
 const TIPOS = [
   { id: "tutela", nombre: "Acción de Tutela", icono: "🛡️" },
   { id: "demanda", nombre: "Demanda", icono: "📜" },
@@ -51,6 +99,10 @@ export default function PlantillasPage() {
   const [loading, setLoading] = useState(true);
   const [verPlantilla, setVerPlantilla] = useState<Plantilla | null>(null);
   const [puedeCertificar, setPuedeCertificar] = useState<boolean | null>(null);
+  const [verificandoId, setVerificandoId] = useState<string | null>(null);
+  const [verificandoLote, setVerificandoLote] = useState(false);
+  const [resultadoModal, setResultadoModal] = useState<ResultadoVerificacionModal | null>(null);
+  const [resultadoLote, setResultadoLote] = useState<ResultadoLote | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Plantilla | null>(null);
@@ -134,7 +186,7 @@ export default function PlantillasPage() {
     }
   };
 
-  const cambiarFuentes = async (p: Plantilla, revisadas: boolean) => {
+  const quitarFuentes = async (p: Plantilla) => {
     try {
       const token = localStorage.getItem("iabogar_token");
       const res = await fetch(`/api/v1/plantillas/${p.id}/verificar`, {
@@ -143,17 +195,76 @@ export default function PlantillasPage() {
           "Content-Type": "application/json; charset=utf-8",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ fuentes_revisadas: revisadas ? 1 : 0 }),
+        body: JSON.stringify({ fuentes_revisadas: 0 }),
       });
       const data = await res.json();
       if (res.ok) {
-        addToast(revisadas ? "Fuentes marcadas como revisadas" : "Revisión de fuentes retirada", "success", 3000);
+        addToast("Revisión de fuentes retirada", "success", 3000);
         await cargarPlantillas();
       } else {
         addToast(data.message || "No se pudo actualizar", "error", 4000);
       }
     } catch {
       addToast("Error de conexion", "error", 4000);
+    }
+  };
+
+  const verificarPlantilla = async (p: Plantilla) => {
+    setVerificandoId(p.id);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${p.id}/verificar`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(data.sinCitas ? "Plantilla verificada: no cita fuentes legales" : "Plantilla verificada con fuentes reales", "success", 3500);
+        setResultadoModal({
+          nombre: p.nombre,
+          ok: true,
+          sinCitas: Boolean(data.sinCitas),
+          verificacion: data.verificacion,
+        });
+        await cargarPlantillas();
+      } else if (data.verificacion) {
+        setResultadoModal({
+          nombre: p.nombre,
+          ok: false,
+          mensaje: data.message || "Las fuentes citadas no se pudieron verificar.",
+          verificacion: data.verificacion,
+        });
+      } else {
+        addToast(data.message || "No se pudo verificar la plantilla", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setVerificandoId(null);
+    }
+  };
+
+  const verificarPendientes = async () => {
+    if (!confirm("Se contrastarán las citas de todas las plantillas pendientes contra la base de fuentes oficiales. Solo se marcarán como verificadas aquellas cuyas fuentes citadas existan en esa base. ¿Continuar?")) return;
+    setVerificandoLote(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/plantillas/verificar-fuentes", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setResultadoLote({ resumen: data.resumen, resultados: data.resultados || [] });
+        addToast(`Verificación completada: ${data.resumen.verificadas} verificadas, ${data.resumen.sin_citas} sin citas, ${data.resumen.no_verificadas} no verificadas`, "success", 5000);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudieron verificar las plantillas", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setVerificandoLote(false);
     }
   };
 
@@ -324,12 +435,28 @@ export default function PlantillasPage() {
                   <option key={a.id} value={a.id} style={{ background: "#07182B" }}>{a.nombre}</option>
                 ))}
               </select>
+              {puedeCertificar === true && (
+                <button
+                  type="button"
+                  onClick={verificarPendientes}
+                  disabled={verificandoLote}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-[#07182B] transition-all hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
+                  style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 100%)" }}
+                >
+                  {verificandoLote ? "Verificando fuentes reales..." : "Verificar pendientes con fuentes reales"}
+                </button>
+              )}
             </div>
           </div>
 
           {puedeCertificar === false && (
             <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-              Solo abogados con tarjeta profesional verificada pueden marcar fuentes como revisadas y certificar plantillas.
+              Solo abogados con tarjeta profesional verificada pueden certificar plantillas.
+            </div>
+          )}
+          {puedeCertificar === true && (
+            <div className="mb-6 rounded-xl border border-sky-400/25 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
+              La verificación contrasta las citas de cada plantilla contra la base de fuentes oficiales (textos de normas y sentencias con su enlace oficial) y revisa que cifras y citas textuales coincidan con el artículo citado. Solo se certifica si todas las fuentes citadas existen en esa base y no hay advertencias de exactitud; las plantillas sin citas legales se informan como tales.
             </div>
           )}
 
@@ -378,15 +505,22 @@ export default function PlantillasPage() {
                       <span className={`px-2 py-0.5 rounded-full text-xs border ${estadoPlantilla(p).clase}`}>{estadoPlantilla(p).texto}</span>
                       {puedeCertificar === true && (
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          {p.verificado !== 1 && p.fuentes_revisadas === 1 && (
-                            <button type="button" onClick={() => cambiarFuentes(p, false)} className="px-2 py-1 rounded-lg text-[11px] font-medium text-white/70 bg-white/5 hover:bg-white/10 transition-all">Quitar fuentes</button>
-                          )}
                           {p.verificado === 1 ? (
                             <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Quitar verificación</button>
-                          ) : p.fuentes_revisadas === 1 ? (
-                            <button type="button" onClick={() => cambiarVerificacion(p)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Marcar verificada</button>
                           ) : (
-                            <button type="button" onClick={() => cambiarFuentes(p, true)} className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all">Marcar fuentes revisadas</button>
+                            <>
+                              {p.fuentes_revisadas === 1 && (
+                                <button type="button" onClick={() => quitarFuentes(p)} className="px-2 py-1 rounded-lg text-[11px] font-medium text-white/70 bg-white/5 hover:bg-white/10 transition-all">Quitar fuentes</button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => verificarPlantilla(p)}
+                                disabled={verificandoId === p.id}
+                                className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/20 transition-all disabled:opacity-60"
+                              >
+                                {verificandoId === p.id ? "Verificando fuentes..." : "Verificar con fuentes reales"}
+                              </button>
+                            </>
                           )}
                         </div>
                       )}
@@ -551,6 +685,148 @@ export default function PlantillasPage() {
             </div>
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <pre className="whitespace-pre-wrap text-sm text-white/85 font-mono">{verPlantilla.contenido}</pre>
+            </div>
+          </div>
+        </div>
+      )}
+      {resultadoModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setResultadoModal(null)}>
+          <div className="rounded-2xl border border-white/30 w-full max-w-2xl max-h-[90vh] flex flex-col" style={{ background: "rgba(7,24,43,0.98)" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/20">
+              <div>
+                <h2 className="text-xl font-bold text-white">Verificación con fuentes reales</h2>
+                <p className="text-xs text-white/50">{resultadoModal.nombre}</p>
+              </div>
+              <button onClick={() => setResultadoModal(null)} className="text-white/60 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              <div className={`rounded-xl border px-4 py-3 text-sm ${resultadoModal.ok ? "border-green-400/40 bg-green-500/15 text-green-100" : "border-red-400/40 bg-red-500/15 text-red-100"}`}>
+                {resultadoModal.ok
+                  ? resultadoModal.sinCitas
+                    ? "No se detectaron citas de fuentes legales en el texto. La plantilla quedó certificada tras la comprobación."
+                    : "Todas las fuentes citadas existen en la base de fuentes oficiales. La plantilla quedó certificada."
+                  : resultadoModal.mensaje || "No se pudo verificar la plantilla."}
+              </div>
+
+              {resultadoModal.verificacion && (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                    <div className="rounded-lg bg-white/5 border border-white/10 px-2 py-2 text-white/70">Citas: <b className="text-white">{resultadoModal.verificacion.total}</b></div>
+                    <div className="rounded-lg bg-green-500/10 border border-green-400/20 px-2 py-2 text-green-200">Verificadas: <b>{resultadoModal.verificacion.verificadas}</b></div>
+                    <div className="rounded-lg bg-red-500/10 border border-red-400/20 px-2 py-2 text-red-200">No encontradas: <b>{resultadoModal.verificacion.no_encontradas}</b></div>
+                    <div className="rounded-lg bg-amber-500/10 border border-amber-400/20 px-2 py-2 text-amber-200">No verificables: <b>{resultadoModal.verificacion.no_verificables}</b></div>
+                  </div>
+
+                  {resultadoModal.verificacion.citas.length > 0 && (
+                    <ul className="space-y-2">
+                      {resultadoModal.verificacion.citas.map((c, i) => (
+                        <li key={`${c.tipo}-${c.referencia}-${i}`} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
+                            <span>{c.estado === "verificada" ? "✅" : c.estado === "no_encontrada" ? "❌" : "⚠️"}</span>
+                            <span className="font-medium text-white break-words">{c.referencia}</span>
+                            <span className="text-[11px] text-white/45 uppercase">{c.tipo}</span>
+                            {c.url_fuente && (
+                              <a href={c.url_fuente} target="_blank" rel="noreferrer" className="text-[11px] text-sky-300 hover:text-sky-200 underline">
+                                Fuente oficial ↗
+                              </a>
+                            )}
+                          </div>
+                          <p className="text-xs text-white/55 mt-1">
+                            {c.estado === "verificada"
+                              ? "Existe en la base de fuentes oficiales."
+                              : c.estado === "no_encontrada"
+                              ? "No está en la base de fuentes oficiales."
+                              : "No se puede verificar automáticamente."}
+                            {c.detalle ? ` ${c.detalle}` : ""}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {resultadoModal.verificacion.alertas && resultadoModal.verificacion.alertas.length > 0 && (
+                    <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3">
+                      <p className="text-xs font-semibold text-amber-200 mb-2">Advertencias de exactitud (revisar antes de radicar)</p>
+                      <ul className="space-y-1 text-xs text-amber-100/90">
+                        {resultadoModal.verificacion.alertas.slice(0, 12).map((a, i) => (
+                          <li key={i}>
+                            {a.tipo === "cita_textual" ? "Comentario entre comillas no coincide con el artículo citado: " : "Cifra o plazo no aparece en el artículo citado: "}
+                            <span className="font-medium">{a.fragmento.slice(0, 160)}</span> ({a.referencias.join(", ")})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="px-6 py-4 border-t border-white/20 flex justify-end">
+              <button onClick={() => setResultadoModal(null)} className="px-5 py-2 rounded-xl font-semibold text-white bg-white/10 border border-white/30 hover:bg-white/20">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {resultadoLote && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setResultadoLote(null)}>
+          <div className="rounded-2xl border border-white/30 w-full max-w-3xl max-h-[90vh] flex flex-col" style={{ background: "rgba(7,24,43,0.98)" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/20">
+              <div>
+                <h2 className="text-xl font-bold text-white">Verificación de pendientes con fuentes reales</h2>
+                <p className="text-xs text-white/50">Solo se certificaron las plantillas con todas sus fuentes citadas en la base oficial.</p>
+              </div>
+              <button onClick={() => setResultadoLote(null)} className="text-white/60 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                <div className="rounded-lg bg-white/5 border border-white/10 px-2 py-2 text-white/70">Revisadas: <b className="text-white">{resultadoLote.resumen.total}</b></div>
+                <div className="rounded-lg bg-green-500/10 border border-green-400/20 px-2 py-2 text-green-200">Verificadas: <b>{resultadoLote.resumen.verificadas}</b></div>
+                <div className="rounded-lg bg-sky-500/10 border border-sky-400/20 px-2 py-2 text-sky-200">Sin citas: <b>{resultadoLote.resumen.sin_citas}</b></div>
+                <div className="rounded-lg bg-red-500/10 border border-red-400/20 px-2 py-2 text-red-200">No verificadas: <b>{resultadoLote.resumen.no_verificadas}</b></div>
+              </div>
+              <ul className="space-y-2">
+                {resultadoLote.resultados.map((r) => (
+                  <li key={r.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-white">{r.nombre}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] border ${r.estado === "verificada" ? "bg-green-500/20 text-green-200 border-green-400/40" : r.estado === "sin_citas" ? "bg-sky-500/20 text-sky-200 border-sky-400/40" : "bg-red-500/20 text-red-200 border-red-400/40"}`}>
+                        {r.estado === "verificada" ? "Verificada" : r.estado === "sin_citas" ? "Sin citas legales" : "No verificada"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-white/55 mt-1">
+                      Citas: {r.total} · verificadas: {r.verificadas} · no encontradas: {r.no_encontradas} · no verificables: {r.no_verificables}
+                      {r.marcadores ? ` · marcadores: ${r.marcadores}` : ""}
+                    </p>
+                    {r.motivo && <p className="text-xs text-red-200/90 mt-1">{r.motivo}</p>}
+                    {r.estado === "no_verificada" && r.citas_sin_verificar.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-xs text-white/60">
+                        {r.citas_sin_verificar.map((c, i) => (
+                          <li key={i}>
+                            {c.estado === "no_encontrada" ? "❌" : "⚠️"} {c.referencia}
+                            {c.detalle ? ` — ${c.detalle}` : ""}
+                            {c.url_fuente && (
+                              <a href={c.url_fuente} target="_blank" rel="noreferrer" className="ml-1 text-sky-300 hover:text-sky-200 underline">Fuente oficial ↗</a>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {r.estado === "no_verificada" && r.alertas && r.alertas.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-xs text-amber-200/80">
+                        {r.alertas.slice(0, 8).map((a, i) => (
+                          <li key={i}>
+                            ⚠️ {a.tipo === "cita_textual" ? "Cita textual no coincide: " : "Cifra/plazo no aparece en el artículo citado: "}
+                            {a.fragmento.slice(0, 140)} ({a.referencias.join(", ")})
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="px-6 py-4 border-t border-white/20 flex justify-end">
+              <button onClick={() => setResultadoLote(null)} className="px-5 py-2 rounded-xl font-semibold text-white bg-white/10 border border-white/30 hover:bg-white/20">Cerrar</button>
             </div>
           </div>
         </div>
