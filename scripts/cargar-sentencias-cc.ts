@@ -63,14 +63,27 @@ async function main() {
       continue;
     }
     try {
-      const texto = htmlATexto(await descargar(n.url));
       const [, tipo, num, a2] = n.numero.match(/^([A-Z]+)-0*(\d+)\/(\d{2})$/)!;
-      const patron = new RegExp(`${tipo}\\s*-\\s*0*${num}\\s*(?:/|-|de)\\s*(?:19|20)?${a2}\\b`, "i");
+      const patron = new RegExp(`${tipo}[\\s.-]*0*${num}\\s*(?:/|-|de)\\s*(?:19|20)?${a2}\\b`, "i");
+      // Algunas sentencias antiguas de la Corte usan URL sin guion tras el tipo
+      // (p. ej. SU090-00.htm en vez de SU-090-00.htm): se intenta como alternativa.
+      const numPad = String(Number(num)).padStart(3, "0");
+      const urlAlterna = n.url.replace(new RegExp(`/${tipo}-${numPad}-`), `/${tipo}${numPad}-`);
+      const urls = urlAlterna !== n.url ? [n.url, urlAlterna] : [n.url];
+      let texto = "";
+      let urlUsada = n.url;
+      for (const url of urls) {
+        texto = htmlATexto(await descargar(url));
+        if (patron.test(texto.slice(0, 6000))) {
+          urlUsada = url;
+          break;
+        }
+      }
       if (!patron.test(texto.slice(0, 6000))) {
         descartadas.push(`${n.numero} (la página no corresponde)`);
       } else {
         const d = extraer(texto);
-        cargadas.push({ ...n, ...d });
+        cargadas.push({ ...n, url: urlUsada, ...d });
         console.log(`✅ ${n.numero}  ${d.magistrado ? "· M.P. " + d.magistrado : ""}`);
       }
     } catch (e: any) {
