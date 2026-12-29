@@ -333,6 +333,15 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
     });
   }
 
+  // Una norma o artículo derogado o declarado inexequible no se certifica
+  // automáticamente: el abogado debe revisar esa cita antes de certificar.
+  for (const c of citas) {
+    if (c.estado === "verificada" && (c.vigencia === "derogado" || c.vigencia === "inexequible")) {
+      c.estado = "no_verificable";
+      c.detalle = `La fuente figura como ${c.vigencia}; requiere revisión legal antes de certificar.`;
+    }
+  }
+
   const noEncontradas = citas.filter((c) => c.estado === "no_encontrada").length;
   // Los marcadores ([NÚMERO], [FECHA]…) son campos que el abogado completa al usar
   // la plantilla; se informan como advertencia, no impiden verificar las fuentes.

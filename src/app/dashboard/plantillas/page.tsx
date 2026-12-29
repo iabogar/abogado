@@ -100,7 +100,6 @@ export default function PlantillasPage() {
   const [verPlantilla, setVerPlantilla] = useState<Plantilla | null>(null);
   const [puedeCertificar, setPuedeCertificar] = useState<boolean | null>(null);
   const [verificandoId, setVerificandoId] = useState<string | null>(null);
-  const [verificandoLote, setVerificandoLote] = useState(false);
   const [resultadoModal, setResultadoModal] = useState<ResultadoVerificacionModal | null>(null);
   const [resultadoLote, setResultadoLote] = useState<ResultadoLote | null>(null);
 
@@ -241,30 +240,6 @@ export default function PlantillasPage() {
       addToast("Error de conexion", "error", 4000);
     } finally {
       setVerificandoId(null);
-    }
-  };
-
-  const verificarPendientes = async () => {
-    if (!confirm("Se contrastarán las citas de todas las plantillas pendientes contra la base de fuentes oficiales. Solo se marcarán como verificadas aquellas cuyas fuentes citadas existan en esa base. ¿Continuar?")) return;
-    setVerificandoLote(true);
-    try {
-      const token = localStorage.getItem("iabogar_token");
-      const res = await fetch("/api/v1/plantillas/verificar-fuentes", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setResultadoLote({ resumen: data.resumen, resultados: data.resultados || [] });
-        addToast(`Verificación completada: ${data.resumen.verificadas} verificadas, ${data.resumen.sin_citas} sin citas, ${data.resumen.no_verificadas} no verificadas`, "success", 5000);
-        await cargarPlantillas();
-      } else {
-        addToast(data.message || "No se pudieron verificar las plantillas", "error", 4000);
-      }
-    } catch {
-      addToast("Error de conexion", "error", 4000);
-    } finally {
-      setVerificandoLote(false);
     }
   };
 
@@ -435,17 +410,6 @@ export default function PlantillasPage() {
                   <option key={a.id} value={a.id} style={{ background: "#07182B" }}>{a.nombre}</option>
                 ))}
               </select>
-              {puedeCertificar === true && (
-                <button
-                  type="button"
-                  onClick={verificarPendientes}
-                  disabled={verificandoLote}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-[#07182B] transition-all hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
-                  style={{ background: "linear-gradient(180deg, #FFE066 0%, #DAA520 100%)" }}
-                >
-                  {verificandoLote ? "Verificando fuentes reales..." : "Verificar pendientes con fuentes reales"}
-                </button>
-              )}
             </div>
           </div>
 
