@@ -2,12 +2,15 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
+import VideoDemoModal from "@/components/VideoDemoModal";
 
 export default function Home() {
   const router = useRouter();
   const tituloRef = useRef<HTMLHeadingElement>(null);
+  const [demoAbierto, setDemoAbierto] = useState(false);
+  const cerrarDemo = useCallback(() => setDemoAbierto(false), []);
 
   useEffect(() => {
     if (tituloRef.current) {
@@ -119,7 +122,9 @@ export default function Home() {
               Comenzar ahora
             </button>
             <button
-              onClick={() => alert("🎬 Demo próximamente disponible\n\nAquí se reproducirá un video mostrando:\n• Creación de expedientes\n• Asistente IA\n• Generación de documentos\n• Gestión de plantillas")}
+              type="button"
+              onClick={() => setDemoAbierto(true)}
+              aria-haspopup="dialog"
               className="px-8 py-3.5 font-bold text-sm uppercase tracking-wider transition-all hover:scale-105 active:translate-y-1 cursor-pointer"
               style={{
                 color: "#ffffff",
@@ -156,6 +161,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <VideoDemoModal abierto={demoAbierto} onClose={cerrarDemo} />
 
       {/* Footer */}
       <footer className="py-8 px-6 text-center text-sm text-azul-profundo/70 border-t border-oro-suave/20 bg-white/40 backdrop-blur-sm relative z-10">
