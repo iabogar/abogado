@@ -53,6 +53,27 @@ async function main() {
   ok(estado("T-760/08") === "verificada", "verificador: T-760/08 verificada");
   ok(estado("SL54321-2020") === "no_encontrada", "verificador: sentencia inventada marcada");
 
+  // Regla de vigencia para certificar plantillas
+  const { aplicarVigencia } = await import("../src/lib/vigencia-fuentes");
+  const casos: import("../src/lib/vigencia-fuentes").CitaConVigencia[] = [
+    { estado: "verificada", vigencia: "derogado" },
+    { estado: "verificada", vigencia: "inexequible" },
+    { estado: "verificada", vigencia: "desconocida" },
+    { estado: "verificada", vigencia: "" },
+    { estado: "verificada", vigencia: "vigente" },
+    { estado: "verificada", vigencia: "modificado" },
+    { estado: "verificada", vigencia: undefined },
+    { estado: "no_encontrada", vigencia: "derogado" },
+  ];
+  aplicarVigencia(casos);
+  ok(casos[0].estado === "no_verificable" && /derogado/.test(casos[0].detalle || ""), "vigencia: derogado bloquea la certificación");
+  ok(casos[1].estado === "no_verificable" && /inexequible/.test(casos[1].detalle || ""), "vigencia: inexequible bloquea la certificación");
+  ok(casos[2].estado === "no_verificable" && /no está confirmada/.test(casos[2].detalle || ""), "vigencia: desconocida bloquea la certificación");
+  ok(casos[3].estado === "no_verificable", "vigencia: vacía bloquea la certificación");
+  ok(casos[4].estado === "verificada" && casos[5].estado === "verificada", "vigencia: vigente y modificado siguen verificables");
+  ok(casos[6].estado === "verificada", "vigencia: sentencias sin vigencia no se afectan");
+  ok(casos[7].estado === "no_encontrada" && casos[7].detalle === undefined, "vigencia: no altera las citas no encontradas");
+
   // Verificador de exactitud: citas textuales y cifras contra el texto real
   const ART14 =
     "Términos para resolver las distintas modalidades de peticiones. Salvo norma legal especial y so pena de sanción disciplinaria, toda petición deberá resolverse dentro de los quince (15) días siguientes a su recepción. Estará sometida a término especial la resolución de las siguientes peticiones: 1. Las peticiones de documentos y de información deberán resolverse dentro de los diez (10) días siguientes a su recepción. 2. Las peticiones mediante las cuales se eleva una consulta a las autoridades en relación con las materias a su cargo deberán resolverse dentro de los treinta (30) días siguientes a su recepción.";

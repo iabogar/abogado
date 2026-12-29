@@ -17,6 +17,7 @@ import { verificarCitas, type Cita } from "@/lib/verificador-citas";
 import { obtenerArticulo } from "@/lib/busqueda-legal";
 import { buscarEnCatalogo, parsearNormaGenerica } from "@/lib/catalogo-normas";
 import type { AlertaExactitud } from "@/lib/verificador-exactitud";
+import { aplicarVigencia } from "@/lib/vigencia-fuentes";
 
 export type EstadoFuente = "verificada" | "no_encontrada" | "no_verificable";
 
@@ -333,14 +334,8 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
     });
   }
 
-  // Una norma o artículo derogado o declarado inexequible no se certifica
-  // automáticamente: el abogado debe revisar esa cita antes de certificar.
-  for (const c of citas) {
-    if (c.estado === "verificada" && (c.vigencia === "derogado" || c.vigencia === "inexequible")) {
-      c.estado = "no_verificable";
-      c.detalle = `La fuente figura como ${c.vigencia}; requiere revisión legal antes de certificar.`;
-    }
-  }
+  // Solo se certifica si la vigencia de cada norma citada está confirmada.
+  aplicarVigencia(citas);
 
   const noEncontradas = citas.filter((c) => c.estado === "no_encontrada").length;
   // Los marcadores ([NÚMERO], [FECHA]…) son campos que el abogado completa al usar
