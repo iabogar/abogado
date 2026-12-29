@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS plantillas (
   area               TEXT DEFAULT 'procedimental',
   activo             INTEGER NOT NULL DEFAULT 1,
   usuario_id         TEXT,                          -- NULL = plantilla del sistema
+  fuentes_revisadas  INTEGER NOT NULL DEFAULT 0,    -- 1 = citas legales revisadas contra la fuente
   created_at         TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_plantillas_usuario ON plantillas(usuario_id);
