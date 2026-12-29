@@ -53,10 +53,10 @@ async function main() {
   for (const s of validas) {
     await db.execute({
       sql: `INSERT INTO sentencias (id, numero, corte, sala, fecha, magistrado, asunto, extracto, decision, url_fuente, verificado)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
             ON CONFLICT (numero) DO UPDATE SET corte = excluded.corte, sala = excluded.sala, fecha = excluded.fecha,
               magistrado = excluded.magistrado, asunto = excluded.asunto, extracto = excluded.extracto,
-              decision = excluded.decision, url_fuente = excluded.url_fuente, verificado = 1`,
+              decision = excluded.decision, url_fuente = excluded.url_fuente, verificado = 0`,
       args: [
         `s-${s.numero.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
         s.numero, s.corte, s.sala || "", s.fecha || "", s.magistrado || "",
@@ -64,7 +64,7 @@ async function main() {
       ],
     });
   }
-  console.log(`🗄️ ${validas.length} sentencias insertadas/actualizadas (marcadas como verificadas manualmente)`);
+  console.log(`🗄️ ${validas.length} sentencias insertadas/actualizadas (pendientes de revision legal, verificado = 0)`);
 }
 
 main();
