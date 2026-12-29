@@ -107,6 +107,7 @@ async function procesar(n: NormaCatalogo, insertar: boolean, guardarTexto = fals
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
             ON CONFLICT (tipo, numero, anio, articulo) DO UPDATE SET
               titulo = excluded.titulo, contenido = excluded.contenido, vigencia = excluded.vigencia,
+              vigencia_confirmada = CASE WHEN normas.vigencia <> excluded.vigencia THEN 0 ELSE normas.vigencia_confirmada END,
               notas_vigencia = excluded.notas_vigencia, url_fuente = excluded.url_fuente,
               nombre_norma = excluded.nombre_norma, alias = excluded.alias, updated_at = datetime('now')`,
       args: [

@@ -48,6 +48,7 @@ export interface NormaEncontrada {
   contenido: string;
   vigencia: string;
   notas_vigencia: string;
+  vigencia_confirmada: boolean;
   url_fuente: string;
 }
 
@@ -63,6 +64,7 @@ function mapNorma(r: any, completo = false): NormaEncontrada {
     contenido: !completo && contenido.length > MAX_CHARS_ARTICULO ? contenido.slice(0, MAX_CHARS_ARTICULO) + " […]" : contenido,
     vigencia: String(r.vigencia || "desconocida"),
     notas_vigencia: String(r.notas_vigencia || "").slice(0, 600),
+    vigencia_confirmada: Number(r.vigencia_confirmada) === 1,
     url_fuente: String(r.url_fuente || ""),
   };
 }

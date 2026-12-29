@@ -60,8 +60,9 @@ async function main() {
     { estado: "verificada", vigencia: "inexequible" },
     { estado: "verificada", vigencia: "desconocida" },
     { estado: "verificada", vigencia: "" },
-    { estado: "verificada", vigencia: "vigente" },
-    { estado: "verificada", vigencia: "modificado" },
+    { estado: "verificada", vigencia: "vigente", vigencia_confirmada: true },
+    { estado: "verificada", vigencia: "modificado", vigencia_confirmada: true },
+    { estado: "verificada", vigencia: "vigente", vigencia_confirmada: false },
     { estado: "verificada", vigencia: undefined },
     { estado: "no_encontrada", vigencia: "derogado" },
   ];
@@ -70,9 +71,10 @@ async function main() {
   ok(casos[1].estado === "no_verificable" && /inexequible/.test(casos[1].detalle || ""), "vigencia: inexequible bloquea la certificación");
   ok(casos[2].estado === "no_verificable" && /no está confirmada/.test(casos[2].detalle || ""), "vigencia: desconocida bloquea la certificación");
   ok(casos[3].estado === "no_verificable", "vigencia: vacía bloquea la certificación");
-  ok(casos[4].estado === "verificada" && casos[5].estado === "verificada", "vigencia: vigente y modificado siguen verificables");
-  ok(casos[6].estado === "verificada", "vigencia: sentencias sin vigencia no se afectan");
-  ok(casos[7].estado === "no_encontrada" && casos[7].detalle === undefined, "vigencia: no altera las citas no encontradas");
+  ok(casos[4].estado === "verificada" && casos[5].estado === "verificada", "vigencia: vigente y modificado confirmados por abogado siguen verificables");
+  ok(casos[6].estado === "no_verificable" && /no ha sido confirmada/.test(casos[6].detalle || ""), "vigencia: vigente sin confirmación de abogado bloquea la certificación");
+  ok(casos[7].estado === "verificada", "vigencia: sentencias sin vigencia no se afectan");
+  ok(casos[8].estado === "no_encontrada" && casos[8].detalle === undefined, "vigencia: no altera las citas no encontradas");
 
   // Verificador de exactitud: citas textuales y cifras contra el texto real
   const ART14 =

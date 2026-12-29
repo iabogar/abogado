@@ -28,6 +28,7 @@ export interface CitaFuente {
   estado: EstadoFuente;
   url_fuente?: string;
   vigencia?: string;
+  vigencia_confirmada?: boolean;
   detalle?: string;
 }
 
@@ -57,6 +58,7 @@ interface NormaResuelta {
 interface MetaNorma {
   url_fuente: string;
   vigencia: string;
+  vigencia_confirmada: boolean;
   nombre_norma: string;
 }
 
@@ -131,17 +133,17 @@ async function buscarMetaNorma(n: NormaResuelta): Promise<MetaNorma | null> {
   let r;
   if (n.alias) {
     r = await db.execute({
-      sql: "SELECT url_fuente, vigencia, nombre_norma FROM normas WHERE alias = ? LIMIT 1",
+      sql: "SELECT url_fuente, vigencia, vigencia_confirmada, nombre_norma FROM normas WHERE alias = ? LIMIT 1",
       args: [n.alias],
     });
   } else if (n.tipo && n.numero && n.anio) {
     r = await db.execute({
-      sql: "SELECT url_fuente, vigencia, nombre_norma FROM normas WHERE tipo = ? AND numero = ? AND anio = ? LIMIT 1",
+      sql: "SELECT url_fuente, vigencia, vigencia_confirmada, nombre_norma FROM normas WHERE tipo = ? AND numero = ? AND anio = ? LIMIT 1",
       args: [n.tipo, n.numero, n.anio],
     });
   } else if (n.literal) {
     r = await db.execute({
-      sql: "SELECT url_fuente, vigencia, nombre_norma FROM normas WHERE lower(nombre_norma) LIKE ? LIMIT 1",
+      sql: "SELECT url_fuente, vigencia, vigencia_confirmada, nombre_norma FROM normas WHERE lower(nombre_norma) LIKE ? LIMIT 1",
       args: [`%${n.literal.toLowerCase()}%`],
     });
   } else {
@@ -152,6 +154,7 @@ async function buscarMetaNorma(n: NormaResuelta): Promise<MetaNorma | null> {
   return {
     url_fuente: String(row.url_fuente || ""),
     vigencia: String(row.vigencia || ""),
+    vigencia_confirmada: Number(row.vigencia_confirmada) === 1,
     nombre_norma: String(row.nombre_norma || ""),
   };
 }
@@ -159,19 +162,24 @@ async function buscarMetaNorma(n: NormaResuelta): Promise<MetaNorma | null> {
 async function verificarArticuloExtra(
   norma: NormaResuelta,
   articulo: string
-): Promise<{ encontrado: boolean; url_fuente?: string; vigencia?: string }> {
+): Promise<{ encontrado: boolean; url_fuente?: string; vigencia?: string; vigencia_confirmada?: boolean }> {
   if (norma.alias || (norma.tipo && norma.numero && norma.anio)) {
     const db = await obtenerArticulo(norma.alias || norma.referencia, articulo, true);
-    if (db) return { encontrado: true, url_fuente: db.url_fuente, vigencia: db.vigencia };
+    if (db) return { encontrado: true, url_fuente: db.url_fuente, vigencia: db.vigencia, vigencia_confirmada: db.vigencia_confirmada };
     return { encontrado: false };
   }
   if (norma.literal) {
     const r = await getDb().execute({
-      sql: "SELECT url_fuente, vigencia FROM normas WHERE lower(nombre_norma) LIKE ? AND lower(articulo) = lower(?) LIMIT 1",
+      sql: "SELECT url_fuente, vigencia, vigencia_confirmada FROM normas WHERE lower(nombre_norma) LIKE ? AND lower(articulo) = lower(?) LIMIT 1",
       args: [`%${norma.literal.toLowerCase()}%`, articulo],
     });
     const row = r.rows[0] as any;
-    if (row) return { encontrado: true, url_fuente: String(row.url_fuente || ""), vigencia: String(row.vigencia || "") };
+    if (row) return {
+      encontrado: true,
+      url_fuente: String(row.url_fuente || ""),
+      vigencia: String(row.vigencia || ""),
+      vigencia_confirmada: Number(row.vigencia_confirmada) === 1,
+    };
   }
   return { encontrado: false };
 }
@@ -210,6 +218,7 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
       estado: c.estado,
       url_fuente: c.url_fuente,
       vigencia: c.vigencia,
+      vigencia_confirmada: c.vigencia_confirmada,
     });
     if (c.tipo === "articulo") {
       const n = clavesNormaDeReferencia(c.referencia);
@@ -235,6 +244,7 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
       estado: existe.encontrado ? "verificada" : "no_encontrada",
       url_fuente: existe.url_fuente,
       vigencia: existe.vigencia,
+      vigencia_confirmada: existe.vigencia_confirmada,
     });
   }
 
@@ -256,6 +266,7 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
         estado: existe.encontrado ? "verificada" : "no_encontrada",
         url_fuente: existe.url_fuente,
         vigencia: existe.vigencia,
+        vigencia_confirmada: existe.vigencia_confirmada,
       });
     }
   }
@@ -278,6 +289,7 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
         estado: existe.encontrado ? "verificada" : "no_encontrada",
         url_fuente: existe.url_fuente,
         vigencia: existe.vigencia,
+        vigencia_confirmada: existe.vigencia_confirmada,
       });
     }
   }
@@ -314,6 +326,7 @@ export async function verificarFuentesPlantilla(contenido: string): Promise<Resu
       estado: meta ? "verificada" : "no_encontrada",
       url_fuente: meta?.url_fuente,
       vigencia: meta?.vigencia,
+      vigencia_confirmada: meta?.vigencia_confirmada,
       detalle: meta ? undefined : "La norma no está cargada en la base de fuentes oficiales.",
     });
   }

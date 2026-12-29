@@ -38,3 +38,14 @@
 - Decidir si las leyes 2590 y 2627 de 2026 se incorporan al catálogo.
 - Actualizar `vigencia` y `notas_vigencia` en la tabla `normas` solo después de esa revisión.
 - Marcar `verificado = 1` únicamente por una persona contra la fuente oficial.
+
+## Origen de los valores de vigencia en la base
+
+- Los valores `vigencia` de la tabla `normas` que vienen del parser del Senado (`scripts/lib/parser-senado.ts`) se derivan de las notas editoriales del texto. Son **sugerencias**, no confirmaciones jurídicas.
+- Los cargadores (`scripts/cargar-normas.ts` e `scripts/insertar-normas-json.ts`) escriben esa vigencia en cada carga.
+- Desde este cambio, la vigencia solo cuenta para certificar una plantilla si un abogado la confirmó: la columna `normas.vigencia_confirmada` debe valer `1`. Por defecto vale `0`.
+- Si una carga cambia el valor de `vigencia` de una norma, `vigencia_confirmada` vuelve a `0` automáticamente, para que la confirmación anterior no se aplique a un texto distinto.
+- Confirmación por parte del abogado, una vez verificada la vigencia contra la fuente oficial:
+  `UPDATE normas SET vigencia_confirmada = 1 WHERE alias = '<ALIAS>' AND articulo = '<ART>';`
+- Reglas de certificación (`src/lib/vigencia-fuentes.ts`): `vigente` o `modificado` pasan solo con `vigencia_confirmada = 1`. `derogado`, `inexequible`, `desconocida` o vacía bloquean siempre.
+- Las 15 filas con notas de la revisión del 28-dic-2026 quedan con `vigencia_confirmada = 0` hasta la revisión del abogado.

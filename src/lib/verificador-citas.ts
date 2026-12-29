@@ -21,6 +21,7 @@ export interface Cita {
   estado: EstadoCita;
   url_fuente?: string;
   vigencia?: string;
+  vigencia_confirmada?: boolean;
 }
 
 export interface ResultadoVerificacion {
@@ -123,6 +124,7 @@ export async function verificarCitas(texto: string): Promise<ResultadoVerificaci
       estado: db ? "verificada" : "no_encontrada",
       url_fuente: db?.url_fuente,
       vigencia: db?.vigencia,
+      vigencia_confirmada: db?.vigencia_confirmada,
     });
   }
 
