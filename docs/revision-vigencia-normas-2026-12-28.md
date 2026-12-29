@@ -4,7 +4,7 @@
 
 ## Alcance
 
-- Se revisaron las 10 normas prioritarias del catálogo (`src/lib/catalogo-normas.ts`): CP, CGP, CST, CPACA, Ley 1755, Decreto 2591, Ley 393, Ley 1098, CPEN y CPP.
+- Se revisaron las 10 normas prioritarias del catálogo (CP y CST con búsqueda de segunda ronda) (`src/lib/catalogo-normas.ts`): CP, CGP, CST, CPACA, Ley 1755, Decreto 2591, Ley 393, Ley 1098, CPEN y CPP.
 - Fuentes: búsqueda web sobre textos de la Secretaría del Senado, Función Pública, Cancillería (Normograma), Alcaldía de Bogotá (SISJUR) y repositorios oficiales de la Rama Judicial.
 - No se revisó texto artículo por artículo. Las 29 normas del catálogo y los ~10.000 registros de la tabla `normas` siguen sin revisar.
 
@@ -12,9 +12,9 @@
 
 | Alias | Norma | Estado de vigencia (fuentes encontradas) | Observaciones para el abogado |
 |---|---|---|---|
-| CP | Constitución Política 1991 | **No revisada** en esta sesión | Pendiente. Confirmar reformas constitucionales posteriores. |
+| CP | Constitución Política 1991 | Vigente, con **actos legislativos posteriores** (p. ej., el Acto Legislativo 2 de 2023 sobre el art. 138 y el Acto Legislativo 2 de 2021 sobre circunscripciones de paz). | La versión consolidada que circula con corte 2016 no incluye las reformas posteriores. Citar siempre el texto con actos legislativos a la fecha. |
 | CGP | Ley 1564 de 2012 | Vigente. Las fuentes revisadas no mostraron derogatoria total. | Tiene múltiples modificaciones (Decreto 1736 de 2012 corrigió un yerro). La búsqueda no encontró el listado completo de reformas; el abogado debe revisar cada artículo citado en su versión actual. |
-| CST | Código Sustantivo del Trabajo | **No revisada** en esta sesión | Pendiente. |
+| CST | Código Sustantivo del Trabajo | Vigente, **modificado por la Ley 2466 de 2025** (reforma laboral), que cambió los arts. 2 a 4, 47, 115 y otros. | Cualquier cita laboral debe verificarse contra el texto reformado en 2025. El art. 47 (contrato a término indefinido) cambió de forma relevante. |
 | CPACA | Ley 1437 de 2011 | Vigente, **modificada por la Ley 2080 de 2021** (confirmado en varias fuentes). | Cualquier cita de CPACA debe verificarse contra el texto ya reformado por la Ley 2080 (p. ej., art. 5, numeral 1, y el régimen de recursos). |
 | L1755 | Ley 1755 de 2015 (derecho de petición) | Vigente. Art. 13 declarado **exequible condicionalmente** (C-951 de 2014). | Art. 14, numeral 1: documentos e información en **diez (10) días** siguientes a la recepción (confirmado). Revisar la condición de exequibilidad del art. 13 antes de citarlo. |
 | D2591 | Decreto 2591 de 1991 (tutela) | Vigente. Reglamentado por el Decreto 306 de 1992. | El art. 12 (efectos de la caducidad) aparece como **inexequible** en la fuente. Art. 6, numeral 1, exequible por C-018 de 1993. |
@@ -28,7 +28,8 @@
 1. **Normas 2026 que afectan materia penal.** Las leyes 2590 y 2627 de 2026 no figuran en el catálogo ni en la base. Si el abogado las considera relevantes, deben agregarse al catálogo.
 2. **Citas que dependen del texto reformado.** CPACA (Ley 2080), CPEN, CPP y Ley 1098 tienen reformas que cambian el texto literal. Las plantillas deben citar la versión vigente, no el texto original de 2011, 2000, 2004 o 2006.
 3. **Condicionalidades y partes inexequibles.** L1755 (art. 13), D2591 (art. 12) y L393 (arts. 2 y 9) tienen pronunciamientos de la Corte que afectan qué puede citarse.
-4. **Normas no cubiertas.** CP y CST no se revisaron. Deben revisarse antes de dar por cerrada la prioridad.
+4. **Laboral desactualizado.** La Ley 2466 de 2025 reformó el CST. Las plantillas o prompts laborales que citen el texto de 1950 no son válidos sin revisión.
+5. **CP sin revisar artículo por artículo.** Se identificaron los actos legislativos posteriores, pero no se confirmó qué artículos citados en la app cambiaron.
 
 ## Pendiente para el abogado
 
