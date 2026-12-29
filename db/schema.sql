@@ -177,6 +177,8 @@ CREATE TABLE IF NOT EXISTS normas (
   vigencia       TEXT NOT NULL DEFAULT 'desconocida', -- vigente | modificado | derogado | inexequible | desconocida
   notas_vigencia TEXT DEFAULT '',                  -- notas de modificación / derogatoria tomadas de la fuente
   vigencia_confirmada INTEGER NOT NULL DEFAULT 0,  -- 1 = un abogado confirmó la vigencia contra la fuente oficial
+  vigencia_confirmada_por TEXT,  -- id del abogado que confirmó la vigencia
+  vigencia_confirmada_at TEXT,   -- fecha de la confirmación
   url_fuente     TEXT NOT NULL,
   verificado     INTEGER NOT NULL DEFAULT 0,       -- 1 = revisado por una persona contra la fuente
   created_at     TEXT NOT NULL DEFAULT (datetime('now')),

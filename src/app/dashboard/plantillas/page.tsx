@@ -100,6 +100,7 @@ export default function PlantillasPage() {
   const [verPlantilla, setVerPlantilla] = useState<Plantilla | null>(null);
   const [puedeCertificar, setPuedeCertificar] = useState<boolean | null>(null);
   const [verificandoId, setVerificandoId] = useState<string | null>(null);
+  const [confirmandoRef, setConfirmandoRef] = useState<string | null>(null);
   const [resultadoModal, setResultadoModal] = useState<ResultadoVerificacionModal | null>(null);
   const [resultadoLote, setResultadoLote] = useState<ResultadoLote | null>(null);
 
@@ -240,6 +241,28 @@ export default function PlantillasPage() {
       addToast("Error de conexion", "error", 4000);
     } finally {
       setVerificandoId(null);
+    }
+  };
+
+  const confirmarVigencia = async (referencia: string) => {
+    setConfirmandoRef(referencia);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/normas/confirmar-vigencia", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ referencia }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(`Vigencia confirmada: ${referencia}. Vuelve a pulsar "Verificar con fuentes reales".`, "success", 5000);
+      } else {
+        addToast(data.message || "No se pudo confirmar la vigencia", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setConfirmandoRef(null);
     }
   };
 
@@ -703,6 +726,19 @@ export default function PlantillasPage() {
                               : "No se puede verificar automáticamente."}
                             {c.detalle ? ` ${c.detalle}` : ""}
                           </p>
+                          {c.tipo === "articulo" && c.estado === "no_verificable" && (c.vigencia === "vigente" || c.vigencia === "modificado") && (
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={confirmandoRef === c.referencia}
+                                onClick={() => confirmarVigencia(c.referencia)}
+                                className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-50 transition-all"
+                              >
+                                {confirmandoRef === c.referencia ? "Confirmando..." : "Confirmar vigencia"}
+                              </button>
+                              <span className="text-[11px] text-white/45">Confirma que revisaste la vigencia en la fuente oficial.</span>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
