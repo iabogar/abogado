@@ -20,7 +20,7 @@ SELECT alias, articulo, vigencia, notas_vigencia
 FROM normas
 WHERE (alias = 'CST'   AND articulo IN ('3', '4', '46', '47', '115'))
    OR (alias = 'CPACA' AND articulo IN ('5', '47'))
-   OR (alias = 'CPEN'  AND articulo IN ('162', '188D'))
+   OR (alias = 'CPEN'  AND articulo IN ('162', '188d'))
    OR (alias = 'L1098' AND articulo IN ('52', '56', '99', '100'))
    OR (alias = 'D2591' AND articulo = '12')
    OR (alias = 'L1755' AND articulo = '13')
@@ -44,7 +44,7 @@ WHERE alias = 'CPACA' AND articulo IN ('5', '47');
 UPDATE normas
 SET vigencia = 'modificado',
     notas_vigencia = 'Modificado por la Ley 2590 de 2026'
-WHERE alias = 'CPEN' AND articulo IN ('162', '188D');
+WHERE alias = 'CPEN' AND articulo IN ('162', '188d');
 
 -- Código de la Infancia y la Adolescencia: Ley 1878 de 2018.
 UPDATE normas
