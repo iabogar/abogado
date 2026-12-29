@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS expedientes (
   juzgado     TEXT DEFAULT '',
   ciudad      TEXT DEFAULT '',
   radicado    TEXT DEFAULT '',          -- radicado de 23 dígitos (Rama Judicial), opcional
+  contraparte TEXT DEFAULT '',          -- parte contraria (la usa la Agenda Juridica)
   area        TEXT DEFAULT '',          -- laboral | administrativo | civil | constitucional ...
   estado      TEXT NOT NULL DEFAULT 'activo',
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
