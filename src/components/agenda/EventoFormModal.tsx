@@ -398,7 +398,7 @@ export default function EventoFormModal({
 
   const contenido = (
     <div
-      className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-[#020a14]/85 p-3 backdrop-blur-md sm:p-6"
+      className="agenda-tema fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-[#020a14]/85 p-3 backdrop-blur-md sm:p-6"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !guardando) onClose();

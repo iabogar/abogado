@@ -186,7 +186,7 @@ export default function ReservaPublicaClient({ slug }: { slug: string }) {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#020a14] text-white">
+    <main className="agenda-tema relative min-h-screen overflow-hidden bg-[#020a14] text-white">
       <div
         className="pointer-events-none absolute inset-0"
         style={{

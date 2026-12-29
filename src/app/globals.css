@@ -78,3 +78,22 @@
   filter: grayscale(0.25) brightness(0.85);
   cursor: not-allowed;
 }
+
+/* Tema oscuro de la Agenda: los despliegues nativos (select/option), los
+   calendarios de fecha/hora y los controles de archivo deben conservar
+   fondo oscuro y texto claro para que siempre sean legibles. */
+.agenda-tema {
+  color-scheme: dark;
+}
+
+.agenda-tema select,
+.agenda-tema input,
+.agenda-tema textarea {
+  color-scheme: dark;
+}
+
+.agenda-tema select option,
+.agenda-tema select optgroup {
+  background-color: #0d2238;
+  color: #f5f7fa;
+}

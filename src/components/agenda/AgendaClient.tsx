@@ -793,7 +793,7 @@ export default function AgendaClient() {
   const opcionesTipo = Object.keys(TIPOS_EVENTO) as TipoEvento[];
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#020a14] text-white">
+    <div className="agenda-tema relative min-h-screen overflow-x-hidden bg-[#020a14] text-white">
       {/* Fondo */}
       <div
         className="pointer-events-none fixed inset-0"
