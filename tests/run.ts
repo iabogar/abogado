@@ -93,6 +93,26 @@ async function main() {
   );
   ok(ranking[0].articulo === "3" && ranking.length === 2, "artículos: propone primero el que más coincide y omite los que no tratan el tema");
 
+  const ia = await import("../src/lib/cambios-ia");
+  const base = "Hechos\nMe amparo en el artículo 86 y en el Decreto 2591 de 1991.\nAcudo a [NÚMERO] CP.";
+  const v1 = ia.validarCambiosIA(base, [
+    { original: "Decreto 2591 de 1991", propuesto: "Art. 1 del Decreto 2591 de 1991", motivo: "x" },
+    { original: "no existe", propuesto: "algo", motivo: "" },
+    { original: "[NÚMERO]", propuesto: "11", motivo: "" },
+    { original: "artículo 86", propuesto: "artículo 86", motivo: "" },
+    { original: "", propuesto: "x", motivo: "" },
+  ]);
+  ok(v1.validos.length === 2 && v1.rechazados.length === 3, "cambios IA: acepta solo reemplazos existentes y distintos");
+  ok(v1.rechazados.some((r) => /no existe/.test(r.razon)) && v1.rechazados.some((r) => /igual/.test(r.razon)), "cambios IA: explica por qué rechaza cada propuesta");
+  const v2 = ia.validarCambiosIA("uno. uno.", [{ original: "uno", propuesto: "dos", motivo: "" }]);
+  ok(v2.validos.length === 0 && /más de una vez/.test(v2.rechazados[0].razon), "cambios IA: rechaza el texto que aparece más de una vez");
+  const a1 = ia.aplicarCambiosIA(base, v1.validos);
+  ok(a1.fallidos.length === 0 && a1.contenido.includes("Art. 1 del Decreto 2591 de 1991") && a1.contenido.includes("11 CP"), "cambios IA: aplica los cambios aprobados");
+  const a2 = ia.aplicarCambiosIA(base, [{ original: "Decreto 2591 de 1991", propuesto: "X" }, { original: "no existe", propuesto: "Y" }]);
+  ok(a2.contenido === base && a2.fallidos.length === 1, "cambios IA: si uno falla no modifica nada (todo o nada)");
+  ok(ia.extraerListaJson("Aquí va:\n[{\"original\":\"a\",\"propuesto\":\"b\"}]\nFin")?.length === 1, "cambios IA: extrae el JSON aunque venga con texto alrededor");
+  ok(ia.extraerListaJson("sin lista") === null && ia.extraerListaJson("[roto") === null, "cambios IA: respuesta sin JSON válido devuelve null");
+
   // Verificador de exactitud: citas textuales y cifras contra el texto real
   const ART14 =
     "Términos para resolver las distintas modalidades de peticiones. Salvo norma legal especial y so pena de sanción disciplinaria, toda petición deberá resolverse dentro de los quince (15) días siguientes a su recepción. Estará sometida a término especial la resolución de las siguientes peticiones: 1. Las peticiones de documentos y de información deberán resolverse dentro de los diez (10) días siguientes a su recepción. 2. Las peticiones mediante las cuales se eleva una consulta a las autoridades en relación con las materias a su cargo deberán resolverse dentro de los treinta (30) días siguientes a su recepción.";

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ToastContainer from "@/components/Toast";
 import { useToast } from "@/hooks/useToast";
+import type { CambioIA } from "@/lib/cambios-ia";
 
 interface Plantilla {
   id: string;
@@ -111,6 +112,10 @@ export default function PlantillasPage() {
   const [sugerencias, setSugerencias] = useState<SugerenciaArticulos | null>(null);
   const [seleccion, setSeleccion] = useState<string[]>([]);
   const [aplicando, setAplicando] = useState(false);
+  const [cambiosIA, setCambiosIA] = useState<{ plantillaId: string; cambios: CambioIA[]; rechazados: { original: string; razon: string }[] } | null>(null);
+  const [marcadosIA, setMarcadosIA] = useState<number[]>([]);
+  const [pidiendoIA, setPidiendoIA] = useState(false);
+  const [aplicandoIA, setAplicandoIA] = useState(false);
   const [resultadoModal, setResultadoModal] = useState<ResultadoVerificacionModal | null>(null);
   const [resultadoLote, setResultadoLote] = useState<ResultadoLote | null>(null);
 
@@ -296,6 +301,64 @@ export default function PlantillasPage() {
       }
     } catch {
       addToast("Error de conexion", "error", 4000);
+    }
+  };
+
+  const pedirCambiosIA = async (plantillaId: string) => {
+    setPidiendoIA(true);
+    setCambiosIA(null);
+    setMarcadosIA([]);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${plantillaId}/sugerir-cambios-ia`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        addToast(data.message || "No se pudieron pedir cambios", "error", 5000);
+        return;
+      }
+      if (data.cambios.length === 0) {
+        addToast("La IA no propone cambios para esta plantilla.", "success", 4000);
+      }
+      setCambiosIA({ plantillaId, cambios: data.cambios, rechazados: data.rechazados || [] });
+      setMarcadosIA(data.cambios.map((_: unknown, i: number) => i));
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setPidiendoIA(false);
+    }
+  };
+
+  const aplicarCambiosIAAprobados = async () => {
+    if (!cambiosIA) return;
+    const aprobados = cambiosIA.cambios
+      .filter((_, i) => marcadosIA.includes(i))
+      .map((c) => ({ original: c.original, propuesto: c.propuesto }));
+    if (aprobados.length === 0) return;
+    setAplicandoIA(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${cambiosIA.plantillaId}/aplicar-cambios-ia`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ cambios: aprobados }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(data.message || "Cambios aplicados", "success", 4000);
+        setCambiosIA(null);
+        setMarcadosIA([]);
+        setResultadoModal(null);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudieron aplicar los cambios", "error", 5000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setAplicandoIA(false);
     }
   };
 
@@ -892,6 +955,71 @@ export default function PlantillasPage() {
                           Descartar propuesta
                         </button>
                       </div>
+                    </div>
+                  )}
+
+                  {resultadoModal.id && (
+                    <div className="rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => pedirCambiosIA(resultadoModal.id)}
+                          disabled={pidiendoIA}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-violet-600 hover:bg-violet-500 disabled:opacity-50 transition-all"
+                        >
+                          {pidiendoIA ? "Pidiendo sugerencias..." : "✨ Sugerir cambios con IA"}
+                        </button>
+                        <span className="text-[11px] text-white/45">La IA solo propone. Tú apruebas cada cambio antes de guardarlo.</span>
+                      </div>
+
+                      {cambiosIA && cambiosIA.cambios.length > 0 && (
+                        <>
+                          <ul className="space-y-3">
+                            {cambiosIA.cambios.map((c, i) => (
+                              <li key={i} className="flex gap-2 items-start">
+                                <input
+                                  type="checkbox"
+                                  className="mt-1"
+                                  checked={marcadosIA.includes(i)}
+                                  onChange={(e) =>
+                                    setMarcadosIA((prev) =>
+                                      e.target.checked ? [...prev, i] : prev.filter((x) => x !== i)
+                                    )
+                                  }
+                                />
+                                <div className="text-xs space-y-1 min-w-0">
+                                  <p className="text-red-300 line-through break-words">{c.original}</p>
+                                  <p className="text-emerald-300 break-words">{c.propuesto}</p>
+                                  {c.motivo && <p className="text-white/55">{c.motivo}</p>}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={aplicarCambiosIAAprobados}
+                              disabled={aplicandoIA || marcadosIA.length === 0}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-violet-600 hover:bg-violet-500 disabled:opacity-40 transition-all"
+                            >
+                              {aplicandoIA ? "Aplicando..." : `Aplicar ${marcadosIA.length} cambio(s) aprobado(s)`}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setCambiosIA(null); setMarcadosIA([]); }}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white/70 bg-white/10 hover:bg-white/20 transition-all"
+                            >
+                              Descartar
+                            </button>
+                          </div>
+                        </>
+                      )}
+
+                      {cambiosIA && cambiosIA.rechazados.length > 0 && (
+                        <p className="text-[11px] text-white/50">
+                          No se pudieron usar {cambiosIA.rechazados.length} sugerencia(s) porque su texto no coincide exactamente con la plantilla.
+                        </p>
+                      )}
                     </div>
                   )}
 
