@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FolderOpen, Search, Megaphone, FileText, Sparkles,
   ChevronDown, Crown, LogOut, User, Settings, Calculator, CalendarDays,
   BookOpen, ScrollText, X, Globe, PanelLeftClose, PanelLeftOpen,
-  MoreHorizontal, Briefcase, Workflow, Scale, Landmark, ClipboardList,
+  MoreHorizontal, Briefcase, Workflow, Scale, Landmark, ClipboardList, Gavel,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -84,6 +84,7 @@ const GRUPO_CASOS_ID = "gestion-casos";
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { id: "agenda", label: "Agenda", href: "/dashboard/agenda", icon: CalendarDays },
+  { id: "jurisprudencia", label: "Jurisprudencia", href: "/dashboard/jurisprudencia", icon: Gavel },
   { id: GRUPO_CASOS_ID, label: "Gestión de Casos", href: "/dashboard", icon: Briefcase },
   { id: "firma-juridica", label: "Firma Jurídica", href: "/dashboard/firma-juridica", icon: Scale },
   { id: "marketing", label: "Marketing", href: "/dashboard/marketing", icon: Megaphone },

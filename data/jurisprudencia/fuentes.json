@@ -1,0 +1,754 @@
+[
+ {
+  "id": "anla-1",
+  "n": 1,
+  "nombre": "ANLA",
+  "descripcion": "Autoridad Nacional de Licencias Ambientales",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.anla.gov.co"
+ },
+ {
+  "id": "anla-eureka-2",
+  "n": 2,
+  "nombre": "ANLA - EUREKA",
+  "descripcion": "Documentos jurídicos de la Autoridad Nacional de Licencias Ambientales en el portal EUREKA",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.anla.gov.co"
+ },
+ {
+  "id": "agencia-nacional-de-mineria-conceptos-3",
+  "n": 3,
+  "nombre": "Agencia Nacional de Minería - Conceptos",
+  "descripcion": "Conceptos jurídicos de la Agencia Nacional de Minería.",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.anm.gov.co"
+ },
+ {
+  "id": "ant-conceptos-4",
+  "n": 4,
+  "nombre": "ANT - Conceptos",
+  "descripcion": "Conceptos jurídicos y documentos de la Agencia Nacional de Tierras de Colombia",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.ant.gov.co"
+ },
+ {
+  "id": "baranda-virtual-de-la-superintendencia-de-sociedades-5",
+  "n": 5,
+  "nombre": "Baranda Virtual de la Superintendencia de Sociedades",
+  "descripcion": "Autos jurisdiccionales de la Superintendencia de Sociedades de Colombia notiﬁcados por estado en la Baranda Virtual",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.supersociedades.gov.co"
+ },
+ {
+  "id": "camara-de-comercio-de-bogota-laudos-6",
+  "n": 6,
+  "nombre": "Cámara de Comercio de Bogotá - Laudos",
+  "descripcion": "Laudos arbitrales de la Cámara de Comercio de Bogotá",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ccb.org.co"
+ },
+ {
+  "id": "contraloria-7",
+  "n": 7,
+  "nombre": "Contraloría",
+  "descripcion": "Contraloría general de la república",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloria.gov.co"
+ },
+ {
+  "id": "contraloria-general-de-la-republica-de-colombia-decisiones-destacadas-8",
+  "n": 8,
+  "nombre": "Contraloría General de la República de Colombia: Decisiones destacadas",
+  "descripcion": "Decisiones destacadas de la Contraloría General de la República de Colombia, correspondientes a pronunciamientos y decisiones relevantes emitidos por el organismo de control ﬁscal colombiano",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloria.gov.co"
+ },
+ {
+  "id": "centro-internacional-de-arreglo-de-diferencias-relativas-a-inversiones-9",
+  "n": 9,
+  "nombre": "Centro Internacional de Arreglo de Diferencias Relativas a Inversiones",
+  "descripcion": "Laudos, decisiones, actos de terminación y resoluciones procesales con fundamento jurídico propio de los casos concluidos del CIADI vinculados a Argentina, México, Chile, Colombia, Perú, Costa Rica y Uruguay.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://icsid.worldbank.org"
+ },
+ {
+  "id": "cndj-10",
+  "n": 10,
+  "nombre": "CNDJ",
+  "descripcion": "Comisión Nacional de Disciplina judicial",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.cndj.gov.co"
+ },
+ {
+  "id": "ancp-cce-11",
+  "n": 11,
+  "nombre": "ANCP-CCE",
+  "descripcion": "Conceptos de la Agencia Nacional de Contratación Pública - Colombia Compra Eﬁciente",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.colombiacompra.gov.co"
+ },
+ {
+  "id": "conmebol-unidad-disciplinaria-12",
+  "n": 12,
+  "nombre": "CONMEBOL - Unidad Disciplinaria",
+  "descripcion": "Resoluciones publicadas por la CONMEBOL en la sección Unidad Disciplinaria, incluidas las decisiones de primera instancia, de apelación y de la Comisión de Árbitros.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.conmebol.com"
+ },
+ {
+  "id": "consejo-del-estado-anterior-al-2021-13",
+  "n": 13,
+  "nombre": "Consejo del Estado - anterior al 2021",
+  "descripcion": "Sentencias del Consejo de Estado de Colombia anterior al 2021",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.consejodeestado.gov.co"
+ },
+ {
+  "id": "corte-constitucional-14",
+  "n": 14,
+  "nombre": "Corte Constitucional",
+  "descripcion": "Sentencias de la Corte Constitucional de Colombia",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.corteconstitucional.gov.co/relatoria/"
+ },
+ {
+  "id": "contraloria-departamental-del-amazonas-15",
+  "n": 15,
+  "nombre": "Contraloría Departamental del Amazonas",
+  "descripcion": "Resoluciones y normativa interna de la Contraloría Departamental del Amazonas",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaamazonas.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-antioquia-16",
+  "n": 16,
+  "nombre": "Contraloría Departamental de Antioquia",
+  "descripcion": "Autos, fallos y decisiones de procesos de responsabilidad ﬁscal de la Contraloría Departamental de Antioquia.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaantioquia.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-arauca-17",
+  "n": 17,
+  "nombre": "Contraloría Departamental de Arauca",
+  "descripcion": "Resoluciones y autos de la Contraloría Departamental de Arauca.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaarauca.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-atlantico-18",
+  "n": 18,
+  "nombre": "Contraloría Departamental del Atlántico",
+  "descripcion": "Resoluciones de la Contraloría Departamental del Atlántico",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriatlantico.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-barrancabermeja-19",
+  "n": 19,
+  "nombre": "Contraloría Distrital de Barrancabermeja",
+  "descripcion": "Providencias notiﬁcadas por aviso y resoluciones de la Contraloría Distrital de Barrancabermeja.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriabarrancabermeja.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-bolivar-20",
+  "n": 20,
+  "nombre": "Contraloría Departamental de Bolívar",
+  "descripcion": "Autos, fallos y decisiones de procesos de responsabilidad ﬁscal de la Contraloría Departamental de Bolívar",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriabolivar.gov.co"
+ },
+ {
+  "id": "contraloria-general-de-boyaca-21",
+  "n": 21,
+  "nombre": "Contraloría General de Boyacá",
+  "descripcion": "Resoluciones y circulares de la Contraloría General de Boyacá",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaboyaca.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-buenaventura-22",
+  "n": 22,
+  "nombre": "Contraloría Distrital de Buenaventura",
+  "descripcion": "Resoluciones de la Contraloría Distrital de Buenaventura",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriabuenaventura.gov.co"
+ },
+ {
+  "id": "contraloria-general-de-caldas-23",
+  "n": 23,
+  "nombre": "Contraloría General de Caldas",
+  "descripcion": "Resoluciones, autos y fallos de la Contraloría General de Caldas",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacaldas.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-santiago-de-cali-providencias-24",
+  "n": 24,
+  "nombre": "Contraloría Distrital de Santiago de Cali - Providencias",
+  "descripcion": "Avisos y providencias de procesos de responsabilidad ﬁscal de la Contraloría Distrital de Santiago de Cali.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacali.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-santiago-de-cali-25",
+  "n": 25,
+  "nombre": "Contraloría Distrital de Santiago de Cali",
+  "descripcion": "Resoluciones de la Contraloría Distrital de Santiago de Cali.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacali.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-cartagena-de-indias-26",
+  "n": 26,
+  "nombre": "Contraloría Distrital de Cartagena de Indias",
+  "descripcion": "Resoluciones de la Contraloría Distrital de Cartagena de Indias.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacartagena.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-casanare-27",
+  "n": 27,
+  "nombre": "Contraloría Departamental de Casanare",
+  "descripcion": "Resoluciones de la Contraloría Departamental de Casanare",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacasanare.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-choco-28",
+  "n": 28,
+  "nombre": "Contraloría Departamental del Chocó",
+  "descripcion": "Autos de los procesos de responsabilidad ﬁscal de la Contraloría Departamental del Chocó",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriachoco.gov.co"
+ },
+ {
+  "id": "contraloria-general-del-departamento-de-cordoba-29",
+  "n": 29,
+  "nombre": "Contraloría General del Departamento de Córdoba",
+  "descripcion": "Fallos, autos y resoluciones de la Contraloría General del Departamento de Córdoba que deciden actuaciones de responsabilidad ﬁscal, sancionatorio ﬁscal y cobro coactivo",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriacordoba.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-guainia-30",
+  "n": 30,
+  "nombre": "Contraloría Departamental del Guainía",
+  "descripcion": "Autos y resoluciones de la Contraloría Departamental del Guainía.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaguainia.gov.co"
+ },
+ {
+  "id": "contraloria-general-del-departamento-de-la-guajira-31",
+  "n": 31,
+  "nombre": "Contraloría General del Departamento de La Guajira",
+  "descripcion": "Normativa interna de carácter general de la Contraloría General del Departamento de La Guajira (Colombia): reglamentos, manuales de procesos y de funciones, guías de auditoría territorial, códigos y políticas institucionales, sujetos de control y términos internos. No incluye planes de gestión, actos presupuestales, actos de personal ni circulares de comunicación a sujetos de control.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaguajira.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-guaviare-32",
+  "n": 32,
+  "nombre": "Contraloría Departamental del Guaviare",
+  "descripcion": "Resoluciones de la Contraloría Departamental del Guaviare",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriaguaviare.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-huila-33",
+  "n": 33,
+  "nombre": "Contraloría Departamental del Huila",
+  "descripcion": "Autos, sentencias, resoluciones y notiﬁcaciones de la Contraloría Departamental del Huila",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriahuila.gov.co"
+ },
+ {
+  "id": "contraloria-general-del-magdalena-34",
+  "n": 34,
+  "nombre": "Contraloría General del Magdalena",
+  "descripcion": "Resoluciones y circulares de la Contraloría General del Magdalena",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriamagdalena.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-medellin-35",
+  "n": 35,
+  "nombre": "Contraloría Distrital de Medellín",
+  "descripcion": "Autos y pronunciamientos de la Contraloría Distrital de Medellín.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriamedellin.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-meta-36",
+  "n": 36,
+  "nombre": "Contraloría Departamental del Meta",
+  "descripcion": "Resoluciones que deciden un caso, autos y fallos de responsabilidad ﬁscal, jurisdicción coactiva y procesos sancionatorios de la Contraloría Departamental del Meta.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriameta.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-risaralda-37",
+  "n": 37,
+  "nombre": "Contraloría Departamental de Risaralda",
+  "descripcion": "Autos, fallos con responsabilidad ﬁscal, providencias y resoluciones de la Contraloría Departamental de Risaralda",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriarisaralda.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-san-andres-providencia-y-santa-catalina-38",
+  "n": 38,
+  "nombre": "Contraloría Departamental de San Andrés, Providencia y Santa Catalina",
+  "descripcion": "Resoluciones de la Contraloría Departamental de San Andrés, Providencia y Santa Catalina",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriasanandres.gov.co"
+ },
+ {
+  "id": "contraloria-distrital-de-santa-marta-39",
+  "n": 39,
+  "nombre": "Contraloría Distrital de Santa Marta",
+  "descripcion": "Autos y resoluciones de procesos de responsabilidad ﬁscal y administrativos sancionatorios de la Contraloría Distrital de Santa Marta.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriasantamarta.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-santander-40",
+  "n": 40,
+  "nombre": "Contraloría Departamental de Santander",
+  "descripcion": "Resoluciones sobre calamidad pública y urgencia maniﬁesta de la Contraloría Departamental de Santander",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriasantander.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-de-sucre-41",
+  "n": 41,
+  "nombre": "Contraloría Departamental de Sucre",
+  "descripcion": "Fallos de responsabilidad ﬁscal y autos de la Contraloría Departamental de Sucre",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriasucre.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-tolima-42",
+  "n": 42,
+  "nombre": "Contraloría Departamental del Tolima",
+  "descripcion": "Resoluciones de la Contraloría Departamental del Tolima",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriatolima.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-valle-del-cauca-43",
+  "n": 43,
+  "nombre": "Contraloría Departamental del Valle del Cauca",
+  "descripcion": "Autos y actos de los procesos de responsabilidad ﬁscal de la Contraloría Departamental del Valle del Cauca.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriavalle.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-vaupes-44",
+  "n": 44,
+  "nombre": "Contraloría Departamental del Vaupés",
+  "descripcion": "Resoluciones, autos y circulares de la Contraloría Departamental del Vaupés.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriavaupes.gov.co"
+ },
+ {
+  "id": "contraloria-departamental-del-vichada-45",
+  "n": 45,
+  "nombre": "Contraloría Departamental del Vichada",
+  "descripcion": "Providencias, actos y documentos de procesos de responsabilidad ﬁscal y actuaciones sancionatorias de la Contraloría Departamental del Vichada.",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.contraloriavichada.gov.co"
+ },
+ {
+  "id": "corte-interamericana-de-derechos-humanos-46",
+  "n": 46,
+  "nombre": "Corte Interamericana de Derechos Humanos",
+  "descripcion": "Sentencias, resoluciones de supervisión y opiniones consultivas de la Corte Interamericana de Derechos Humanos",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.corteidh.or.cr"
+ },
+ {
+  "id": "consejo-de-estado-47",
+  "n": 47,
+  "nombre": "Consejo de Estado",
+  "descripcion": "Sentencias del Consejo de Estado de Colombia",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.consejodeestado.gov.co"
+ },
+ {
+  "id": "tribunal-permanente-de-arbitraje-48",
+  "n": 48,
+  "nombre": "Tribunal Permanente de Arbitraje",
+  "descripcion": "Órdenes procesales, laudos, decisiones e informes del Tribunal Permanente de Arbitraje",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://pca-cpa.org"
+ },
+ {
+  "id": "comision-de-regulacion-de-comunicaciones-49",
+  "n": 49,
+  "nombre": "Comisión de Regulación de Comunicaciones",
+  "descripcion": "Resoluciones y conceptos de la Comisión de Regulación de Comunicaciones de Colombia.",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.crcom.gov.co"
+ },
+ {
+  "id": "comision-de-regulacion-de-energia-y-gas-50",
+  "n": 50,
+  "nombre": "Comisión de Regulación de Energía y Gas",
+  "descripcion": "Circulares de procedimiento o criterios de la Dirección Ejecutiva de la Comisión de Regulación de Energía y Gas de Colombia.",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.creg.gov.co"
+ },
+ {
+  "id": "comision-de-regulacion-de-energia-y-gas-51",
+  "n": 51,
+  "nombre": "Comisión de Regulación de Energía y Gas",
+  "descripcion": "Resoluciones de carácter general y circulares de procedimiento o criterios de la Comisión de Regulación de Energía y Gas de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.creg.gov.co"
+ },
+ {
+  "id": "ctcp-conceptos-52",
+  "n": 52,
+  "nombre": "CTCP - Conceptos",
+  "descripcion": "Conceptos del Consejo Técnico de la Contaduría Pública sobre asuntos contables y dictámenes de estados ﬁnancieros",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.ctcp.gov.co"
+ },
+ {
+  "id": "dian-53",
+  "n": 53,
+  "nombre": "DIAN",
+  "descripcion": "Dirección de Impuestos y Aduanas Nacionales",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.dian.gov.co"
+ },
+ {
+  "id": "direccion-nacional-de-derecho-de-autor-54",
+  "n": 54,
+  "nombre": "Dirección Nacional de Derecho de Autor",
+  "descripcion": "Conceptos jurídicos de la Dirección Nacional de Derecho de Autor de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.derechodeautor.gov.co"
+ },
+ {
+  "id": "defensoria-del-pueblo-55",
+  "n": 55,
+  "nombre": "Defensoría del Pueblo",
+  "descripcion": "Defensoría del Pueblo de Colombia",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.defensoria.gov.co"
+ },
+ {
+  "id": "fgn-56",
+  "n": 56,
+  "nombre": "FGN",
+  "descripcion": "Fiscalía General de la Nación",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.fiscalia.gov.co"
+ },
+ {
+  "id": "fifa-camara-de-resolucion-de-disputas-drc-57",
+  "n": 57,
+  "nombre": "FIFA - Cámara de Resolución de Disputas (DRC)",
+  "descripcion": "Decisiones publicadas por la FIFA en la sección de la DRC. Incluye decisiones preliminares, las anexas a los pasaportes electrónicos de jugadores (EPP) y las de la PSC publicadas en esa sección.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.fifa.com/legal/decision-body"
+ },
+ {
+  "id": "fifa-camara-del-estatuto-del-jugador-psc-58",
+  "n": 58,
+  "nombre": "FIFA - Cámara del Estatuto del Jugador (PSC)",
+  "descripcion": "Decisiones publicadas por la FIFA en la sección de la PSC, incluidas las del antiguo Comité del Estatuto del Jugador. Abarca controversias de entrenadores, disputas entre clubes, deudas vencidas, disputas de agentes y decisiones preliminares. No incluye las publicadas también en la sección de la DRC.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.fifa.com/legal/players-status-chamber"
+ },
+ {
+  "id": "instituto-colombiano-agropecuario-conceptos-59",
+  "n": 59,
+  "nombre": "Instituto Colombiano Agropecuario - Conceptos",
+  "descripcion": "Conceptos jurídicos del Instituto Colombiano Agropecuario sobre asuntos de su competencia.",
+  "categoria": "Entidades públicas y conceptos",
+  "url": "https://www.ica.gov.co"
+ },
+ {
+  "id": "corte-internacional-de-justicia-60",
+  "n": 60,
+  "nombre": "Corte Internacional de Justicia",
+  "descripcion": "Sentencias, opiniones consultivas y órdenes de la Corte Internacional de Justicia (ONU), desde 1947, en su versión en inglés",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.icj-cij.org"
+ },
+ {
+  "id": "invima-conceptos-61",
+  "n": 61,
+  "nombre": "INVIMA - Conceptos",
+  "descripcion": "Conceptos jurídicos del Instituto Nacional de Vigilancia de Medicamentos y Alimentos sobre asuntos sanitarios, medicamentos y productos relacionados.",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.invima.gov.co"
+ },
+ {
+  "id": "jep-62",
+  "n": 62,
+  "nombre": "JEP",
+  "descripcion": "Jurisdicción Especial para la Paz",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.jep.gov.co"
+ },
+ {
+  "id": "juzgados-administrativos-63",
+  "n": 63,
+  "nombre": "Juzgados Administrativos",
+  "descripcion": "Procesos Judiciales de Juzgados Administrativos",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "juzgados-de-circuito-64",
+  "n": 64,
+  "nombre": "Juzgados de Circuito",
+  "descripcion": "Procesos Judiciales de Juzgados de Circuito",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "juzgados-de-circuito-de-ejecucion-65",
+  "n": 65,
+  "nombre": "Juzgados de Circuito de Ejecución",
+  "descripcion": "Procesos Judiciales de Juzgados de Circuito de Ejecución",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "juzgados-municipales-66",
+  "n": 66,
+  "nombre": "Juzgados Municipales",
+  "descripcion": "Procesos Judiciales de Juzgados Municipales",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "recomendaciones-y-convenciones-de-la-organizacion-mundial-de-aduanas-oma-wco-67",
+  "n": 67,
+  "nombre": "Recomendaciones y Convenciones de la Organización Mundial de Aduanas (OMA/WCO)",
+  "descripcion": "Convenciones y Recomendaciones de la Organización Mundial de Aduanas (OMA/WCO), incluyendo instrumentos relacionados con valoración, clasiﬁcación aduanera, procedimientos, facilitación, tecnologías de la información y cumplimiento y control aduanero. La cobertura comprende 98 documentos: 19 Convenciones y 79 Recomendaciones del Consejo de las cuatro categorías identiﬁcadas en el portal oﬁcial. Se incorporan los textos completos, anexos y enmiendas de cada instrumento, incluyendo documentos históricos y aquellos que el portal identiﬁca como no vigentes. Se excluyen listas de partes contratantes y aceptaciones, documentos informativos, acuerdos de la OMC, declaraciones, políticas, resoluciones, decisiones del Consejo y guías técnicas sin adopción del Consejo. Aplica a AR, BR, CO, CL, CR, PE, UY y MX. Los documentos se toman en su versión en inglés.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.wcoomd.org"
+ },
+ {
+  "id": "organizacion-mundial-del-comercio-organo-de-solucion-de-diferencias-68",
+  "n": 68,
+  "nombre": "Organización Mundial del Comercio - Órgano de Solución de Diferencias",
+  "descripcion": "Informes, comunicaciones y otros documentos de los casos examinados por el Órgano de Solución de Diferencias de la Organización Mundial del Comercio",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.wto.org"
+ },
+ {
+  "id": "pgn-69",
+  "n": 69,
+  "nombre": "PGN",
+  "descripcion": "Procuraduría General de la Nación",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.procuraduria.gov.co"
+ },
+ {
+  "id": "pgn-normativa-70",
+  "n": 70,
+  "nombre": "PGN Normativa",
+  "descripcion": "Normativas de la Procuraduría General de la Nación",
+  "categoria": "Control fiscal y disciplinario",
+  "url": "https://www.procuraduria.gov.co"
+ },
+ {
+  "id": "consejo-de-estado-samai-71",
+  "n": 71,
+  "nombre": "Consejo de Estado (SAMAI)",
+  "descripcion": "Sentencias del Consejo de Estado obtenidas del portal SAMAI",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://samai.consejodeestado.gov.co"
+ },
+ {
+  "id": "sic-72",
+  "n": 72,
+  "nombre": "SIC",
+  "descripcion": "Superintendencia de Industria y Comercio",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.sic.gov.co"
+ },
+ {
+  "id": "superintendencia-de-notariado-y-de-registro-circulares-73",
+  "n": 73,
+  "nombre": "Superintendencia de Notariado y de Registro - Circulares",
+  "descripcion": "Circulares de la Superintendencia de Notariado y Registro de Colombia con instrucciones de observancia general para notarios, registradores y dependencias. Excluye las que solo reenvían una orden judicial sobre un caso concreto, las internas que solo programan o convocan, y autos, conceptos y resoluciones.",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supernotariado.gov.co"
+ },
+ {
+  "id": "superintendencia-de-notariado-y-de-registro-conceptos-74",
+  "n": 74,
+  "nombre": "Superintendencia de Notariado y de Registro - Conceptos",
+  "descripcion": "Conceptos jurídicos de la Superintendencia de Notariado y Registro de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supernotariado.gov.co"
+ },
+ {
+  "id": "sspd-servicios-75",
+  "n": 75,
+  "nombre": "SSPD - Servicios",
+  "descripcion": "Documentos por servicio de la Superintendencia de Servicios Públicos Domiciliarios",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.superservicios.gov.co"
+ },
+ {
+  "id": "sspd-76",
+  "n": 76,
+  "nombre": "SSPD",
+  "descripcion": "Resoluciones y Circulares de la Superintendencia de Servicios Públicos Domiciliarios",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.superservicios.gov.co"
+ },
+ {
+  "id": "sfc-77",
+  "n": 77,
+  "nombre": "SFC",
+  "descripcion": "Superintendencia Financiera de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.superfinanciera.gov.co"
+ },
+ {
+  "id": "sfc-circulares-78",
+  "n": 78,
+  "nombre": "SFC - Circulares",
+  "descripcion": "Circulares emitidas por la Superintendencia Financiera de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.superfinanciera.gov.co"
+ },
+ {
+  "id": "supersalud-conceptos-79",
+  "n": 79,
+  "nombre": "Supersalud - Conceptos",
+  "descripcion": "Conceptos jurídicos emitidos por la Superintendencia Nacional de Salud de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supersalud.gov.co"
+ },
+ {
+  "id": "superintendencia-de-servicios-publicos-domiciliarios-80",
+  "n": 80,
+  "nombre": "Superintendencia de Servicios Públicos Domiciliarios",
+  "descripcion": "Resoluciones de la Superintendencia de Servicios Públicos Domiciliarios de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.superservicios.gov.co"
+ },
+ {
+  "id": "superintendencia-de-sociedades-conceptos-81",
+  "n": 81,
+  "nombre": "Superintendencia de Sociedades - Conceptos",
+  "descripcion": "Conceptos jurídicos de la Superintendencia de Sociedades de Colombia: oﬁcios y memorandos con su pronunciamiento sobre consultas, publicados en la sección Conceptos Jurídicos del sitio oﬁcial.",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supersociedades.gov.co"
+ },
+ {
+  "id": "superintendencia-de-sociedades-82",
+  "n": 82,
+  "nombre": "Superintendencia de Sociedades",
+  "descripcion": "Documentos de la Superintendencia de Sociedades",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supersociedades.gov.co"
+ },
+ {
+  "id": "supersolidaria-conceptos-83",
+  "n": 83,
+  "nombre": "Supersolidaria - Conceptos",
+  "descripcion": "Conceptos de la Superintendencia de la Economía Solidaria de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supersolidaria.gov.co"
+ },
+ {
+  "id": "superintendencia-del-subsidio-familiar-84",
+  "n": 84,
+  "nombre": "Superintendencia del Subsidio Familiar",
+  "descripcion": "Conceptos jurídicos de la Superintendencia del Subsidio Familiar de Colombia sobre subsidio familiar, cajas de compensación y materias relacionadas",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.ssf.gov.co"
+ },
+ {
+  "id": "superintendencia-de-vigilancia-y-seguridad-privada-85",
+  "n": 85,
+  "nombre": "Superintendencia de Vigilancia y Seguridad Privada",
+  "descripcion": "Circulares, resoluciones y otros actos administrativos de la Superintendencia de Vigilancia y Seguridad Privada de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.supervigilancia.gov.co"
+ },
+ {
+  "id": "suprema-86",
+  "n": 86,
+  "nombre": "Suprema",
+  "descripcion": "Sentencias de la Corte Suprema",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.cortesuprema.gov.co"
+ },
+ {
+  "id": "tribunal-arbitral-du-sport-87",
+  "n": 87,
+  "nombre": "Tribunal Arbitral du Sport",
+  "descripcion": "Laudos y decisiones del Tribunal Arbitral du Sport en controversias deportivas internacionales.",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.tas-cas.org"
+ },
+ {
+  "id": "tribunal-de-justicia-de-la-comunidad-andina-88",
+  "n": 88,
+  "nombre": "Tribunal de Justicia de la Comunidad Andina",
+  "descripcion": "Jurisprudencia del Tribunal de Justicia de la Comunidad Andina (TJCA), órgano jurisdiccional supranacional de la Comunidad Andina",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.comunidadandina.org"
+ },
+ {
+  "id": "tratados-internacionales-89",
+  "n": 89,
+  "nombre": "Tratados Internacionales",
+  "descripcion": "Tratados internacionales de Colombia",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.cancilleria.gov.co"
+ },
+ {
+  "id": "tribunales-superiores-90",
+  "n": 90,
+  "nombre": "Tribunales Superiores",
+  "descripcion": "Sentencias de los Tribunales Superiores",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "tribunales-administrativos-91",
+  "n": 91,
+  "nombre": "Tribunales Administrativos",
+  "descripcion": "Tribunales Administrativos de Colombia",
+  "categoria": "Jurisdicción y cortes",
+  "url": "https://www.ramajudicial.gov.co"
+ },
+ {
+  "id": "unidad-de-gestion-pensional-y-para-scales-92",
+  "n": 92,
+  "nombre": "Unidad de Gestión Pensional y Paraﬁscales",
+  "descripcion": "Unidad de Gestión Pensional y Paraﬁscales de Colombia",
+  "categoria": "Regulación y superintendencias",
+  "url": "https://www.ugpp.gov.co"
+ },
+ {
+  "id": "united-nations-appeals-tribunal-93",
+  "n": 93,
+  "nombre": "United Nations Appeals Tribunal",
+  "descripcion": "Sentencias (judgments) del Tribunal de Apelaciones de las Naciones Unidas (United Nations Appeals Tribunal, UNAT), órgano jurisdiccional de segunda instancia del sistema de justicia interna de las Naciones Unidas",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.un.org/internaljustice"
+ },
+ {
+  "id": "united-nations-dispute-tribunal-94",
+  "n": 94,
+  "nombre": "United Nations Dispute Tribunal",
+  "descripcion": "Sentencias (judgments) del Tribunal Contencioso-Administrativo de las Naciones Unidas (United Nations Dispute Tribunal, UNDT), órgano jurisdiccional de primera instancia del sistema de justicia interna de las Naciones Unidas",
+  "categoria": "Arbitraje y organismos internacionales",
+  "url": "https://www.un.org/internaljustice"
+ }
+]

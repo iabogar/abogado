@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import PanelMonitoreo from "@/components/PanelMonitoreo";
-import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X, Globe, Landmark, ClipboardList } from "lucide-react";
+import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X, Globe, Landmark, ClipboardList, Gavel } from "lucide-react";
 
 interface Expediente {
   id: string;
@@ -41,6 +41,7 @@ interface Usuario {
 
 const ACCESOS_RAPIDOS = [
   { nombre: "Consultas con IAbogados", descripcion: "651 servicios públicos", href: "/dashboard/croma", icono: Globe, color: "#22D3EE" },
+  { nombre: "Jurisprudencia", descripcion: "Providencias, fuentes y SUIN", href: "/dashboard/jurisprudencia", icono: Gavel, color: "#F3D46A" },
   { nombre: "Directorio Judicial", descripcion: "Correos de juzgados", href: "/dashboard/calculadoras/directorio-judicial", icono: Landmark, color: "#F3D46A" },
   { nombre: "Reporte", descripcion: "Informes, seguimientos y avisos", href: "/dashboard/reporte", icono: ClipboardList, color: "#F3D46A" },
   { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
@@ -279,7 +280,7 @@ export default function DashboardClient() {
 
         <div className="relative z-10 flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
           {/* Accesos rápidos */}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
             {ACCESOS_RAPIDOS.map((acc) => {
               const Icono = acc.icono;
               return (
