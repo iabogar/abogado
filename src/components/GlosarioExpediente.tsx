@@ -106,7 +106,7 @@ export default function GlosarioExpediente({ abierto, onClose, expedienteId }: G
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
-          terminos: elegidas.map((p) => ({ termino: p.termino, definicion: p.definicion, fuente: p.fuente, origen: "sistema" })),
+          propuestas: elegidas.map((p) => ({ termino: p.termino, definicion: p.definicion, fuente: p.fuente })),
         }),
       });
       if (!res.ok) {

@@ -113,6 +113,17 @@ async function main() {
   ok(ia.extraerListaJson("Aquí va:\n[{\"original\":\"a\",\"propuesto\":\"b\"}]\nFin")?.length === 1, "cambios IA: extrae el JSON aunque venga con texto alrededor");
   ok(ia.extraerListaJson("sin lista") === null && ia.extraerListaJson("[roto") === null, "cambios IA: respuesta sin JSON válido devuelve null");
 
+  const ge = await import("../src/lib/glosario-expediente");
+  const prop = ge.normalizarEntrada({ propuestas: [{ termino: "Caducidad", definicion: "Pérdida de la facultad", fuente: "CGP", origen: "abogado" }] });
+  ok(prop.origen === "sistema" && prop.terminos.length === 1, "glosario: las propuestas siempre quedan como sistema, aunque el cliente diga abogado");
+  const manual = ge.normalizarEntrada({ termino: "Demanda", definicion: "Escrito inicial" });
+  ok(manual.origen === "abogado" && manual.terminos[0].termino === "Demanda", "glosario: un término escrito por la abogada queda como abogado");
+  const lote = ge.normalizarEntrada({ terminos: [{ termino: "A", definicion: "x" }, { termino: "", definicion: "y" }, { termino: "B", definicion: "" }] });
+  ok(lote.origen === "abogado" && lote.terminos.length === 1, "glosario: descarta términos sin nombre o sin definición");
+  const tope = ge.normalizarEntrada({ terminos: Array.from({ length: 80 }, (_, i) => ({ termino: "T" + i, definicion: "d" })) });
+  ok(tope.terminos.length === ge.MAX_TERMINOS_POR_LLAMADA, "glosario: no guarda más de 50 términos por llamada");
+  ok(ge.normalizarEntrada(null).terminos.length === 0, "glosario: un cuerpo vacío no guarda nada");
+
   // Verificador de exactitud: citas textuales y cifras contra el texto real
   const ART14 =
     "Términos para resolver las distintas modalidades de peticiones. Salvo norma legal especial y so pena de sanción disciplinaria, toda petición deberá resolverse dentro de los quince (15) días siguientes a su recepción. Estará sometida a término especial la resolución de las siguientes peticiones: 1. Las peticiones de documentos y de información deberán resolverse dentro de los diez (10) días siguientes a su recepción. 2. Las peticiones mediante las cuales se eleva una consulta a las autoridades en relación con las materias a su cargo deberán resolverse dentro de los treinta (30) días siguientes a su recepción.";

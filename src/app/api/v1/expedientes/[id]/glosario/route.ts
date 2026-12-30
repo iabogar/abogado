@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { getDb } from "@/lib/turso";
 import { requireAuth, obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
-
-const MAX_TERMINOS_POR_LLAMADA = 50;
+import { normalizarEntrada } from "@/lib/glosario-expediente";
 
 // GET: términos del glosario del expediente
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -42,14 +41,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!expediente) return noEncontrado();
 
     const body = await req.json();
-    const lista: any[] = Array.isArray(body?.terminos) ? body.terminos : [body];
+    const { origen, terminos } = normalizarEntrada(body);
     const db = getDb();
     let insertados = 0;
 
-    for (const t of lista.slice(0, MAX_TERMINOS_POR_LLAMADA)) {
-      const termino = String(t?.termino || "").trim().slice(0, 120);
-      const definicion = String(t?.definicion || "").trim().slice(0, 2000);
-      if (!termino || !definicion) continue;
+    for (const t of terminos) {
+      const { termino, definicion, fuente } = t;
 
       const existe = await db.execute({
         sql: "SELECT id FROM glosario_expediente WHERE expediente_id = ? AND termino = ? COLLATE NOCASE",
@@ -58,11 +55,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (existe.rows.length > 0) continue;
 
       // Lo que escribe el abogado queda verificado; lo que propone el sistema queda por revisar.
-      const origen = t.origen === "sistema" ? "sistema" : "abogado";
       await db.execute({
         sql: `INSERT INTO glosario_expediente (id, expediente_id, termino, definicion, origen, fuente, verificado)
               VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [uuidv4(), id, termino, definicion, origen, String(t.fuente || "").slice(0, 300), origen === "abogado" ? 1 : 0],
+        args: [uuidv4(), id, termino, definicion, origen, fuente, origen === "abogado" ? 1 : 0],
       });
       insertados++;
     }
