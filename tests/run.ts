@@ -76,6 +76,23 @@ async function main() {
   ok(casos[7].estado === "verificada", "vigencia: sentencias sin vigencia no se afectan");
   ok(casos[8].estado === "no_encontrada" && casos[8].detalle === undefined, "vigencia: no altera las citas no encontradas");
 
+  // Propuesta de artículos para normas completas
+  const sug = await import("../src/lib/sugerir-articulos");
+  const cambiado = sug.aplicarArticulos("Hechos\n- Ley 640 de 2001\nFin", "Ley 640 de 2001", ["1", "5"]);
+  ok(cambiado === "Hechos\n- Art. 1 de la Ley 640 de 2001\n- Art. 5 de la Ley 640 de 2001\nFin", "artículos: reemplaza la línea de la ley completa por una línea por artículo");
+  ok(sug.aplicarArticulos("Sin la norma aquí", "Ley 640 de 2001", ["1"]) === null, "artículos: no cambia nada si no encuentra la cita");
+  ok(sug.aplicarArticulos("- Ley 640 de 2001", "Ley 640 de 2001", []) === null, "artículos: sin artículos elegidos no cambia nada");
+  ok(JSON.stringify(sug.partesNorma("Ley 640 de 2001")) === JSON.stringify({ tipo: "ley", numero: "640", anio: "2001" }), "artículos: separa tipo, número y año de la norma");
+  const ranking = sug.sugerirArticulos(
+    [
+      { articulo: "1", titulo: "", contenido: "La conciliación extrajudicial en derecho es prejudicial." },
+      { articulo: "2", titulo: "", contenido: "Trata de notificaciones." },
+      { articulo: "3", titulo: "", contenido: "Conciliación y conciliación extrajudicial." },
+    ],
+    ["conciliacion", "extrajudicial"]
+  );
+  ok(ranking[0].articulo === "3" && ranking.length === 2, "artículos: propone primero el que más coincide y omite los que no tratan el tema");
+
   // Verificador de exactitud: citas textuales y cifras contra el texto real
   const ART14 =
     "Términos para resolver las distintas modalidades de peticiones. Salvo norma legal especial y so pena de sanción disciplinaria, toda petición deberá resolverse dentro de los quince (15) días siguientes a su recepción. Estará sometida a término especial la resolución de las siguientes peticiones: 1. Las peticiones de documentos y de información deberán resolverse dentro de los diez (10) días siguientes a su recepción. 2. Las peticiones mediante las cuales se eleva una consulta a las autoridades en relación con las materias a su cargo deberán resolverse dentro de los treinta (30) días siguientes a su recepción.";

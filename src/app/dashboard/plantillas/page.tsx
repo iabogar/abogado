@@ -44,7 +44,14 @@ interface VerificacionFuentes {
   motivo?: string | null;
 }
 
+interface SugerenciaArticulos {
+  norma: string;
+  plantillaId: string;
+  articulos: { articulo: string; titulo: string; extracto: string; puntaje: number }[];
+}
+
 interface ResultadoVerificacionModal {
+  id: string;
   nombre: string;
   ok: boolean;
   sinCitas?: boolean;
@@ -101,6 +108,9 @@ export default function PlantillasPage() {
   const [puedeCertificar, setPuedeCertificar] = useState<boolean | null>(null);
   const [verificandoId, setVerificandoId] = useState<string | null>(null);
   const [confirmandoRef, setConfirmandoRef] = useState<string | null>(null);
+  const [sugerencias, setSugerencias] = useState<SugerenciaArticulos | null>(null);
+  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [aplicando, setAplicando] = useState(false);
   const [resultadoModal, setResultadoModal] = useState<ResultadoVerificacionModal | null>(null);
   const [resultadoLote, setResultadoLote] = useState<ResultadoLote | null>(null);
 
@@ -221,6 +231,7 @@ export default function PlantillasPage() {
       if (res.ok) {
         addToast(data.sinCitas ? "Plantilla verificada: no cita fuentes legales" : "Plantilla verificada con fuentes reales", "success", 3500);
         setResultadoModal({
+          id: p.id,
           nombre: p.nombre,
           ok: true,
           sinCitas: Boolean(data.sinCitas),
@@ -229,6 +240,7 @@ export default function PlantillasPage() {
         await cargarPlantillas();
       } else if (data.verificacion) {
         setResultadoModal({
+          id: p.id,
           nombre: p.nombre,
           ok: false,
           mensaje: data.message || "Las fuentes citadas no se pudieron verificar.",
@@ -263,6 +275,79 @@ export default function PlantillasPage() {
       addToast("Error de conexion", "error", 4000);
     } finally {
       setConfirmandoRef(null);
+    }
+  };
+
+  const descartarPlantilla = async (p: Plantilla) => {
+    if (!window.confirm(`¿Descartar "${p.nombre}"? Deja de aparecer en el catálogo. Se puede volver a activar después.`)) return;
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${p.id}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ activo: 0 }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast("Plantilla descartada", "success", 3500);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudo descartar la plantilla", "error", 4000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    }
+  };
+
+  const proponerArticulos = async (plantillaId: string, norma: string) => {
+    setSugerencias(null);
+    setSeleccion([]);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${plantillaId}/sugerir-articulos`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ norma }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        addToast(data.message || "No se pudieron proponer artículos", "error", 4000);
+        return;
+      }
+      if (!data.articulos || data.articulos.length === 0) {
+        addToast(`No encontré artículos vigentes de ${norma} que traten este tema. Revisa la norma a mano.`, "error", 5000);
+        return;
+      }
+      setSugerencias({ norma, plantillaId, articulos: data.articulos });
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    }
+  };
+
+  const aplicarSugerencias = async () => {
+    if (!sugerencias || seleccion.length === 0) return;
+    setAplicando(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch(`/api/v1/plantillas/${sugerencias.plantillaId}/aplicar-articulos`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ norma: sugerencias.norma, articulos: seleccion }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast(data.message || "Artículos aplicados", "success", 4000);
+        setSugerencias(null);
+        setSeleccion([]);
+        setResultadoModal(null);
+        await cargarPlantillas();
+      } else {
+        addToast(data.message || "No se pudieron aplicar los artículos", "error", 5000);
+      }
+    } catch {
+      addToast("Error de conexion", "error", 4000);
+    } finally {
+      setAplicando(false);
     }
   };
 
@@ -520,7 +605,7 @@ export default function PlantillasPage() {
                         </span>
                       ))}
                     </div>
-                    {esPropia && (
+                    {(esPropia || puedeCertificar === true) && (
                       <div className="flex gap-2 pt-3 border-t border-white/10">
                         <button
                           onClick={() => abrirEditar(p)}
@@ -528,12 +613,21 @@ export default function PlantillasPage() {
                         >
                           ✏️ Editar
                         </button>
-                        <button
-                          onClick={() => handleEliminar(p.id)}
-                          className="px-3 py-2 rounded-lg text-xs font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 transition-all"
-                        >
-                          🗑️
-                        </button>
+                        {esPropia ? (
+                          <button
+                            onClick={() => handleEliminar(p.id)}
+                            className="px-3 py-2 rounded-lg text-xs font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 transition-all"
+                          >
+                            🗑️
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => descartarPlantilla(p)}
+                            className="px-3 py-2 rounded-lg text-xs font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 transition-all"
+                          >
+                            Descartar
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -739,9 +833,66 @@ export default function PlantillasPage() {
                               <span className="text-[11px] text-white/45">Confirma que revisaste la vigencia en la fuente oficial.</span>
                             </div>
                           )}
+                          {c.tipo === "norma" && c.estado !== "verificada" && resultadoModal.id && (
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => proponerArticulos(resultadoModal.id, c.referencia)}
+                                className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 transition-all"
+                              >
+                                Proponer artículos
+                              </button>
+                              <span className="text-[11px] text-white/45">Busca en la base los artículos vigentes que tratan este tema.</span>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
+                  )}
+
+                  {sugerencias && (
+                    <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-3 space-y-3">
+                      <p className="text-xs font-semibold text-sky-200">
+                        Artículos propuestos de {sugerencias.norma}. Marca los que sustentan la plantilla; la plantilla queda con esos artículos en lugar de la ley completa.
+                      </p>
+                      <ul className="space-y-2">
+                        {sugerencias.articulos.map((a) => (
+                          <li key={a.articulo} className="flex gap-2 items-start">
+                            <input
+                              type="checkbox"
+                              className="mt-1"
+                              checked={seleccion.includes(a.articulo)}
+                              onChange={(e) =>
+                                setSeleccion((prev) =>
+                                  e.target.checked ? [...prev, a.articulo] : prev.filter((x) => x !== a.articulo)
+                                )
+                              }
+                            />
+                            <div className="text-xs text-white/80">
+                              <p className="font-medium text-white">Artículo {a.articulo}{a.titulo && a.titulo !== `Artículo ${a.articulo}` ? ` · ${a.titulo}` : ""}</p>
+                              <p className="text-white/55">{a.extracto}…</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={aplicarSugerencias}
+                          disabled={aplicando || seleccion.length === 0}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-40 transition-all"
+                        >
+                          {aplicando ? "Aplicando..." : `Aplicar ${seleccion.length} artículo(s) a la plantilla`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setSugerencias(null); setSeleccion([]); }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white/70 bg-white/10 hover:bg-white/20 transition-all"
+                        >
+                          Descartar propuesta
+                        </button>
+                      </div>
+                    </div>
                   )}
 
                   {resultadoModal.verificacion.alertas && resultadoModal.verificacion.alertas.length > 0 && (
