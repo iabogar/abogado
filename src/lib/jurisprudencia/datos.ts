@@ -43,6 +43,7 @@ function filaAObjeto(fila: Fila): FilaInventario {
     entidad: aTexto(fila.entidad),
     materia: aTexto(fila.materia),
     articulos: aTexto(fila.articulos),
+    url_fuente: aTexto(fila.url_fuente),
   };
 }
 
@@ -111,7 +112,7 @@ export async function buscarInventario(
   const offset = (page - 1) * pageSize;
 
   const res = await db.execute({
-    sql: `SELECT n, tipo, numero, anio, sector, subtipo, vigencia, entidad, materia, articulos
+    sql: `SELECT n, tipo, numero, anio, sector, subtipo, vigencia, entidad, materia, articulos, url_fuente
           FROM jurisprudencia_inventario ${where}
           ORDER BY parte, id
           LIMIT ? OFFSET ?`,

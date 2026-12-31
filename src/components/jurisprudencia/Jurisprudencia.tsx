@@ -61,6 +61,30 @@ function valorVisible(valor: string | undefined | null): string {
   return limpio;
 }
 
+function etiquetaNorma(fila: FilaInventario): string {
+  const partes = [fila.tipo, fila.numero, fila.anio ? `de ${fila.anio}` : ""]
+    .map((parte) => parte.trim())
+    .filter((parte) => parte && parte !== "NULL");
+  return partes.length ? partes.join(" ") : `Registro ${fila.n}`;
+}
+
+function esNumeroTruncado(numero: string): boolean {
+  return /^[+-]?\d+(?:[.,]\d+)?E[+-]\d+$/i.test(numero.trim());
+}
+
+function urlFuenteNorma(fila: FilaInventario): string {
+  if (fila.url_fuente) return fila.url_fuente;
+  const etiqueta = etiquetaNorma(fila);
+  const terminos = esNumeroTruncado(fila.numero)
+    ? [fila.tipo, fila.entidad, fila.anio]
+        .map((parte) => parte.trim())
+        .filter((parte) => parte && parte !== "NULL")
+        .join(" ")
+    : `"${etiqueta}"`;
+  const consulta = `site:suin-juriscol.gov.co ${terminos}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(consulta)}`;
+}
+
 interface Props {
   providencias: Providencia[];
   fuentes: FuenteJuridica[];
@@ -713,21 +737,40 @@ export default function Jurisprudencia({
                         </td>
                       </tr>
                     ) : (
-                      invFilas.map((fila) => (
-                        <tr key={fila.n}>
-                          <td className={styles.celdaNumero}>{fila.n}</td>
-                          <td>{valorVisible(fila.tipo)}</td>
-                          <td className={styles.celdaNumero}>{valorVisible(fila.numero)}</td>
-                          <td>{valorVisible(fila.anio)}</td>
-                          <td>
-                            <span className={styles.insigniaSuave}>{valorVisible(fila.vigencia)}</span>
-                          </td>
-                          <td>{valorVisible(fila.entidad)}</td>
-                          <td>{valorVisible(fila.sector)}</td>
-                          <td>{formatearMateria(fila.materia)}</td>
-                          <td className={styles.celdaNumero}>{valorVisible(fila.articulos)}</td>
-                        </tr>
-                      ))
+                      invFilas.map((fila) => {
+                        const etiqueta = etiquetaNorma(fila);
+                        const urlFuente = urlFuenteNorma(fila);
+                        const accion = fila.url_fuente
+                          ? `Abrir ${etiqueta} en SUIN-Juriscol`
+                          : `Buscar ${etiqueta} en SUIN-Juriscol`;
+                        return (
+                          <tr key={fila.n}>
+                            <td className={styles.celdaNumero}>
+                              <a
+                                href={urlFuente}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.enlaceNumero}
+                                title={accion}
+                                aria-label={`${accion} (se abre en una pestaña nueva)`}
+                              >
+                                {fila.n}
+                                <ExternalLink size={11} aria-hidden="true" />
+                              </a>
+                            </td>
+                            <td>{valorVisible(fila.tipo)}</td>
+                            <td className={styles.celdaNumero}>{valorVisible(fila.numero)}</td>
+                            <td>{valorVisible(fila.anio)}</td>
+                            <td>
+                              <span className={styles.insigniaSuave}>{valorVisible(fila.vigencia)}</span>
+                            </td>
+                            <td>{valorVisible(fila.entidad)}</td>
+                            <td>{valorVisible(fila.sector)}</td>
+                            <td>{formatearMateria(fila.materia)}</td>
+                            <td className={styles.celdaNumero}>{valorVisible(fila.articulos)}</td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

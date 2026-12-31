@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createClient } from "@libsql/client";
-import { normalizarTexto } from "../src/lib/jurisprudencia/texto";
+import { claveNorma, normalizarTexto, urlDocumentoSuin } from "../src/lib/jurisprudencia/texto";
 
 type Valor = string | number | null;
 type Sentencia = { sql: string; args: Valor[] };
@@ -38,7 +38,7 @@ const PROVIDENCIA_COLS = [
   "identificadores_relacionados", "fecha_actualizacion", "url_oficial", "fuente",
 ];
 const FUENTE_COLS = ["id", "n", "nombre", "descripcion", "categoria", "url"];
-const INVENTARIO_COLS = ["tipo", "numero", "anio", "sector", "subtipo", "vigencia", "entidad", "materia", "articulos"];
+const INVENTARIO_COLS = ["tipo", "numero", "anio", "sector", "subtipo", "vigencia", "entidad", "materia", "articulos", "url_fuente"];
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS jurisprudencia_providencias (
@@ -89,7 +89,8 @@ const ESQUEMA = [
     entidad TEXT,
     materia TEXT,
     articulos TEXT,
-    texto_busqueda TEXT
+    texto_busqueda TEXT,
+    url_fuente TEXT
   )`,
   "CREATE INDEX IF NOT EXISTS idx_jur_inv_tipo ON jurisprudencia_inventario (tipo)",
   "CREATE INDEX IF NOT EXISTS idx_jur_inv_vigencia ON jurisprudencia_inventario (vigencia)",
@@ -113,6 +114,27 @@ function num(valor: unknown): number | null {
 
 function leerJson<T>(nombre: string): T {
   return JSON.parse(readFileSync(join(carpeta, nombre), "utf8")) as T;
+}
+
+// Mapa opcional con la clave de cada norma y su id (o URL) de documento en SUIN-Juriscol.
+function leerMapaFuentes(): Record<string, number | string> {
+  const archivo = join(carpeta, "suin-fuentes.json");
+  if (!existsSync(archivo)) return {};
+  return JSON.parse(readFileSync(archivo, "utf8")) as Record<string, number | string>;
+}
+
+function resolverUrlFuente(valor: number | string | undefined): string | null {
+  if (valor === undefined || valor === null || valor === "") return null;
+  return typeof valor === "number" ? urlDocumentoSuin(valor) : valor;
+}
+
+async function asegurarColumnaUrlFuente() {
+  const info = await db.execute("PRAGMA table_info(jurisprudencia_inventario)");
+  const existe = info.rows.some((fila) => String(fila.name) === "url_fuente");
+  if (!existe) {
+    await db.execute("ALTER TABLE jurisprudencia_inventario ADD COLUMN url_fuente TEXT");
+    console.log("Columna url_fuente agregada a jurisprudencia_inventario.");
+  }
 }
 
 async function ejecutarEnLotes(sentencias: Sentencia[], tamano = 500) {
@@ -153,7 +175,11 @@ async function cargarFuentes() {
   console.log(`Fuentes cargadas: ${registros.length}`);
 }
 
-async function cargarParteInventario(archivo: string, parte: number) {
+async function cargarParteInventario(
+  archivo: string,
+  parte: number,
+  mapaFuentes: Record<string, number | string>
+) {
   const datos = leerJson<{ columnas: string[]; registros: unknown[][] }>(archivo);
   const sql = `INSERT INTO jurisprudencia_inventario (parte,n,${INVENTARIO_COLS.join(",")},texto_busqueda) VALUES (${Array(INVENTARIO_COLS.length + 3).fill("?").join(",")})`;
 
@@ -162,7 +188,12 @@ async function cargarParteInventario(archivo: string, parte: number) {
 
   const sentencias: Sentencia[] = datos.registros.map((fila) => {
     const obj: Record<string, unknown> = Object.fromEntries(datos.columnas.map((c, i) => [c, fila[i]]));
-    const args: Valor[] = [parte, num(obj.n), ...INVENTARIO_COLS.map((c) => txt(obj[c]))];
+    const clave = claveNorma(obj.tipo, obj.numero, obj.anio);
+    const urlFuente = resolverUrlFuente(mapaFuentes[clave]);
+    const valores: Valor[] = INVENTARIO_COLS.map((c) =>
+      c === "url_fuente" ? urlFuente : txt(obj[c])
+    );
+    const args: Valor[] = [parte, num(obj.n), ...valores];
     args.push(normalizarTexto(fila.map((v) => txt(v) ?? "").join(" ")));
     return { sql, args };
   });
@@ -171,7 +202,7 @@ async function cargarParteInventario(archivo: string, parte: number) {
   console.log(`Inventario parte ${parte} (${archivo}): ${datos.registros.length} registros`);
 }
 
-async function cargarInventario() {
+async function cargarInventario(mapaFuentes: Record<string, number | string>) {
   const archivos = readdirSync(carpeta)
     .map((nombre) => ({ nombre, match: /^inventario-suin-parte-(\d+)\.json$/.exec(nombre) }))
     .filter((x) => x.match)
@@ -183,7 +214,7 @@ async function cargarInventario() {
     return;
   }
   for (const { nombre, parte } of archivos) {
-    await cargarParteInventario(nombre, parte);
+    await cargarParteInventario(nombre, parte, mapaFuentes);
   }
 }
 
@@ -200,9 +231,10 @@ async function resumen() {
 async function main() {
   console.log(`Carpeta: ${carpeta}`);
   for (const sql of ESQUEMA) await db.execute(sql);
+  await asegurarColumnaUrlFuente();
   await cargarProvidencias();
   await cargarFuentes();
-  await cargarInventario();
+  await cargarInventario(leerMapaFuentes());
   await resumen();
 }
 

@@ -822,6 +822,34 @@
   white-space: nowrap;
 }
 
+.enlaceNumero {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #f3d46a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.enlaceNumero svg {
+  opacity: 0.65;
+}
+
+.enlaceNumero:hover {
+  color: #ffe89a;
+  text-decoration-style: solid;
+  background: rgba(243, 212, 106, 0.12);
+}
+
+.enlaceNumero:focus-visible {
+  outline: 2px solid #f3d46a;
+  outline-offset: 2px;
+}
+
 .celdaEstado {
   padding: 30px 14px !important;
   text-align: center;
