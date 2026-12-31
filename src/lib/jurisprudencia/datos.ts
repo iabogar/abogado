@@ -1,6 +1,6 @@
+import { getDb } from "@/lib/turso";
 import providenciasJson from "../../../data/jurisprudencia/providencias.json";
 import fuentesJson from "../../../data/jurisprudencia/fuentes.json";
-import inventarioJson from "../../../data/jurisprudencia/inventario-suin-parte-1.json";
 import { normalizarTexto } from "./texto";
 import type {
   DocumentoJurisprudencia,
@@ -13,65 +13,8 @@ import type {
 export const PROVIDENCIAS = providenciasJson as unknown as Providencia[];
 export const FUENTES = fuentesJson as unknown as FuenteJuridica[];
 
-type InventarioCompacto = {
-  columnas: string[];
-  total: number;
-  registros: (string | number)[][];
-};
-
-const inventario = inventarioJson as unknown as InventarioCompacto;
-export const TOTAL_INVENTARIO = inventario.total;
-const COLUMNAS = inventario.columnas;
-const FILAS = inventario.registros;
-
-const IDX = {
-  n: COLUMNAS.indexOf("n"),
-  tipo: COLUMNAS.indexOf("tipo"),
-  numero: COLUMNAS.indexOf("numero"),
-  anio: COLUMNAS.indexOf("anio"),
-  sector: COLUMNAS.indexOf("sector"),
-  subtipo: COLUMNAS.indexOf("subtipo"),
-  vigencia: COLUMNAS.indexOf("vigencia"),
-  entidad: COLUMNAS.indexOf("entidad"),
-  materia: COLUMNAS.indexOf("materia"),
-  articulos: COLUMNAS.indexOf("articulos"),
-};
-
-let indiceInventario: string[] | null = null;
-
-function obtenerIndiceInventario(): string[] {
-  if (!indiceInventario) {
-    indiceInventario = FILAS.map((fila) => normalizarTexto(fila.join(" ")));
-  }
-  return indiceInventario;
-}
-
-function unicos(indice: number): string[] {
-  return Array.from(new Set(FILAS.map((fila) => String(fila[indice])))).sort((a, b) =>
-    a.localeCompare(b, "es")
-  );
-}
-
-export const OPCIONES_INVENTARIO = {
-  tipos: unicos(IDX.tipo),
-  vigencias: unicos(IDX.vigencia),
-  sectores: unicos(IDX.sector),
-};
-
-function filaAObjeto(fila: (string | number)[]): FilaInventario {
-  return {
-    n: Number(fila[IDX.n]) || 0,
-    tipo: String(fila[IDX.tipo] ?? ""),
-    numero: String(fila[IDX.numero] ?? ""),
-    anio: String(fila[IDX.anio] ?? ""),
-    sector: String(fila[IDX.sector] ?? ""),
-    subtipo: String(fila[IDX.subtipo] ?? ""),
-    vigencia: String(fila[IDX.vigencia] ?? ""),
-    entidad: String(fila[IDX.entidad] ?? ""),
-    materia: String(fila[IDX.materia] ?? ""),
-    articulos: String(fila[IDX.articulos] ?? ""),
-  };
-}
+// Registros de la parte 1 del inventario. Se mantiene para la página de Jurisprudencia.
+export const TOTAL_INVENTARIO = 89366;
 
 export interface ConsultaInventario {
   q?: string;
@@ -82,40 +25,106 @@ export interface ConsultaInventario {
   pageSize?: number;
 }
 
-export function buscarInventario(params: ConsultaInventario = {}): RespuestaInventario {
+type Fila = Record<string, unknown>;
+
+function aTexto(valor: unknown): string {
+  return valor === null || valor === undefined ? "" : String(valor);
+}
+
+function filaAObjeto(fila: Fila): FilaInventario {
+  return {
+    n: Number(fila.n) || 0,
+    tipo: aTexto(fila.tipo),
+    numero: aTexto(fila.numero),
+    anio: aTexto(fila.anio),
+    sector: aTexto(fila.sector),
+    subtipo: aTexto(fila.subtipo),
+    vigencia: aTexto(fila.vigencia),
+    entidad: aTexto(fila.entidad),
+    materia: aTexto(fila.materia),
+    articulos: aTexto(fila.articulos),
+  };
+}
+
+async function opcionesInventario(): Promise<RespuestaInventario["opciones"]> {
+  const db = await getDb();
+
+  const valoresDe = async (columna: "tipo" | "vigencia" | "sector") => {
+    const res = await db.execute(
+      `SELECT DISTINCT ${columna} AS valor FROM jurisprudencia_inventario WHERE ${columna} IS NOT NULL`
+    );
+    return res.rows
+      .map((fila) => String(fila.valor))
+      .sort((a, b) => a.localeCompare(b, "es"));
+  };
+
+  const [tipos, vigencias, sectores] = await Promise.all([
+    valoresDe("tipo"),
+    valoresDe("vigencia"),
+    valoresDe("sector"),
+  ]);
+
+  return { tipos, vigencias, sectores };
+}
+
+export async function buscarInventario(
+  params: ConsultaInventario = {}
+): Promise<RespuestaInventario> {
   const q = normalizarTexto(params.q || "");
-  const tipo = normalizarTexto(params.tipo || "");
-  const vigencia = normalizarTexto(params.vigencia || "");
-  const sector = normalizarTexto(params.sector || "");
+  const tipo = (params.tipo || "").trim();
+  const vigencia = (params.vigencia || "").trim();
+  const sector = (params.sector || "").trim();
   const palabras = q.split(/\s+/).filter(Boolean);
 
-  const indice = obtenerIndiceInventario();
-  const encontradas: (string | number)[][] = [];
+  const condiciones: string[] = [];
+  const valores: (string | number)[] = [];
 
-  for (let i = 0; i < FILAS.length; i++) {
-    const fila = FILAS[i];
-    if (tipo && normalizarTexto(fila[IDX.tipo]) !== tipo) continue;
-    if (vigencia && normalizarTexto(fila[IDX.vigencia]) !== vigencia) continue;
-    if (sector && normalizarTexto(fila[IDX.sector]) !== sector) continue;
-    if (palabras.length && !palabras.every((palabra) => indice[i].includes(palabra))) continue;
-    encontradas.push(fila);
+  if (tipo) {
+    condiciones.push("tipo = ?");
+    valores.push(tipo);
+  }
+  if (vigencia) {
+    condiciones.push("vigencia = ?");
+    valores.push(vigencia);
+  }
+  if (sector) {
+    condiciones.push("sector = ?");
+    valores.push(sector);
+  }
+  for (const palabra of palabras) {
+    condiciones.push("texto_busqueda LIKE ?");
+    valores.push(`%${palabra}%`);
   }
 
-  const total = encontradas.length;
+  const where = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
   const pageSize = Math.min(100, Math.max(1, Math.trunc(params.pageSize || 25)));
+
+  const db = await getDb();
+
+  const conteo = await db.execute({
+    sql: `SELECT COUNT(*) AS total FROM jurisprudencia_inventario ${where}`,
+    args: valores,
+  });
+  const total = Number(conteo.rows[0]?.total ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const solicitada = Math.max(1, Math.trunc(params.page || 1));
-  const page = Math.min(solicitada, totalPages);
-  const inicio = (page - 1) * pageSize;
-  const filas = encontradas.slice(inicio, inicio + pageSize).map(filaAObjeto);
+  const page = Math.min(Math.max(1, Math.trunc(params.page || 1)), totalPages);
+  const offset = (page - 1) * pageSize;
+
+  const res = await db.execute({
+    sql: `SELECT n, tipo, numero, anio, sector, subtipo, vigencia, entidad, materia, articulos
+          FROM jurisprudencia_inventario ${where}
+          ORDER BY parte, id
+          LIMIT ? OFFSET ?`,
+    args: [...valores, pageSize, offset],
+  });
 
   return {
     total,
     page,
     pageSize,
     totalPages,
-    filas,
-    opciones: OPCIONES_INVENTARIO,
+    filas: res.rows.map((fila) => filaAObjeto(fila as unknown as Fila)),
+    opciones: await opcionesInventario(),
   };
 }
 

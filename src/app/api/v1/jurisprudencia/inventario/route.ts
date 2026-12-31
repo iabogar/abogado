@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
     const page = Number.parseInt(params.get("page") ?? "1", 10);
     const pageSize = Number.parseInt(params.get("pageSize") ?? "25", 10);
 
-    const respuesta = buscarInventario({
+    const respuesta = await buscarInventario({
       q: (params.get("q") ?? "").slice(0, 200),
       tipo: (params.get("tipo") ?? "").slice(0, 80),
       vigencia: (params.get("vigencia") ?? "").slice(0, 80),

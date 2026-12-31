@@ -299,7 +299,7 @@ export default function Jurisprudencia({
               <Database size={19} />
             </span>
             <span className={styles.resumenNumero}>{contadores.inventario}</span>
-            <span className={styles.resumenTexto}>Registros SUIN-Juriscol (parte 1 de 15)</span>
+            <span className={styles.resumenTexto}>Registros SUIN-Juriscol (15 partes)</span>
           </button>
           <button
             type="button"
@@ -578,8 +578,7 @@ export default function Jurisprudencia({
             <div className={styles.aviso}>
               <Info size={17} aria-hidden="true" />
               <p>
-                Inventario de registros del conjunto de datos de SUIN-Juriscol (parte 1 de 15, registros 1 a
-                6.000 de 89.366). Es un inventario de registros, no un certificado de vigencia.{" "}
+                Inventario de registros del conjunto de datos de SUIN-Juriscol (15 partes, 89.366 registros). Es un inventario de registros, no un certificado de vigencia.{" "}
                 <Link href="/dashboard/jurisprudencia/documentos/inventario-suin-juriscol-parte-1">
                   Ver ficha y PDF del inventario
                 </Link>
