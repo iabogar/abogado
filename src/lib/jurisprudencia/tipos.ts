@@ -59,7 +59,7 @@ export interface FilaInventario {
   entidad: string;
   materia: string;
   articulos: string;
-  url_fuente: string;
+  documento_id: string;
 }
 
 export interface RespuestaInventario {

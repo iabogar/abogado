@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createClient } from "@libsql/client";
-import { claveNorma, normalizarTexto, urlDocumentoSuin } from "../src/lib/jurisprudencia/texto";
+import { claveNorma, normalizarTexto } from "../src/lib/jurisprudencia/texto";
 
 type Valor = string | number | null;
 type Sentencia = { sql: string; args: Valor[] };
@@ -38,7 +38,7 @@ const PROVIDENCIA_COLS = [
   "identificadores_relacionados", "fecha_actualizacion", "url_oficial", "fuente",
 ];
 const FUENTE_COLS = ["id", "n", "nombre", "descripcion", "categoria", "url"];
-const INVENTARIO_COLS = ["tipo", "numero", "anio", "sector", "subtipo", "vigencia", "entidad", "materia", "articulos", "url_fuente"];
+const INVENTARIO_COLS = ["tipo", "numero", "anio", "sector", "subtipo", "vigencia", "entidad", "materia", "articulos", "documento_id"];
 
 const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS jurisprudencia_providencias (
@@ -90,7 +90,7 @@ const ESQUEMA = [
     materia TEXT,
     articulos TEXT,
     texto_busqueda TEXT,
-    url_fuente TEXT
+    documento_id TEXT
   )`,
   "CREATE INDEX IF NOT EXISTS idx_jur_inv_tipo ON jurisprudencia_inventario (tipo)",
   "CREATE INDEX IF NOT EXISTS idx_jur_inv_vigencia ON jurisprudencia_inventario (vigencia)",
@@ -116,24 +116,39 @@ function leerJson<T>(nombre: string): T {
   return JSON.parse(readFileSync(join(carpeta, nombre), "utf8")) as T;
 }
 
-// Mapa opcional con la clave de cada norma y su id (o URL) de documento en SUIN-Juriscol.
-function leerMapaFuentes(): Record<string, number | string> {
+// Los documentos con texto completo disponible se identifican por la clave de
+// la norma; el mapa conserva las claves del repositorio legalize-co.
+function leerDocumentosDisponibles(): Set<string> {
   const archivo = join(carpeta, "suin-fuentes.json");
+  if (!existsSync(archivo)) return new Set();
+  const mapa = JSON.parse(readFileSync(archivo, "utf8")) as Record<string, unknown>;
+  return new Set(Object.keys(mapa));
+}
+
+function leerExcepciones(): Record<string, string> {
+  const archivo = join(carpeta, "normas-excepciones.json");
   if (!existsSync(archivo)) return {};
-  return JSON.parse(readFileSync(archivo, "utf8")) as Record<string, number | string>;
+  return JSON.parse(readFileSync(archivo, "utf8")) as Record<string, string>;
 }
 
-function resolverUrlFuente(valor: number | string | undefined): string | null {
-  if (valor === undefined || valor === null || valor === "") return null;
-  return typeof valor === "number" ? urlDocumentoSuin(valor) : valor;
+function resolverDocumentoId(
+  obj: Record<string, unknown>,
+  disponibles: Set<string>,
+  excepciones: Record<string, string>
+): string | null {
+  const clave = claveNorma(obj.tipo, obj.numero, obj.anio);
+  if (disponibles.has(clave)) return clave;
+  const excepcion = excepciones[clave];
+  if (excepcion && disponibles.has(excepcion)) return excepcion;
+  return null;
 }
 
-async function asegurarColumnaUrlFuente() {
+async function asegurarColumnaDocumento() {
   const info = await db.execute("PRAGMA table_info(jurisprudencia_inventario)");
-  const existe = info.rows.some((fila) => String(fila.name) === "url_fuente");
+  const existe = info.rows.some((fila) => String(fila.name) === "documento_id");
   if (!existe) {
-    await db.execute("ALTER TABLE jurisprudencia_inventario ADD COLUMN url_fuente TEXT");
-    console.log("Columna url_fuente agregada a jurisprudencia_inventario.");
+    await db.execute("ALTER TABLE jurisprudencia_inventario ADD COLUMN documento_id TEXT");
+    console.log("Columna documento_id agregada a jurisprudencia_inventario.");
   }
 }
 
@@ -178,7 +193,8 @@ async function cargarFuentes() {
 async function cargarParteInventario(
   archivo: string,
   parte: number,
-  mapaFuentes: Record<string, number | string>
+  disponibles: Set<string>,
+  excepciones: Record<string, string>
 ) {
   const datos = leerJson<{ columnas: string[]; registros: unknown[][] }>(archivo);
   const sql = `INSERT INTO jurisprudencia_inventario (parte,n,${INVENTARIO_COLS.join(",")},texto_busqueda) VALUES (${Array(INVENTARIO_COLS.length + 3).fill("?").join(",")})`;
@@ -188,10 +204,9 @@ async function cargarParteInventario(
 
   const sentencias: Sentencia[] = datos.registros.map((fila) => {
     const obj: Record<string, unknown> = Object.fromEntries(datos.columnas.map((c, i) => [c, fila[i]]));
-    const clave = claveNorma(obj.tipo, obj.numero, obj.anio);
-    const urlFuente = resolverUrlFuente(mapaFuentes[clave]);
+    const documentoId = resolverDocumentoId(obj, disponibles, excepciones);
     const valores: Valor[] = INVENTARIO_COLS.map((c) =>
-      c === "url_fuente" ? urlFuente : txt(obj[c])
+      c === "documento_id" ? documentoId : txt(obj[c])
     );
     const args: Valor[] = [parte, num(obj.n), ...valores];
     args.push(normalizarTexto(fila.map((v) => txt(v) ?? "").join(" ")));
@@ -202,7 +217,10 @@ async function cargarParteInventario(
   console.log(`Inventario parte ${parte} (${archivo}): ${datos.registros.length} registros`);
 }
 
-async function cargarInventario(mapaFuentes: Record<string, number | string>) {
+async function cargarInventario(
+  disponibles: Set<string>,
+  excepciones: Record<string, string>
+) {
   const archivos = readdirSync(carpeta)
     .map((nombre) => ({ nombre, match: /^inventario-suin-parte-(\d+)\.json$/.exec(nombre) }))
     .filter((x) => x.match)
@@ -214,7 +232,7 @@ async function cargarInventario(mapaFuentes: Record<string, number | string>) {
     return;
   }
   for (const { nombre, parte } of archivos) {
-    await cargarParteInventario(nombre, parte, mapaFuentes);
+    await cargarParteInventario(nombre, parte, disponibles, excepciones);
   }
 }
 
@@ -231,10 +249,10 @@ async function resumen() {
 async function main() {
   console.log(`Carpeta: ${carpeta}`);
   for (const sql of ESQUEMA) await db.execute(sql);
-  await asegurarColumnaUrlFuente();
+  await asegurarColumnaDocumento();
   await cargarProvidencias();
   await cargarFuentes();
-  await cargarInventario(leerMapaFuentes());
+  await cargarInventario(leerDocumentosDisponibles(), leerExcepciones());
   await resumen();
 }
 

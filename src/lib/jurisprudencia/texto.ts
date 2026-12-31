@@ -33,8 +33,16 @@ export function claveNorma(
   return `${tipoClave}-${numeroClave}-${anioClave}`;
 }
 
-export function urlDocumentoSuin(id: number | string): string {
-  return `https://www.suin-juriscol.gov.co/viewDocument.asp?id=${id}`;
+export function etiquetaNorma(fila: {
+  tipo?: string | null;
+  numero?: string | null;
+  anio?: string | null;
+  n?: number | null;
+}): string {
+  const partes = [fila.tipo, fila.numero, fila.anio ? `de ${fila.anio}` : ""]
+    .map((parte) => String(parte ?? "").trim())
+    .filter((parte) => parte && parte !== "NULL");
+  return partes.length ? partes.join(" ") : `Registro ${fila.n ?? ""}`.trim();
 }
 
 export function formatearMateria(materia: string | undefined | null): string {

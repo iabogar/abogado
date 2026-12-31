@@ -28,6 +28,7 @@ import type {
   RespuestaInventario,
 } from "@/lib/jurisprudencia/tipos";
 import {
+  etiquetaNorma,
   formatearMateria,
   normalizarTexto,
   resumirTexto,
@@ -59,30 +60,6 @@ function valorVisible(valor: string | undefined | null): string {
   const limpio = String(valor ?? "").trim();
   if (!limpio || limpio === "NULL") return "—";
   return limpio;
-}
-
-function etiquetaNorma(fila: FilaInventario): string {
-  const partes = [fila.tipo, fila.numero, fila.anio ? `de ${fila.anio}` : ""]
-    .map((parte) => parte.trim())
-    .filter((parte) => parte && parte !== "NULL");
-  return partes.length ? partes.join(" ") : `Registro ${fila.n}`;
-}
-
-function esNumeroTruncado(numero: string): boolean {
-  return /^[+-]?\d+(?:[.,]\d+)?E[+-]\d+$/i.test(numero.trim());
-}
-
-function urlFuenteNorma(fila: FilaInventario): string {
-  if (fila.url_fuente) return fila.url_fuente;
-  const etiqueta = etiquetaNorma(fila);
-  const terminos = esNumeroTruncado(fila.numero)
-    ? [fila.tipo, fila.entidad, fila.anio]
-        .map((parte) => parte.trim())
-        .filter((parte) => parte && parte !== "NULL")
-        .join(" ")
-    : `"${etiqueta}"`;
-  const consulta = `site:suin-juriscol.gov.co ${terminos}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(consulta)}`;
 }
 
 interface Props {
@@ -606,7 +583,8 @@ export default function Jurisprudencia({
                 <Link href="/dashboard/jurisprudencia/documentos/inventario-suin-juriscol-parte-1">
                   Ver ficha y PDF del inventario
                 </Link>
-                .
+                . Los numerales dorados abren el texto completo verificado de la norma; los numerales atenuados
+                corresponden a registros cuyo texto no está disponible en las fuentes verificadas.
               </p>
             </div>
 
@@ -739,24 +717,31 @@ export default function Jurisprudencia({
                     ) : (
                       invFilas.map((fila) => {
                         const etiqueta = etiquetaNorma(fila);
-                        const urlFuente = urlFuenteNorma(fila);
-                        const accion = fila.url_fuente
-                          ? `Abrir ${etiqueta} en SUIN-Juriscol`
-                          : `Buscar ${etiqueta} en SUIN-Juriscol`;
+                        const accion = `Abrir el texto de ${etiqueta}`;
                         return (
                           <tr key={fila.n}>
                             <td className={styles.celdaNumero}>
-                              <a
-                                href={urlFuente}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.enlaceNumero}
-                                title={accion}
-                                aria-label={`${accion} (se abre en una pestaña nueva)`}
-                              >
-                                {fila.n}
-                                <ExternalLink size={11} aria-hidden="true" />
-                              </a>
+                              {fila.documento_id ? (
+                                <Link
+                                  href={`/dashboard/jurisprudencia/inventario/${fila.n}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.enlaceNumero}
+                                  title={accion}
+                                  aria-label={`${accion} (se abre en una pestaña nueva)`}
+                                >
+                                  {fila.n}
+                                  <FileText size={11} aria-hidden="true" />
+                                </Link>
+                              ) : (
+                                <span
+                                  className={styles.numeroSinDocumento}
+                                  title="Texto completo no disponible en las fuentes verificadas"
+                                  aria-label={`${fila.n}: texto completo no disponible`}
+                                >
+                                  {fila.n}
+                                </span>
+                              )}
                             </td>
                             <td>{valorVisible(fila.tipo)}</td>
                             <td className={styles.celdaNumero}>{valorVisible(fila.numero)}</td>
