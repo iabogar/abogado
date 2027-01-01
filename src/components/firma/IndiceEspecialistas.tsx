@@ -353,7 +353,7 @@ export default function IndiceEspecialistas({
                     </span>
                     <span className={estilos.perfilTexto}>
                       <span className={estilos.perfilNombre}>Asistente IAbogados</span>
-                      <span className={estilos.perfilRol}>Con fuentes verificadas</span>
+                      <span className={estilos.perfilRol}>Con fuentes citadas</span>
                     </span>
                     <ChevronsUpDown className={estilos.perfilChevron} aria-hidden="true" />
                   </a>

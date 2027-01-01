@@ -310,7 +310,7 @@ export default function IndiceCalculadoras({
                     </span>
                     <span className={estilos.perfilTexto}>
                       <span className={estilos.perfilNombre}>Asistente IAbogados</span>
-                      <span className={estilos.perfilRol}>Cálculos con fuentes verificadas</span>
+                      <span className={estilos.perfilRol}>Cálculos con fuentes citadas</span>
                     </span>
                     <ChevronsUpDown className={estilos.perfilChevron} aria-hidden="true" />
                   </Link>

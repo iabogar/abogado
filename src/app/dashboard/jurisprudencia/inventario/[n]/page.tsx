@@ -10,6 +10,13 @@ import styles from "@/components/jurisprudencia/jurisprudencia.module.css";
 
 export const dynamic = "force-dynamic";
 
+// Solo acepta dígitos completos: "12abc" y "1e3" se rechazan en lugar de convertirse.
+function parsearNumero(n: string): number | null {
+  if (!/^\d+$/.test(n)) return null;
+  const numero = Number.parseInt(n, 10);
+  return Number.isSafeInteger(numero) && numero >= 1 ? numero : null;
+}
+
 function visible(valor: string | undefined | null): string {
   const texto = String(valor ?? "").trim();
   if (!texto || texto === "NULL") return "";
@@ -29,7 +36,8 @@ export async function generateMetadata({
   params: Promise<{ n: string }>;
 }): Promise<Metadata> {
   const { n } = await params;
-  const numero = Number.parseInt(n, 10);
+  const numero = parsearNumero(n);
+  if (numero === null) return { title: "Norma no encontrada | Jurisprudencia | IAbogados" };
   try {
     const fila = await obtenerFilaInventario(numero);
     if (!fila) return { title: "Norma no encontrada | Jurisprudencia | IAbogados" };
@@ -49,8 +57,8 @@ export default async function NormaInventarioPage({
   params: Promise<{ n: string }>;
 }) {
   const { n } = await params;
-  const numero = Number.parseInt(n, 10);
-  if (!Number.isSafeInteger(numero) || numero < 1) notFound();
+  const numero = parsearNumero(n);
+  if (numero === null) notFound();
 
   const fila = await obtenerFilaInventario(numero);
   if (!fila) notFound();
@@ -120,8 +128,8 @@ export default async function NormaInventarioPage({
               <div className={styles.aviso}>
                 <Info size={17} aria-hidden="true" />
                 <p>
-                  El texto completo de esta norma no está disponible en las fuentes verificadas. Se
-                  muestran los datos del registro del inventario de SUIN-Juriscol; no se enlaza a
+                  El texto completo de esta norma no está disponible en la base de textos de IAbogados.
+                  Se muestran los datos del registro del inventario de SUIN-Juriscol; no se enlaza a
                   documentos caídos ni a búsquedas genéricas.
                 </p>
               </div>

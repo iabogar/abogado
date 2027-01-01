@@ -4,6 +4,16 @@ import { getDb } from "@/lib/turso";
 import { requireAuth, obtenerExpedientePropio, noEncontrado, JSON_HEADERS } from "@/lib/middleware";
 import { normalizarEntrada } from "@/lib/glosario-expediente";
 
+// Solo un abogado con tarjeta profesional verificada puede confirmar términos.
+// Misma regla que confirmar-vigencia y la certificación de plantillas.
+async function tarjetaVerificada(abogadoId: string): Promise<boolean> {
+  const res = await getDb().execute({
+    sql: "SELECT tarjeta_verificada FROM abogados WHERE id = ?",
+    args: [abogadoId],
+  });
+  return Number((res.rows[0] as any)?.tarjeta_verificada) === 1;
+}
+
 // GET: términos del glosario del expediente
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -31,6 +41,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 // POST: agrega un término (objeto) o varios (terminos: [...]). Ignora duplicados.
+// Un término queda verificado solo si lo escribe un abogado con tarjeta verificada.
+// Cualquier otro caso queda "Por revisar", aunque el cliente envíe origen "abogado".
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = requireAuth(req);
@@ -43,6 +55,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const body = await req.json();
     const { origen, terminos } = normalizarEntrada(body);
     const db = getDb();
+    const puedeVerificar = origen === "abogado" && (await tarjetaVerificada(auth.id));
     let insertados = 0;
 
     for (const t of terminos) {
@@ -54,11 +67,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       });
       if (existe.rows.length > 0) continue;
 
-      // Lo que escribe el abogado queda verificado; lo que propone el sistema queda por revisar.
       await db.execute({
         sql: `INSERT INTO glosario_expediente (id, expediente_id, termino, definicion, origen, fuente, verificado)
               VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [uuidv4(), id, termino, definicion, origen, fuente, origen === "abogado" ? 1 : 0],
+        args: [uuidv4(), id, termino, definicion, origen, fuente, puedeVerificar ? 1 : 0],
       });
       insertados++;
     }
@@ -97,7 +109,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 }
 
-// PATCH: ?id=<terminoId> marca un término propuesto por el sistema como confirmado por el abogado
+// PATCH: ?id=<terminoId> confirma un término propuesto por el sistema. Solo abogada verificada.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = requireAuth(req);
@@ -106,6 +118,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const expediente = await obtenerExpedientePropio(id, auth.id);
     if (!expediente) return noEncontrado();
+
+    if (!(await tarjetaVerificada(auth.id))) {
+      return NextResponse.json(
+        { error: "FORBIDDEN", message: "Solo abogados con tarjeta verificada pueden confirmar términos" },
+        { status: 403, headers: JSON_HEADERS }
+      );
+    }
 
     const terminoId = new URL(req.url).searchParams.get("id");
     if (!terminoId) {

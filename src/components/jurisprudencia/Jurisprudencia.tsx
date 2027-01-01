@@ -579,12 +579,12 @@ export default function Jurisprudencia({
             <div className={styles.aviso}>
               <Info size={17} aria-hidden="true" />
               <p>
-                Inventario de registros del conjunto de datos de SUIN-Juriscol (15 partes, 89.366 registros). Es un inventario de registros, no un certificado de vigencia.{" "}
+                Inventario de registros del conjunto de datos de SUIN-Juriscol (15 partes, {FORMATO_NUMERO.format(totalInventario)} registros). Es un inventario de registros, no un certificado de vigencia.{" "}
                 <Link href="/dashboard/jurisprudencia/documentos/inventario-suin-juriscol-parte-1">
                   Ver ficha y PDF del inventario
                 </Link>
-                . Los numerales dorados abren el texto completo verificado de la norma; los numerales atenuados
-                corresponden a registros cuyo texto no está disponible en las fuentes verificadas.
+                . Los numerales dorados abren el texto completo de la norma; los numerales atenuados
+                corresponden a registros cuyo texto no está disponible en la base de textos de IAbogados.
               </p>
             </div>
 
@@ -736,7 +736,7 @@ export default function Jurisprudencia({
                               ) : (
                                 <span
                                   className={styles.numeroSinDocumento}
-                                  title="Texto completo no disponible en las fuentes verificadas"
+                                  title="Texto completo no disponible en la base de textos de IAbogados"
                                   aria-label={`${fila.n}: texto completo no disponible`}
                                 >
                                   {fila.n}
