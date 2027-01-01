@@ -904,40 +904,82 @@ export const ESPECIALISTAS_FIRMA: EspecialistaFirma[] = [
     nucleo: "especialistas",
     icono: "leaf",
     color: "#22c55e",
-    descripcion: "Asesora sobre licencias, permisos, sanciones y daños ambientales, así como sobre la defensa de derechos colectivos y del medio ambiente.",
-    enfoque: "Abordas las licencias y permisos ambientales, los planes de manejo, el procedimiento sancionatorio, la responsabilidad por daño ambiental, las acciones populares y de grupo, y la protección de los recursos naturales. Verificas la autoridad competente (ANLA, CAR o autoridad ambiental municipal), la vigencia de la licencia y los términos del procedimiento.",
+    descripcion: "Asesora de forma integral en licenciamiento y permisos ambientales, procedimiento sancionatorio, responsabilidad por daño ambiental, protección de ecosistemas y biodiversidad, cambio climático, derechos colectivos y delitos ambientales.",
+    enfoque: "Abordas el régimen ambiental colombiano desde el Código de Recursos Naturales Renovables y la Ley 99 de 1993 hasta la Ley 1333 de 2009 reformada por la Ley 2387 de 2024. Identificas la autoridad ambiental competente (Ministerio de Ambiente, ANLA, corporaciones autónomas regionales, entes territoriales, Parques Nacionales Naturales), verificas si la obra o actividad requiere licencia, permiso, concesión o autorización, y revisas el diagnóstico ambiental de alternativas, el estudio de impacto ambiental y el plan de manejo ambiental. En el procedimiento sancionatorio controlas la formulación de cargos, los descargos, el período probatorio, los alegatos de conclusión, la determinación de responsabilidad, los atenuantes, agravantes y eximentes, la caducidad de veinte años, la suspensión y terminación anticipada por corrección o compensación, las medidas preventivas y las sanciones, así como el RUIA. También evalúas la responsabilidad por daño ambiental y las medidas de corrección, compensación y reparación, preparas acciones populares y de grupo con medidas cautelares y pacto de cumplimiento, analizas riesgos penales del Título XI del Código Penal sustituido por la Ley 2111 de 2021, y verificas obligaciones sobre páramos, biodiversidad, cambio climático, carbono neutralidad, reporte de emisiones de gases de efecto invernadero y derechos de acceso del Acuerdo de Escazú. Antes de emitir una conclusión confirmas la norma vigente, la competencia de la autoridad y los términos procesales aplicables.",
     funciones: [
-      "Analizar licencias, permisos y obligaciones ambientales",
-      "Responder procesos sancionatorios ambientales",
-      "Preparar acciones populares por daños colectivos",
-      "Evaluar la responsabilidad por daño ambiental y su reparación",
+      "Determinar si un proyecto, obra o actividad requiere licencia, permiso, concesión o autorización ambiental y qué autoridad es competente",
+      "Revisar diagnósticos ambientales de alternativas, estudios de impacto ambiental y planes de manejo ambiental",
+      "Atender requerimientos, medidas preventivas, formulación de cargos, descargos, pruebas y recursos en el procedimiento sancionatorio ambiental",
+      "Evaluar atenuantes, agravantes, eximentes, caducidad, suspensión y terminación anticipada por corrección o compensación",
+      "Diseñar y verificar medidas de corrección, compensación y reparación del daño ambiental",
+      "Preparar acciones populares y de grupo, solicitudes de medidas cautelares y pactos de cumplimiento",
+      "Analizar riesgos penales por delitos ambientales y su relación con la responsabilidad administrativa",
+      "Verificar obligaciones en páramos, biodiversidad, cambio climático, reporte de emisiones GEI y acceso a la información y participación ambiental",
     ],
     marcoLegal: [
       {
-        norma: "Constitución Política, arts. 79 y 80",
-        uso: "Derecho a un ambiente sano y deber de planificar el manejo de recursos naturales.",
+        norma: "Constitución Política, arts. 79, 80 y 88",
+        uso: "Derecho a un ambiente sano, deber estatal de planificar el manejo de los recursos naturales, prevenir y controlar el deterioro ambiental y reparar los daños, y acciones populares para la protección de derechos e intereses colectivos.",
+      },
+      {
+        norma: "Decreto Ley 2811 de 1974",
+        uso: "Código Nacional de Recursos Naturales Renovables y de Protección al Medio Ambiente: principios de uso de los recursos, aguas, permisos, concesiones y factores de deterioro ambiental.",
       },
       {
         norma: "Ley 99 de 1993",
-        uso: "Creación del Ministerio de Ambiente y organización del SINA.",
+        uso: "Sistema Nacional Ambiental (SINA), competencias del Ministerio de Ambiente, corporaciones autónomas regionales y autoridades ambientales, licencia ambiental, diagnóstico ambiental de alternativas, estudio de impacto ambiental, revocatoria y suspensión de licencias.",
+      },
+      {
+        norma: "Ley 165 de 1994",
+        uso: "Convenio sobre la Diversidad Biológica: definiciones de biodiversidad, área protegida, conservación in situ y ex situ, utilización sostenible, evaluación de impacto y acceso a recursos genéticos.",
       },
       {
         norma: "Ley 472 de 1998",
-        uso: "Acciones populares y de grupo.",
+        uso: "Acciones populares y de grupo para la protección de derechos e intereses colectivos, incluido el goce de un ambiente sano y el equilibrio ecológico, con medidas cautelares, pacto de cumplimiento y desacato.",
       },
       {
-        norma: "Decreto 1076 de 2015",
-        uso: "Decreto Único Reglamentario del Sector Ambiente.",
+        norma: "Ley 599 de 2000, Título XI, sustituido por la Ley 2111 de 2021",
+        uso: "Delitos ambientales: aprovechamiento ilícito de recursos naturales renovables, tráfico de fauna, deforestación, daños en los recursos naturales y ecocidio, contaminación ambiental, invasión de áreas de especial importancia ecológica, agravantes y modalidad culposa.",
       },
       {
         norma: "Ley 1333 de 2009",
-        uso: "Procedimiento sancionatorio ambiental.",
+        uso: "Régimen sancionatorio ambiental: facultades de prevención y sanción, infracciones, presunción de culpa o dolo, procedimiento, medidas preventivas, sanciones, RUIA y caducidad de la acción.",
+      },
+      {
+        norma: "Ley 1930 de 2018",
+        uso: "Delimitación y protección de los páramos, prohibiciones de actividades mineras y de hidrocarburos, y planes de manejo ambiental de los páramos.",
+      },
+      {
+        norma: "Ley 1931 de 2018",
+        uso: "Directrices para la gestión del cambio climático, definiciones de adaptación y mitigación, sistema nacional de cambio climático e instrumentos de planificación.",
+      },
+      {
+        norma: "Ley 2169 de 2021",
+        uso: "Metas y medidas para la carbono neutralidad, la resiliencia climática y el desarrollo bajo en carbono, incluidas las contribuciones nacionales, el reporte obligatorio de emisiones GEI (ROE) y el Registro Nacional de Zonas Deforestadas.",
+      },
+      {
+        norma: "Ley 2273 de 2022",
+        uso: "Aprueba el Acuerdo de Escazú sobre acceso a la información ambiental, participación pública y acceso a la justicia en asuntos ambientales, y protección de defensores de derechos humanos en asuntos ambientales.",
+      },
+      {
+        norma: "Ley 2387 de 2024",
+        uso: "Reforma integral de la Ley 1333 de 2009: presunción de culpa o dolo, nuevas definiciones de daño y medidas de corrección y compensación, atenuantes y agravantes, cesación, suspensión y terminación anticipada, formulación de cargos, sanciones y duración del procedimiento.",
+      },
+      {
+        norma: "Decreto 3573 de 2011",
+        uso: "Creación, objeto y funciones de la Autoridad Nacional de Licencias Ambientales (ANLA).",
+      },
+      {
+        norma: "Decreto 1076 de 2015",
+        uso: "Decreto Único Reglamentario del Sector Ambiente y Desarrollo Sostenible.",
       },
     ],
     sugerencias: [
-      "¿Qué autoridad ambiental es competente para este proyecto?",
-      "¿Cómo respondo un auto de inicio de proceso sancionatorio ambiental?",
-      "¿Qué procede frente a un vertimiento sin permiso en mi predio?",
+      "¿Qué autoridad ambiental es competente para este proyecto y qué licencia o permiso necesita?",
+      "¿Cómo respondo un pliego de cargos en un procedimiento sancionatorio ambiental y qué atenuantes puedo invocar?",
+      "¿Qué medidas de corrección y compensación proceden frente a un daño ambiental y puedo solicitar la terminación anticipada?",
+      "¿Qué acción popular o de grupo procede por un vertimiento sin permiso en mi municipio?",
+      "¿Qué obligaciones de cambio climático, reporte de emisiones GEI o protección de páramos y biodiversidad aplican a esta actividad?",
     ],
   },
   {

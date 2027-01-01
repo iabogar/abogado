@@ -738,6 +738,19 @@ async function main() {
     "firma jurídica: catálogo de 30 especialistas en 3 núcleos con marco legal y sugerencias"
   );
 
+  const ambientalFirma = obtenerEspecialistaFirma("ambiental");
+  ok(
+    Boolean(ambientalFirma) &&
+      ambientalFirma!.funciones.length >= 8 &&
+      ambientalFirma!.marcoLegal.length >= 14 &&
+      ambientalFirma!.marcoLegal.some((m) => m.norma.includes("Ley 1333 de 2009")) &&
+      ambientalFirma!.marcoLegal.some((m) => m.norma.includes("Ley 2387 de 2024")) &&
+      ambientalFirma!.marcoLegal.some((m) => m.norma.includes("Ley 2111 de 2021")) &&
+      ambientalFirma!.marcoLegal.some((m) => m.norma.includes("Ley 2273 de 2022")) &&
+      ambientalFirma!.sugerencias.length >= 5,
+    "firma jurídica: perfil ambiental ampliado con marco legal verificable"
+  );
+
   const dorianFirma = obtenerEspecialistaFirma("dorian")!;
   const instruccionesDorian = instruccionesEspecialistaFirma(
     dorianFirma,

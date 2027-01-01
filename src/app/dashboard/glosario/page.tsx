@@ -35,6 +35,7 @@ const AREAS = [
   { id: "consumidor", nombre: "Consumidor" },
   { id: "propiedad horizontal", nombre: "Propiedad horizontal" },
   { id: "tributario", nombre: "Tributario" },
+  { id: "ambiental", nombre: "Ambiental" },
 ];
 
 export default function GlosarioPage() {
