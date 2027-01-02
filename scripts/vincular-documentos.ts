@@ -1,9 +1,13 @@
+
 // scripts/vincular-documentos.ts
 // Asigna el identificador del documento de texto completo (legalize-co) a cada
 // registro del inventario SUIN-Juriscol en Turso.
 //
 // Uso (desde la raíz del repositorio):
-//   npx tsx --env-file=.env.local scripts/vincular-documentos.ts
+//   Simulación (no guarda nada):  $env:SIMULAR="1"; npx tsx --env-file=.env.local scripts/vincular-documentos.ts
+//   Ejecución real:               npx tsx --env-file=.env.local scripts/vincular-documentos.ts
+//
+// Todos los cambios van en una sola transacción: si algo falla, no queda nada a medias.
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -35,16 +39,6 @@ function leerExcepciones(): Record<string, string> {
   return JSON.parse(readFileSync(archivo, "utf8")) as Record<string, string>;
 }
 
-async function asegurarColumnaDocumento(): Promise<boolean> {
-  const info = await db.execute("PRAGMA table_info(jurisprudencia_inventario)");
-  const nombres = new Set(info.rows.map((fila) => String(fila.name)));
-  if (!nombres.has("documento_id")) {
-    await db.execute("ALTER TABLE jurisprudencia_inventario ADD COLUMN documento_id TEXT");
-    console.log("Columna documento_id agregada a jurisprudencia_inventario.");
-  }
-  return nombres.has("url_fuente");
-}
-
 function resolverDocumento(
   fila: { tipo: unknown; numero: unknown; anio: unknown },
   disponibles: Set<string>,
@@ -64,63 +58,84 @@ async function main() {
     `Documentos disponibles: ${disponibles.size}; excepciones verificadas: ${Object.keys(excepciones).length}`
   );
 
-  const teniaUrlFuente = await asegurarColumnaDocumento();
+  const simular = process.env.SIMULAR === "1";
+  const tx = await db.transaction("write");
 
-  const filas = await db.execute(
-    "SELECT n, tipo, numero, anio, documento_id FROM jurisprudencia_inventario ORDER BY parte, id"
-  );
+  try {
+    const info = await tx.execute("PRAGMA table_info(jurisprudencia_inventario)");
+    const nombres = new Set(info.rows.map((fila) => String(fila.name)));
+    const teniaUrlFuente = nombres.has("url_fuente");
 
-  const pendientes: { n: number; documentoId: string | null }[] = [];
-  let conDocumento = 0;
-  for (const fila of filas.rows) {
-    const deseado = resolverDocumento(fila, disponibles, excepciones);
-    if (deseado) conDocumento += 1;
-    const actual = fila.documento_id === null || fila.documento_id === undefined ? null : String(fila.documento_id);
-    if (actual === deseado) continue;
-    pendientes.push({ n: Number(fila.n), documentoId: deseado });
-  }
-
-  console.log(
-    `Filas del inventario: ${filas.rows.length}; con texto verificado: ${conDocumento}; por actualizar: ${pendientes.length}`
-  );
-
-  if (pendientes.length > 0) {
-    await db.execute("DROP TABLE IF EXISTS _tmp_documentos");
-    await db.execute(
-      "CREATE TABLE _tmp_documentos (n INTEGER PRIMARY KEY, documento_id TEXT)"
-    );
-
-    const tamanoLote = 400;
-    for (let i = 0; i < pendientes.length; i += tamanoLote) {
-      const lote = pendientes.slice(i, i + tamanoLote);
-      const marcadores = lote.map(() => "(?, ?)").join(",");
-      const args: (string | number | null)[] = [];
-      for (const item of lote) args.push(item.n, item.documentoId);
-      await db.execute({
-        sql: `INSERT INTO _tmp_documentos (n, documento_id) VALUES ${marcadores}`,
-        args,
-      });
+    if (!nombres.has("documento_id")) {
+      await tx.execute("ALTER TABLE jurisprudencia_inventario ADD COLUMN documento_id TEXT");
+      console.log("Columna documento_id agregada a jurisprudencia_inventario.");
     }
 
-    await db.execute(
-      "UPDATE jurisprudencia_inventario SET documento_id = (SELECT t.documento_id FROM _tmp_documentos t WHERE t.n = jurisprudencia_inventario.n) WHERE n IN (SELECT n FROM _tmp_documentos)"
+    const filas = await tx.execute(
+      "SELECT n, tipo, numero, anio, documento_id FROM jurisprudencia_inventario ORDER BY parte, id"
     );
-    await db.execute("DROP TABLE _tmp_documentos");
-  }
 
-  if (teniaUrlFuente) {
-    const res = await db.execute(
-      "UPDATE jurisprudencia_inventario SET url_fuente = NULL WHERE url_fuente IS NOT NULL"
+    const pendientes: { n: number; documentoId: string | null }[] = [];
+    let conDocumento = 0;
+    for (const fila of filas.rows) {
+      const deseado = resolverDocumento(fila, disponibles, excepciones);
+      if (deseado) conDocumento += 1;
+      const actual = fila.documento_id === null || fila.documento_id === undefined ? null : String(fila.documento_id);
+      if (actual === deseado) continue;
+      pendientes.push({ n: Number(fila.n), documentoId: deseado });
+    }
+
+    console.log(
+      `Filas del inventario: ${filas.rows.length}; con texto verificado: ${conDocumento}; por actualizar: ${pendientes.length}`
     );
-    console.log(`Referencias url_fuente retiradas: ${res.rowsAffected}.`);
-  }
 
-  const resumen = await db.execute(
-    "SELECT COUNT(*) AS total, COUNT(documento_id) AS con_documento FROM jurisprudencia_inventario"
-  );
-  console.log(
-    `Resumen: ${resumen.rows[0].con_documento} de ${resumen.rows[0].total} registros con documento_id.`
-  );
+    if (pendientes.length > 0) {
+      await tx.execute("DROP TABLE IF EXISTS _tmp_documentos");
+      await tx.execute("CREATE TABLE _tmp_documentos (n INTEGER PRIMARY KEY, documento_id TEXT)");
+
+      const tamanoLote = 400;
+      for (let i = 0; i < pendientes.length; i += tamanoLote) {
+        const lote = pendientes.slice(i, i + tamanoLote);
+        const marcadores = lote.map(() => "(?, ?)").join(",");
+        const args: (string | number | null)[] = [];
+        for (const item of lote) args.push(item.n, item.documentoId);
+        await tx.execute({
+          sql: `INSERT INTO _tmp_documentos (n, documento_id) VALUES ${marcadores}`,
+          args,
+        });
+      }
+
+      await tx.execute(
+        "UPDATE jurisprudencia_inventario SET documento_id = (SELECT t.documento_id FROM _tmp_documentos t WHERE t.n = jurisprudencia_inventario.n) WHERE n IN (SELECT n FROM _tmp_documentos)"
+      );
+      await tx.execute("DROP TABLE _tmp_documentos");
+    }
+
+    if (teniaUrlFuente) {
+      const res = await tx.execute(
+        "UPDATE jurisprudencia_inventario SET url_fuente = NULL WHERE url_fuente IS NOT NULL"
+      );
+      console.log(`Referencias url_fuente retiradas: ${res.rowsAffected}.`);
+    }
+
+    const resumen = await tx.execute(
+      "SELECT COUNT(*) AS total, COUNT(documento_id) AS con_documento FROM jurisprudencia_inventario"
+    );
+    console.log(
+      `Resumen: ${resumen.rows[0].con_documento} de ${resumen.rows[0].total} registros con documento_id.`
+    );
+
+    if (simular) {
+      await tx.rollback();
+      console.log("Simulación: no se guardó ningún cambio.");
+    } else {
+      await tx.commit();
+      console.log("Cambios guardados en Turso.");
+    }
+  } catch (error) {
+    await tx.rollback().catch(() => {});
+    throw error;
+  }
 }
 
 main().catch((error) => {

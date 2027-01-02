@@ -26,6 +26,16 @@ export interface ConsultaInventario {
 }
 
 type Fila = Record<string, unknown>;
+type Opciones = RespuestaInventario["opciones"];
+
+// Caché en memoria. Cada instancia de Vercel tiene su propio caché y se reinicia en arranques en frío.
+const TTL_OPCIONES_MS = 6 * 60 * 60 * 1000;
+const TTL_CONTEO_MS = 60 * 60 * 1000;
+const MAX_CONTEOS = 200;
+
+let opcionesCache: { valor: Opciones; expira: number } | null = null;
+let opcionesEnCurso: Promise<Opciones> | null = null;
+const conteosCache = new Map<string, { total: number; expira: number }>();
 
 function aTexto(valor: unknown): string {
   return valor === null || valor === undefined ? "" : String(valor);
@@ -47,7 +57,7 @@ function filaAObjeto(fila: Fila): FilaInventario {
   };
 }
 
-async function opcionesInventario(): Promise<RespuestaInventario["opciones"]> {
+async function cargarOpciones(): Promise<Opciones> {
   const db = await getDb();
 
   const valoresDe = async (columna: "tipo" | "vigencia" | "sector") => {
@@ -66,6 +76,43 @@ async function opcionesInventario(): Promise<RespuestaInventario["opciones"]> {
   ]);
 
   return { tipos, vigencias, sectores };
+}
+
+// Las opciones de los filtros casi no cambian: se consultan como mucho una vez cada seis horas.
+async function opcionesInventario(): Promise<Opciones> {
+  const ahora = Date.now();
+  if (opcionesCache && opcionesCache.expira > ahora) return opcionesCache.valor;
+
+  if (!opcionesEnCurso) {
+    opcionesEnCurso = cargarOpciones()
+      .then((valor) => {
+        opcionesCache = { valor, expira: Date.now() + TTL_OPCIONES_MS };
+        return valor;
+      })
+      .finally(() => {
+        opcionesEnCurso = null;
+      });
+  }
+  return opcionesEnCurso;
+}
+
+// Cuenta las filas que cumplen un filtro. El resultado se guarda una hora por combinación de filtros.
+async function contarInventario(where: string, valores: (string | number)[]): Promise<number> {
+  const clave = JSON.stringify([where, valores]);
+  const ahora = Date.now();
+  const previo = conteosCache.get(clave);
+  if (previo && previo.expira > ahora) return previo.total;
+
+  const db = await getDb();
+  const conteo = await db.execute({
+    sql: `SELECT COUNT(*) AS total FROM jurisprudencia_inventario ${where}`,
+    args: valores,
+  });
+  const total = Number(conteo.rows[0]?.total ?? 0);
+
+  if (conteosCache.size >= MAX_CONTEOS) conteosCache.clear();
+  conteosCache.set(clave, { total, expira: ahora + TTL_CONTEO_MS });
+  return total;
 }
 
 export async function buscarInventario(
@@ -100,17 +147,13 @@ export async function buscarInventario(
   const where = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
   const pageSize = Math.min(100, Math.max(1, Math.trunc(params.pageSize || 25)));
 
-  const db = await getDb();
-
-  const conteo = await db.execute({
-    sql: `SELECT COUNT(*) AS total FROM jurisprudencia_inventario ${where}`,
-    args: valores,
-  });
-  const total = Number(conteo.rows[0]?.total ?? 0);
+  // Sin filtros el total es fijo: no hace falta contar las 89 mil filas.
+  const total = where ? await contarInventario(where, valores) : TOTAL_INVENTARIO;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(1, Math.trunc(params.page || 1)), totalPages);
   const offset = (page - 1) * pageSize;
 
+  const db = await getDb();
   const res = await db.execute({
     sql: `SELECT n, tipo, numero, anio, sector, subtipo, vigencia, entidad, materia, articulos, documento_id
           FROM jurisprudencia_inventario ${where}
